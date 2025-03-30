@@ -1,0 +1,132 @@
+-- In the following example we will have a look at the eigenstates
+-- and then some expectation values of a simple model
+-- As a model we will look at the H2 molecule
+-- As a basis we will include an H 1s like orbital per site
+-- We will label the sites with A and B and have 4 different
+-- one particle states
+-- (0) A down
+-- (1) A up
+-- (2) B down
+-- (3) B up
+
+NF = 4
+IndexDn = {0,2}
+IndexUp = {1,3}
+IndexA  = {0,1}
+IndexB  = {2,3}
+
+-- the model has two parameters, t the hopping and U the coulomb interaction
+-- you can change these values to see how the eigenstates change
+t = -1
+U = 10
+epsilon = -U/2
+
+-- In order to generate the operators we start by creating the creation and annihilation operators
+CrAdn = NewOperator("Cr",NF,0)
+CrAup = NewOperator("Cr",NF,1)
+CrBdn = NewOperator("Cr",NF,2)
+CrBup = NewOperator("Cr",NF,3)
+AnAdn = NewOperator("An",NF,0)
+AnAup = NewOperator("An",NF,1)
+AnBdn = NewOperator("An",NF,2)
+AnBup = NewOperator("An",NF,3)
+
+-- The Hamiltonian we consider has several terms
+-- Hkin     = sum_spin t ( a^{\dag}_{A,spin} a_{B,spin} + a^{\dag}_{B,spin} a_{A,spin} )
+Hkin = t * (CrAdn * AnBdn + CrBdn * AnAdn + CrAup * AnBup + CrBup * AnAup)
+Hkin.Name="Hkin"
+
+-- HCoulomb = U (a^{\dag}_{A,up} a_{A,up} a^{\dag}_{A,dn} a_{A,dn} + a^{\dag}_{B,up} a_{B,up} a^{\dag}_{B,dn} a_{B,dn} )
+HCoulomb = U * (CrAdn * AnAdn * CrAup * AnAup + CrBdn * AnBdn * CrBup * AnBup)
+HCoulomb.Name = "HCoul"
+
+-- Honsite =  sum_spin (U/2) * ( a^{\dag}_{A,spin} a_{A,spin} + a^{\dag}_{B,spin} a_{B,spin} )
+Honsite =epsilon * (CrAdn * AnAdn + CrAup * AnAup + CrBdn * AnBdn + CrBup * AnBup)
+Honsite.Name = "Honsite"
+
+-- H = Hkin + HCoulomb + Honsite
+H = Hkin + HCoulomb + Honsite
+H.Name = "H"
+
+-- besides the Hamiltonian we want some operators that measure the orbital occupations
+-- NA = sum_spin a^{\dag}_{A,spin} a_{A,spin} 
+NA = CrAdn * AnAdn + CrAup * AnAup
+NA.Name="NA"
+
+-- NB = sum_spin a^{\dag}_{A,spin} a_{A,spin} 
+NB = CrBdn * AnBdn + CrBup * AnBup
+NB.Name="NB"
+
+Ntot = NA + NB
+Ntot.Name="Ntot"
+
+-- Instead of a local occupation we can look at the occupation of the molecular orbitals
+-- These are the eigenstates of Hkin, For an H2 atom these are the bonding and anti-bonding
+-- orbitals
+CrBonddn     = sqrt(1/2) * (CrAdn + CrBdn)
+CrBondup     = sqrt(1/2) * (CrAup + CrBup)
+CrAntiBonddn = sqrt(1/2) * (CrAdn - CrBdn)
+CrAntiBondup = sqrt(1/2) * (CrAup - CrBup)
+AnBonddn     = sqrt(1/2) * (AnAdn + AnBdn)
+AnBondup     = sqrt(1/2) * (AnAup + AnBup)
+AnAntiBonddn = sqrt(1/2) * (AnAdn - AnBdn)
+AnAntiBondup = sqrt(1/2) * (AnAup - AnBup)
+
+NBond     = CrBonddn * AnBonddn + CrBondup * AnBondup
+NBond.Name="NBond"
+
+NAntiBond = CrAntiBonddn * AnAntiBonddn + CrAntiBondup * AnAntiBondup
+NAntiBond.Name="NAntiBond"
+
+-- Last but not least we want to discuss the spin of the eigenstate
+OppSsqr =NewOperator("Ssqr" ,NF,IndexUp,IndexDn)
+
+
+-- after defining the operators we can calculate the eigenstates
+
+-- we need to set restrictions and in this case we want all states with either
+-- 0,1,2,3, or 4 electrons. 
+StartRestrictions = {NF, 0,  {"1111",0,4}}
+-- The number of states in a specific configuration are
+-- configuration (occupation)		| number of states
+--	0								|  1
+--  1								|  4
+--	2								|  6
+--  3								|  4
+--  4								|  1
+Npsi = 1 + 4 + 6 + 4 + 1
+psiList = Eigensystem(H , StartRestrictions, Npsi)
+
+
+-- instead of looking at the wave functions we can look at expectation values
+
+oppList={H, Ntot, OppSsqr, Hkin, HCoulomb, NA, NB, NBond, NAntiBond}
+
+-- after we've created the eigen states we can look 
+-- at a list of their expectation values
+print(" <E>     <N>    <S^2>   <Ekin>  <ECoul> <NA>    <NB>    <NBond> <NAntiBond>");
+for i=1, #psiList do
+  for j=1, #oppList do
+    expvalue = psiList[i] * oppList[j] * psiList[i]
+    io.write(string.format("%7.4f ",Complex.Re(expvalue)))
+  end;
+  io.write("\n")
+end
+
+-- This list of expectation values we want to print very often. The calculation here
+-- is relatively slow as we do the loop inside a script language and can not
+-- reuse information. Simon wrote a Quanty internal function to make the same plot of the
+-- table with expectation values
+
+PrintExpectationValues(psiList,oppList)
+
+-- What is cheaper, making a charge neutral excitation, in this case the excitation
+-- from the ground-state singlet to an excited state triplet or to make a charged excitation
+-- i.e. removing or adding an electron.
+
+-- this model has 3 parameters. t, U and epsilon. We can take t=1 and express U and
+-- epsilon in units of t. What happens when you vary U and epsilon.
+
+-- What is special about epsilon = -U/2
+
+

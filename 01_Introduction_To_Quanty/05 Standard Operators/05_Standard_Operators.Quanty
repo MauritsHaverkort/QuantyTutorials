@@ -1,0 +1,107 @@
+-- Besides the creation and annihilation operators
+-- there are many standard operators defined
+-- see
+-- http://quanty.org/documentation/standard_operators/start
+-- for a full list and description of these operators
+-- The standard operators are written in second quantisation
+-- and implemented as a sum over creation and annihilation operators
+--
+-- The input format for all standard operators follow the same basic
+-- as we have seen for the creation and annihilation operators 
+-- as outlined in the previous tutorial.
+
+-- A basis consists of:
+ -- a number of Fermionic modes or spin-orbitals
+NF=6;
+ -- a number of Bosonic modes (phonon modes, ...)
+NB=0;
+ -- an index relating the spinorbitals to quantum 
+ -- numbers with physical meaning.
+ -- A basis set with 6 states could for example
+ -- represent an atomic p-shell. In that case there
+ -- should be 3 states with spin down and 3 with spin
+ -- up. We can group 3 basis states together in a list
+ -- and relate them to spin down electrons and 3 basis
+ -- states together and relate them to spin up electrons
+IndexDn={0,2,4};
+IndexUp={1,3,5};
+-- the code "knows" that a 3 fold degenerate shell 
+-- has l=1 and ml=-1, 0 and 1 are assigned to 
+-- them automatically
+ 
+-- we can now create the spin operators on this basis
+OppSx=NewOperator("Sx",NF,IndexUp,IndexDn);
+OppSy=NewOperator("Sy",NF,IndexUp,IndexDn);
+OppSz=NewOperator("Sz",NF,IndexUp,IndexDn);
+ 
+-- and print them
+print("Operator in second quantization")
+print(OppSx)
+print("Operator as matrix on a one particle basis")
+print(OperatorToMatrix(OppSx))
+
+print("Operator in second quantization")
+print(OppSy)
+print("Operator as matrix on a one particle basis")
+print(OperatorToMatrix(OppSy))
+
+print("Operator in second quantization")
+print(OppSz)
+print("Operator as matrix on a one particle basis")
+print(OperatorToMatrix(OppSz))
+
+ 
+print("=================================");
+-- the spin operators commute such that 
+-- Sx * Sy - Sy * Sx = I Sz. This can easily be 
+-- checked by multiplying operators
+OppNill = OppSx * OppSy - OppSy * OppSx - I * OppSz;
+ 
+-- OppNill should be a zero operator
+print(OppNill)
+
+ 
+-- Printing indeed showed only zero's, but the are 
+-- still stored. The above equation should return
+-- an operator of lenght zero. in order to remove
+-- small values from the operator one can chop these
+OppNill=Chop(OppNill);
+ 
+-- secondly the name of the operator is a generic 
+-- "operator". Not so nice, so lets set the name
+OppNill.Name = "Sx * Sy - Sy * Sx - I Sz";
+ 
+-- now we can print again.
+print(OppNill)
+
+
+print("=================================");
+-- We can compare the operator Sz with the operator S^2.
+OppSz=NewOperator("Sz",NF,IndexUp,IndexDn);
+OppS2=NewOperator("S2",NF,IndexUp,IndexDn);
+
+print("Operator Sz in second quantization")
+print(OppSz)
+print("Operator S2 (Ssqr) in second quantization")
+print(OppS2)
+
+-- The operator Sz is a one particle operator. It consists of 
+-- (many) terms where one electron is annihilated and one created
+-- The operator S^2 is a two particle operator. It has, besides one
+-- electron terms also two electron terms. For the two electron terms
+-- two electrons are annihilated and two electrons are created.
+
+-- For one electron operators you can always choose a one electron basis
+-- where the one electron operator is diagonal. Diagonal operators
+-- only create and annihilate the same particle. i.e. a^dag_1 a_1 is allowed
+-- but an operator that contains a term a^dag_1 a_2 is not diagonal.
+-- Two electron operators in general can not be diagonalised by an appropriate 
+-- choice of one particle basis states.
+
+
+
+
+
+
+
+

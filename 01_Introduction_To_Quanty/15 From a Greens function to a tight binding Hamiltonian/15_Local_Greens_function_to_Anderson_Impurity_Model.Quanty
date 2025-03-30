@@ -1,0 +1,129 @@
+-- If we know the Green's function of an interacting system we can
+-- use this to generate a non-interacting tight binding Hamiltonian
+-- that has exactly the same Green's function. This is useful as it allows
+-- one to split a complicated system in parts, calculate the Green's functions of
+-- all the parts and then merge them together as effective non-interacting systems
+-- That is still an approximation as it does not take proper into account two particle
+-- fluctuations, but at least it is a beginning of a theory.
+
+-- In this example we will start with some Green's function / response function
+-- and then create a tight binding Hamiltonian from this function
+-- As a model we will take an Anderson impurity Hamiltonian. We take a local site
+-- with onsite energy epsilonImp that interacts with a continuum. The continuum has
+-- a band width from -1 to 1. In order to represent this bath we discretise that bath
+-- The resulting model can be represented in a "star" geommetry
+-- We use [ ] for the impurity site and o for bath sites lines show interactions
+-- Star geometry
+--  
+--          / 
+--         / o
+--        /- o
+--       /-- o
+--      /--- o
+--  [ ] ---- o
+--      \--- o
+--       \-- o
+--        \- o
+--         \ o
+--          \ 
+--
+--
+-- The function CreateDiscreteAndersonImpurityModelGreensfunction creates a discretised
+-- form of this Hamiltonian, assuming a constant hopping of t in units of hopping per sqrt(eV)
+-- You can generate an equidistant bath, or add more bath points in certain energy intervals
+
+-- Function Create Bath Discretisation for a constant DOS and hopping
+function CreateDiscreteAndersonImpurityModelGreensfunction(Energies,NumberOfPointsPerInterval,tBathperSqrteV,epsilonImp)
+  local EBath={0,epsilonImp}
+  local tBath={1}
+  for i=1,(#Energies)-1 do
+    local dE = (Energies[i+1]-Energies[i]) / (NumberOfPointsPerInterval[i])
+    for j=1,NumberOfPointsPerInterval[i] do
+      EBath[#EBath+1] = Energies[i] + (j-0.5)*dE
+      tBath[#tBath+1] = tBathperSqrteV * sqrt(dE)
+    end
+  end
+  return ResponseFunction.New({EBath,tBath,mu=0,type="And", name="GAnd"})
+end
+
+-- The parameters we use in this calculation
+
+t = 0.1
+epsilonImp = 0
+
+-- For plotting Response functions
+GammaL = 0
+GammaG = 0.01
+-- For calculating spectra
+Emin=-3
+Emax=3
+NE=6000
+Gamma=0.01
+NTri=100
+
+-- We choose a few different discretisation meshes.
+
+G = CreateDiscreteAndersonImpurityModelGreensfunction({-1,1},{401},t,epsilonImp)
+print(ResponseFunction.ToTable(G))
+
+GA = CreateDiscreteAndersonImpurityModelGreensfunction({-1,1},{21},t,epsilonImp)
+print(ResponseFunction.ToTable(GA))
+
+GB = CreateDiscreteAndersonImpurityModelGreensfunction({-1,-0.1,0.1,1},{9,21,9},t,epsilonImp)
+print(ResponseFunction.ToTable(GB))
+
+GC = CreateDiscreteAndersonImpurityModelGreensfunction({-1,-0.1,-0.01,-0.001,-0.0001,0.0001,0.001,0.01,0.1,1},{9,9,9,9,21,9,9,9,9},t,epsilonImp)
+print(ResponseFunction.ToTable(GC))
+
+-- We can plot the Response functions
+
+Pl  = Graphics.Plot({GA,GB,GC,G}, GammaL, GammaG, {{"Nrow",4},{"Frame",{{"Ymin",-40},{"Ymax",40},{"Xmin",-1.5},{"Xmax",1.5},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("GABC.svg",'w')
+file:write(PlSVG)
+file:close()
+
+-- We can create a tight binding Hamiltonian from a response function. If we then
+-- calculate the many body ground-state and the PES, IPES spectra we can recreate
+-- the Green's function.
+
+H, BitMask = ResponseFunction.ToOperator(GA)
+print(H)
+print(BitMask)
+
+StartRestrictions = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal,BitMask.NBathVal},{BitMask.BathCon,0,0},{BitMask.BathExt,1,1},{BitMask.Impurity,0,0}}
+RestrictionsGS    = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-2,BitMask.NBathVal},{BitMask.BathCon,0,2}}
+RestrictionsPES   = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-3,BitMask.NBathVal},{BitMask.BathCon,0,2}}
+RestrictionsIPES  = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-2,BitMask.NBathVal},{BitMask.BathCon,0,3}}
+
+psi = Eigensystem(H,StartRestrictions,1,{{"Restrictions",RestrictionsGS}})
+
+TPES  = NewOperator("An",BitMask.NF,0)
+TIPES = NewOperator("Cr",BitMask.NF,0)
+
+SPES,  GPES  = CreateSpectra(H, TPES,  psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsPES} })
+SIPES, GIPES = CreateSpectra(H, TIPES, psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsIPES}})
+
+GA2 = Chop( GIPES[1]  + ResponseFunction.InvertEnergy(GPES[1]) )
+
+Pl  = Graphics.Plot({GA2,GA,G}, GammaL, GammaG, {{"Nrow",3},{"Frame",{{"Ymin",-40},{"Ymax",40},{"Xmin",-1.5},{"Xmax",1.5},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("GA.svg",'w')
+file:write(PlSVG)
+file:close()
+
+
+-- Note that Quantum mechanics scales exponential with system size and accuracy.
+-- This however is only true for correlated systems. If you find a way to represent
+-- The Hamiltonian in a mean-field way (only one particle operators) you can
+-- rotate the Hamiltonian such that also the many-body problem becomes tractable
+-- In the next tutorial we will have a look at this.
+
+-- One further warning. If you increase the number of bath sites the hopping matrix elements
+-- become small. We normally converge to an energy variance of sqrt(DBL_EPSILON) or roughly 10^-6.
+-- This might not be enough and you can get states that are not well converged. In this case
+-- you need to increase the accuracy. Add {"zero",1E-10} to the options of eigensystem.
+
+
+
+

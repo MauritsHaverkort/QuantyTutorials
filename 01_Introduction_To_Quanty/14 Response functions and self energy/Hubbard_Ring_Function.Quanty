@@ -1,0 +1,60 @@
+-- This function takes as imput
+-- NSite
+-- It generates the global operators
+-- H0    -- a tight binding Hamiltonian for a Hubbard ring with NSite sites and spin
+-- H1    -- the local Coulomb operator
+-- H1MF  -- the local Coulomb operator in mean field without the density term multiplied
+-- TPESx, TIPESx, TPESk, TIPESk, as a list of dimension 2 by NSite related to the 
+-- creation or annihilation of a particle with spin up or down on a specific site or k-vector
+-- AtomPos
+-- Kvec
+function CreateHubbardRing(NSite) 
+  local  HTB = NewTightBinding()
+  HTB.Name = "Hubbard Ring"
+  HTB.Cell = {{1,0,0},
+              {0,100,0},
+              {0,0,100}}   
+  HTB.Atoms = { {"C", {0,0,0},       {{"p", {"z"}}}} }
+  HTB.Hopping = {{"C.p","C.p",{ 1,0,0},{{1}}},
+                 {"C.p","C.p",{-1,0,0},{{1}}}
+                  }
+  H0, AtomPos, Kvec = CreateClusterHamiltonian(HTB, {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},{{"AddSpin",true}, {"ReturnTBCellPositions",true}, {"ReturnTBKVectors",true}})
+  local Hloc = NewOperator(2, 0, {{0,-0,1,-1,   1}})
+  H1 = CreateClusterHamiltonian(HTB, {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},Hloc,{{"AddSpin",true}})         
+  H1 = Chop(H1 - H0) 
+  local Hloc = NewOperator(2, 0, {{0,-0,1},{1,-1,1}})
+  H1MF = CreateClusterHamiltonian(HTB, {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},Hloc,{{"AddSpin",true}})         
+  H1MF = Chop(H1MF - H0)               
+  TPESx  = {{},{}}      
+  TIPESx = {{},{}}     
+  TPESk  = {{},{}}      
+  TIPESk = {{},{}}
+  for i=1,NSite do
+    TPESx[1][i]  = NewOperator("An",NF,2*(i-1))
+    TPESx[2][i]  = NewOperator("An",NF,2*(i-1)+1)
+    TIPESx[1][i] = NewOperator("Cr",NF,2*(i-1))
+    TIPESx[2][i] = NewOperator("Cr",NF,2*(i-1)+1)
+  end       
+  local BlochState = {}
+  for k=1,NSite do
+    BlochState[k]={}
+    for x=1,NSite do
+      BlochState[k][x] = Chop( sqrt(1/NSite) * exp(I * AtomPos[x][1] * Kvec[k][1]) )
+    end
+  end
+  BlochState = Matrix.AddSpin(BlochState)       
+  for i=1,NSite do
+    TPESk[1][i]  = Rotate(TPESx[1][i], ConjugateTranspose(BlochState))
+    TPESk[2][i]  = Rotate(TPESx[2][i], ConjugateTranspose(BlochState))
+    TIPESk[1][i] = Rotate(TIPESx[1][i],ConjugateTranspose(BlochState))
+    TIPESk[2][i] = Rotate(TIPESx[2][i],ConjugateTranspose(BlochState))
+  end 
+end
+
+
+
+
+
+
+
+

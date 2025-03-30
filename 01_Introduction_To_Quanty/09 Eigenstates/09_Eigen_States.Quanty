@@ -1,0 +1,109 @@
+-- Using operators and wavefunctions as explained in 
+-- the Operators and Wavefunctions example
+-- and being able to multiply them to get
+-- expectation values we can continue and look
+-- at eigenstates of operators
+
+-- In this example we will look at the eigenstates
+-- of the Sz and S^2 operator acting in a p-shell
+
+-- define the basis
+  -- For a p-shell we would like the have 6 
+  -- spinorbitals, with the quantum numbers 
+  -- spin up ml=-1,ml=0,ml=1 and
+  -- spin down with ,l=-1, ml=0, ml=1
+NF=6
+NB=0
+IndexDn={0,2,4}
+IndexUp={1,3,5}
+ 
+-- Define spin and angular momentum operators.
+OppSx   =NewOperator("Sx"   ,NF,IndexUp,IndexDn)
+OppSy   =NewOperator("Sy"   ,NF,IndexUp,IndexDn)
+OppSz   =NewOperator("Sz"   ,NF,IndexUp,IndexDn)
+OppSsqr =NewOperator("Ssqr" ,NF,IndexUp,IndexDn)
+OppSplus=NewOperator("Splus",NF,IndexUp,IndexDn)
+OppSmin =NewOperator("Smin" ,NF,IndexUp,IndexDn)
+ 
+OppLx   =NewOperator("Lx"   ,NF,IndexUp,IndexDn)
+OppLy   =NewOperator("Ly"   ,NF,IndexUp,IndexDn)
+OppLz   =NewOperator("Lz"   ,NF,IndexUp,IndexDn)
+OppLsqr =NewOperator("Lsqr" ,NF,IndexUp,IndexDn)
+OppLplus=NewOperator("Lplus",NF,IndexUp,IndexDn)
+OppLmin =NewOperator("Lmin" ,NF,IndexUp,IndexDn)
+ 
+OppJx   =NewOperator("Jx"   ,NF,IndexUp,IndexDn)
+OppJy   =NewOperator("Jy"   ,NF,IndexUp,IndexDn)
+OppJz   =NewOperator("Jz"   ,NF,IndexUp,IndexDn)
+OppJsqr =NewOperator("Jsqr" ,NF,IndexUp,IndexDn)
+OppJplus=NewOperator("Jplus",NF,IndexUp,IndexDn)
+OppJmin =NewOperator("Jmin" ,NF,IndexUp,IndexDn)
+ 
+Oppldots=NewOperator("ldots",NF,IndexUp,IndexDn)
+
+-- We now can calculate the eigenstates with the use of the function Eigensystem
+
+-- For large systems we do not need to know all
+-- eigenstates, but can restrict ourselves to the
+-- Npsi lowest states:
+Npsi=15
+ 
+-- We have defined operators and wave-functions, but did not discuss one point:
+-- Operators in second quantisation do not specify how many electrons there are in the shell
+-- If we diagonalize an operator we will find eigen-states with different amount of electrons
+-- This is not what we want (sometimes you do) as in our calculations the number of electrons
+-- is fixed. We can fix the number of electrons by setting restrictions
+-- This is similar to an restrictive active space calculation where you define which set of orbitals
+-- is allowed to have a given number of electrons. (core fully occupied, around the chemical potential
+-- fully free, high energy states fully empty or maybe just one electron and if you wish a 
+-- semi-core with maybe one or two holes.
+--
+-- This flexibility we have in Quanty. You can pick any shell or grouping of orbitals and
+-- define how many electrons there are allowed to be in this shell. To do so we define bitmasks.
+-- In our case we have 6 spin-orbitals that can contain electrons. The bitmask thus has 6 elements
+-- These elements can either be 0 or 1. If the bitmask is 0 the orbital is (for this restriction) not 
+-- included in the counting and its occupation is completely free. If the bit is 1 the orbital is 
+-- included. Besides the bitmask you specify the minimum and maximum number of electrons that can be
+-- in the orbitals that are included in the bitmask
+-- If you want to fix the total number of electrons you should include all orbitals in the bitmask
+-- 
+-- An example for a system with NF=2
+-- without restrictions there are 4 wave-functions
+-- ee, oe, eo, ee, with e for empty and o for occupied
+-- with the restrictions {"11",1,1} there are only two states left
+-- eo, oe, as the total number of electrons needs to be 1
+-- with the restrictions {"10",1,1} there are still two states left
+-- oe, oo, the first orbital needs to have one electron (i.e. be occupied), the second orbital is free
+-- with the restrictions {{"10",1,1},{"01",0,0}} there is one state left
+-- oe, the first orbital needs to have one electron, the second orbital needs to have zero electrons.
+
+-- Here we fix the total number of electrons to 2
+StartRestrictions = {NF, NB,  {"111111",2,2}}
+ 
+-- We now can create the lowest Npsi eigenstates:
+psiListSz = Eigensystem(OppSz, StartRestrictions, Npsi)
+psiListSsqr = Eigensystem(OppSsqr, StartRestrictions, Npsi)
+ 
+-- We now can print the eigenstates of the operator Sz
+print("Eigenstates of the Sz operator for two electrons in a p-shell")
+print(Chop(psiListSz))
+
+
+-- We now can print the eigenstates of the operator Ssqr
+print("Eigenstates of the S^2 operator for two electrons in a p-shell")
+print(Chop(psiListSsqr))
+
+-- note that the eigenstates of the Sz operator are single Slater determinants
+-- they can be written as a single one particle state with orbitals either filled 
+-- or empty. Eigenstates of the S^2 operator are sums over Slater determinants
+-- At least some of them are.
+
+-- Materials and physical properties that can be described by states that are Single
+-- Slater Determinant representable can be efficiently sovled using mean-field methods
+-- Material properties that crucially depend on states that are superpositions of 
+-- determinants are much harder to predict. The latter is essential for entanglement
+-- and relates to (the definition of) correlated matter.
+
+
+
+
