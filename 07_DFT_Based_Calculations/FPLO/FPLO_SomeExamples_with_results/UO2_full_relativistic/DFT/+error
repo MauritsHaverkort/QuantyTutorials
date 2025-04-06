@@ -1,0 +1,11 @@
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  5p1 of atom U  sort    1 at R_NN/2=    2.2372
+ seem to be rather big:      0.1386E-01
+ I suggest to treat it as semi core !
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  5p1 of atom U  sort    1 at R_NN/2=    2.2372
+ seem to be rather big:      0.3465E-01
+ I suggest to treat it as semi core !
+WARNING in MODULE WANNIER(make_wannier_fit):
+  There are unclear issues for hoppings of multiband Wannier functions, be carefull!
+

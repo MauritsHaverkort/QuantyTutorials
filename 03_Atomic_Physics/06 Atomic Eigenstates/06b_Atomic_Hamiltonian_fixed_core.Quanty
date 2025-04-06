@@ -1,0 +1,133 @@
+-- In this tutorial we build the Dirac Hamiltonian for a Ho atom. We take as a basis
+-- the FPLO DFT orbitals. We include the orbitals upto 6s, 5p, 4d, and 4f. 
+
+-- The tutorial is in this sence the same as tutorial 17a. We will now assume that some
+-- of the (sub) shells are always filled. As such we can remove some of the operators
+-- from the Hamiltonian. This gives a significant speed boost.
+
+-- As an exercise you can extend the basis to include the 5d orbital to see how
+-- they contribute.
+
+-- We store several useful functions in a library
+dofile("17_Utility_Functions.Quanty")
+dofile("17_Utility_Operators.Quanty")
+
+-- define the labels of atomic orbitals considered in the calculation:
+orbital_labels = {"1s1/2","2s1/2","3s1/2","4s1/2","5s1/2","6s1/2","2p1/2","3p1/2","4p1/2","5p1/2","2p3/2","3p3/2","4p3/2","5p3/2","3d3/2","4d3/2","3d5/2","4d5/2","4f5/2","4f7/2"}
+
+-- transform labels into indices for later usage in built-in functions:
+indices, NF = CreateAtomicIndicesList(orbital_labels,{{"Kappas",true}}) 
+-- ind contains lists of indices corresponding to the above labels, this is needed as input for other functions
+-- ind.kappas contains the relativistic quantum numbers for the above orbitals: kappa = -l-1 if j = l+1/2 and kappa = l if j = l-1/2
+-- NF = Number of fermionic 1-particle states
+-- see https://www.quanty.org/documentation/language_reference/functions/createatomicindiceslist for more info
+
+NB = 0 -- no Bosons in calculation
+
+-- nuclear charge of Atom:
+Z = 67
+
+-- import 1-particle radial wave-functions from FPLO stored in +fval.* and +fcore.*
+dir = "../18 Radial wave functions/FPLO radial function/Standard FPLO Basis Full Relativistic/Ho"
+print("Read core orbitals")
+Gcor, Fcor = ReadFPLOBasisFunctions(orbital_labels,dir.."/+fcor.001.1", dir.."/+fcor.001.2")
+print("read valence orbitals")
+Gval, Fval = ReadFPLOBasisFunctions(orbital_labels,dir.."/+fval.001.1", dir.."/+fval.001.2")    
+-- G and F are radial wavefunctions of large and small part of a Dirac spinor that solves the relativistic Kohn-Sham equations
+-- they are stored as list of InterpolatingFunction ordered according to orbitalLabels
+
+G = Merge(Gcor, Gval)
+F = Merge(Fcor, Fval)
+
+-- We now deviate from example 17a and define a set of core orbitals that are assumed to 
+-- be completely filled. These can be the same as the FPLO core orbitals, but also can be
+-- different.
+core_orbitals = Take(indices,1,18) 
+core_orbitals.kappas = Take(indices.kappas,1,18) 
+valence_orbitals = Take(indices,19,20) 
+valence_orbitals.kappas = Take(indices.kappas,19,20) 
+
+-- Create Dirac's Hamiltonian with Coulomb potential for nucleus with charge Z:
+TimeStart("Dirac")
+H0 = NewOperator("Dirac",NF,Z,indices,G,F)
+-- We use the function partial operator with the label conserve to select the part of the
+-- Hamiltonian that keeps the occupation of the core orbitals conserved
+H0C = PartialOperator(H0, Flatten(core_orbitals), "conserve")
+TimeEnd("Dirac")
+print("The Dirac Hamiltonian wich allows an open core shell has "..tostring(H0.N[2]).." elements.")
+print("This reduces to "..tostring(H0C.N[2]).." after removing the terms that change the core occupation")
+
+-- Create electronic Coulomb interatcion operator:
+TimeStart("U")
+U  = NewOperator("AU",NF,indices,G,F)
+-- We use the function partial operator with the label conserve to select the part of the
+-- Hamiltonian that keeps the occupation of the core orbitals conserved
+UC = PartialOperator(U, Flatten(core_orbitals), "conserve")
+-- We can further reduce the size of the Hamiltonian by making a mean-field approximation 
+-- for the core orbitals. Note that this is exact for the case where these orbitals are
+-- fully occupied.
+rho = Matrix.Identity(NF)
+UCM = PartialMeanFieldOperator(UC, rho, Flatten(core_orbitals))
+TimeEnd("U")
+print("The Coulomb Hamiltonian wich allows an open core shell has "..tostring(U.N[4]).." elements.")
+print("This reduces to "..tostring(UC.N[4]).." after removing the terms that change the core occupation")
+print("If we than make a mean-field approximation for the core the number of terms reduces to "..tostring(UCM.N[2]+UCM.N[4]))
+print("Off these operators "..UCM.N[2].." are one particle operators (i.e. potentials)")
+print("and "..UCM.N[4].." terms are two particle operators (Coulomb scattering)")
+print("The two particle operators remain while we only make a partial mean-field approxiamtion on the core")
+
+
+-- The function CreateAngularMomentumOperators defined in the file "Utility_Operators.Quanty" 
+-- defines a set of angular momentum operators useful for atomic calculations
+AngMomOps = CreateAngularMomentumOperators(orbital_labels,indices,NF)
+-- AngMomOps["Jz"] gives the total angular momentum operator in z-direction
+-- possible operators are: Lsqr, Lx, Ly, Lz, Ssqr, Sx, Sy, Sz, Jsqr, Jx, Jy, Jz
+-- The function CreateNumberOperators defined in the file "Utility_Operators.Quanty" 
+-- defines a set of number operators useful for atomic calculations
+NumberOps = CreateNumberOperators(orbital_labels,indices,NF)
+-- NumberOps["N<label>"] gives the number operator for electrons in orbital <label>, 
+-- e.g.  NumberOps["N1s1/2"] gives the number operator for 1s1/2 electrons
+-- NumberOps["Ntot"] gives the total number operator
+
+-- the operators are given in Hartree atomic units, so we convert them to eV
+H = (H0C + UCM) * EnergyUnits.Ha.value + 1E-6 * AngMomOps["Jz"]
+-- to lift degeneracies and later simultaneously diagonalize H and Jz we added 1E-6 * AngMomOps["Jz"]
+-- note that this is not a magnetic field. A magnetic field would be 
+-- 1E-6 * (2*AngMomOps["Sz"] + AngMomOps["Lz"]) or 1E-6 * (AngMomOps["Jz"] + AngMomOps["Lz"])
+-- A magnetic field operator does not commute with the total angular momentum operator,
+-- whereas the Jz operator does. Expectation values thus look a bit nicer with a small
+-- Jz operator. 
+-- Beware though and replace this by a magnetic field operator for calculations in a 
+-- magnetic field. g-factors do change. 
+
+-- In order to calculate the eigenstates we need to define restrictions. We want define
+-- core orbitals that are filled and valence orbitals with a variable number of electrons
+-- we define all orbitals to be core except the 4f. (two sub-shells with j=5/2 and j=7/2)
+-- We can use the function DeterminantString to make the restrictions
+StartRestrictions =  {NF, NB, {DeterminantString(NF,Flatten(core_orbitals)),56,56},{DeterminantString(NF,Flatten(valence_orbitals)),11,11}}
+print ("StartRestrictions:")
+print(StartRestrictions)
+
+-- we can use the function StartDeterminantString from "Utility_Operators.Quanty" to 
+-- construct an approximate ground-state with Z electrons:
+psi0 = NewWavefunction(NF,NB, {{StartDeterminantString(NF,Z),1}})
+
+-- we use this to shift the absolute energy scale of the Hamiltonian:
+shift = Braket(psi0,H,psi0) - 10
+print("We shift the Hamiltonian by "..shift)
+H = H - shift
+-- the additional 10eV assure that all energies are above zero, because eigenvalues close 
+-- to zero lead to numerical instabilities in Eigensystem
+
+TimeStart("Eigensystem")
+psi = Eigensystem(H,StartRestrictions,10,{{"epsilon",1e-6},{"Restrictions",StartRestrictions}})
+TimeEnd("Eigensystem")
+
+-- "Utility_Operators.Quanty" allows us to calculate Expectation values to check our states
+ExpectationValues(psi,H,shift,AngMomOps,NumberOps,orbital_labels)
+TimePrint()
+
+print("The speedup compared to the previous example is due to the smaller number of elements in the Hamiltonian")
+print("Namely ",H.N)
+
+

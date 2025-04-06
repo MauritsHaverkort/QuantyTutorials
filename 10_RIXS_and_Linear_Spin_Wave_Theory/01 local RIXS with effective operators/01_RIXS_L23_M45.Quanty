@@ -1,0 +1,373 @@
+-- this example calculates the resonant inelastic x-ray scattering in NiO we look at the
+-- Ni L23M45 edge, i.e. we make an excitation from 2p to 3d (L23) and decay from the
+-- 3d shell back to the 2p shell (final "hole" in the 3d shell M45 edge). These spectra
+-- measure d-d excitations and or magnons.
+
+-- As magnons are not localised the final state will be dispersive. Both the energy as 
+-- well as the intensity will be momentum dependent. The final spectrum is thus a combination
+-- of the local process as well as the non-local dispersive process. 
+
+-- Calculating a dispersive magnon in a single shot will be very hard, as one can not handle
+-- large enough clusters in a full many-body calculation to capture dispersion....
+
+-- We here take a route where we define an effective low energy operator that only allows
+-- to make magnetic excitations, but has the same resonant energy and polarisation dependence
+-- as the RIXS scattering. We then can use this effective operator to calculate the dispersive
+-- magnons using linear spin-wave theory. (Or any other level of theory you want) 
+
+-- The example has many parts the same as the RIXS calculations done on Monday / Tuesday
+-- We here first define a few input parameters one can change and play with
+
+-- The RIXS is determined by two polarisations, of the incoming and outgoing light
+epsilonin  = {1, 0,0}
+epsilonout = {0, 1,-1}
+
+-- The local moment is alligned in the cluster due to an exchange field
+Hex        = 6*0.027 
+HexDir     = {1,1,2}
+
+-- We calculate the resonant energy dependence in the following window.
+Emin1  = -10
+Emax1  =  20
+NE1    = 120
+Gamma1 = 1.0
+
+----------------------------------------------------------------------------
+----------- some functions used
+----------------------------------------------------------------------------
+
+-- calculates x^2
+function sqr(x)
+  return (x*x)
+end
+
+-- normalizes a vector of length 3
+function Normalize(epsilon)
+  local EpsilonNorm = sqrt( sqr(epsilon[1]) + sqr(epsilon[2]) + sqr(epsilon[3]) )
+  return {epsilon[1]/EpsilonNorm, epsilon[2]/EpsilonNorm, epsilon[3]/EpsilonNorm}
+end
+
+-- Calculates epsilon . T, assuming that both are vectors of length 3
+function PolarizationToOperator(epsilonUnNorm, T)
+  local epsilon = Normalize(epsilonUnNorm)
+  return ( epsilon[1] ) * T[1] + ( epsilon[2] ) * T[2] + ( epsilon[3] ) * T[3]
+end
+
+-- Calculates the dot product of a and b
+function Dot(a,b)
+  return a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+end
+
+-- Calculates the cross product of a and b
+function Cross(a,b)
+  return { a[2]*b[3] - a[3]*b[2], -a[1]*b[3]+a[3]*b[1], a[1]*b[2]-a[2]*b[1] }
+end
+
+-- We need the fundamental spectra. For a system in Oh symmetry with a magnetization in the
+-- 101 directin one can read of sigma^0_a1g, sigma^1_t1g, sigma^2_t2g and sigma^2_eg
+-- directly from some elements of the tensor. For Information on the form of the conductivety\
+-- tensor as a function of field see equation 8 of PRB 82, 094403 (2010).
+-- This function assumes the spin is in the 101 direction for the calculation of G
+function FromGcalcToSigmaFundamental(G, Energy, Gamma)
+  Gw = G(Energy,Gamma)
+  sigma0a1g  = (Gw[1][1]+Gw[2][2]+Gw[3][3])/3
+  sigma1t1u  =  Gw[1][2]*sqrt(2)
+  sigma2eg   = (Gw[1][1]-Gw[2][2]) * 2
+  sigma2t2g  =  Gw[1][3] * 2
+  return sigma0a1g, sigma1t1u, sigma2eg, sigma2t2g  
+end
+
+-- calculates A.M.B with A and B vectors and M a matrix
+function VectorMatrixVector(A,M,B)
+  local sum=0
+  for i=1,3 do
+    for j=1,3 do
+      sum = sum + A[i] * M[i][j] * B[j]
+    end
+  end
+  return sum
+end
+
+-- This function implements equation 10 of PRL 105, 167404 (2010)
+function RixsEffectiveOperatorMatrix(sigma0a1g, sigma1t1u, sigma2eg, sigma2t2g, S)
+  local Sx = S[1]
+  local Sy = S[2]
+  local Sz = S[3]
+  local S2 = Sx*Sx + Sy*Sy +  Sz*Sz
+  return {{ sigma0a1g + 2*(Sx*Sx - S2/3)*sigma2eg    , Sz*sigma1t1u + (Sx*Sy + Sy*Sx)*sigma2t2g ,-Sy*sigma1t1u + (Sz*Sx + Sx*Sz) * sigma2t2g },
+          {-Sz*sigma1t1u + (Sx*Sy + Sy*Sx)*sigma2t2g , sigma0a1g + 2*(Sy*Sy - S2/3)*sigma2eg    , Sx*sigma1t1u + (Sy*Sz + Sz*Sy) * sigma2t2g },
+          { Sy*sigma1t1u + (Sz*Sx + Sx*Sz)*sigma2t2g ,-Sx*sigma1t1u + (Sy*Sz + Sz*Sy)*sigma2t2g , sigma0a1g + 2*(Sz*Sz - S2/3)*sigma2eg      }}
+end
+
+
+---------------------------------------------------------
+-- here we start with the same file as used before 
+-- NiO in the crystal field approximation and calculating
+-- the L23 edge XAS. Note that the 3d spin-orbit coupling
+-- is set to zero.
+---------------------------------------------------------
+
+-- we minimize the output by setting the verbosity to 0
+Verbosity(0)
+
+-- in order to do this calculation we need a Ni 2p shell and a Ni 3d shell
+NF=16
+NB=0
+IndexDn_2p={0,2,4}
+IndexUp_2p={1,3,5}
+IndexDn_3d={6,8,10,12,14}
+IndexUp_3d={7,9,11,13,15}
+
+-- just like in the previous example we define several operators acting on the Ni -3d shell
+
+OppSx   =NewOperator("Sx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSy   =NewOperator("Sy"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSz   =NewOperator("Sz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSsqr =NewOperator("Ssqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppSplus=NewOperator("Splus",NF, IndexUp_3d, IndexDn_3d)
+OppSmin =NewOperator("Smin" ,NF, IndexUp_3d, IndexDn_3d)
+
+OppLx   =NewOperator("Lx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLy   =NewOperator("Ly"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLz   =NewOperator("Lz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLsqr =NewOperator("Lsqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppLplus=NewOperator("Lplus",NF, IndexUp_3d, IndexDn_3d)
+OppLmin =NewOperator("Lmin" ,NF, IndexUp_3d, IndexDn_3d)
+
+OppJx   =NewOperator("Jx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJy   =NewOperator("Jy"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJz   =NewOperator("Jz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJsqr =NewOperator("Jsqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppJplus=NewOperator("Jplus",NF, IndexUp_3d, IndexDn_3d)
+OppJmin =NewOperator("Jmin" ,NF, IndexUp_3d, IndexDn_3d)
+
+Oppldots=NewOperator("ldots",NF, IndexUp_3d, IndexDn_3d)
+
+-- as in the previous example we define the Coulomb interaction
+OppF0 =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {1,0,0})
+OppF2 =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {0,1,0})
+OppF4 =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {0,0,1})
+
+-- as in the previous example we define the crystal-field operator
+Akm = PotentialExpandedOnClm("Oh", 2, {0.6,-0.4})
+OpptenDq = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akm)
+
+-- and as in the previous example we define operators that count the number of eg and t2g
+-- electrons
+Akm = PotentialExpandedOnClm("Oh", 2, {1,0})
+OppNeg = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akm)
+Akm = PotentialExpandedOnClm("Oh", 2, {0,1})
+OppNt2g = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akm)
+
+-- In order te describe the resonance we need the interaction on the 2p shell (spin-orbit)
+Oppcldots= NewOperator("ldots", NF, IndexUp_2p, IndexDn_2p)
+
+-- and the Coulomb interaction between the 2p and 3d shell
+OppUpdF0 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {1,0}, {0,0})
+OppUpdF2 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {0,1}, {0,0})
+OppUpdG1 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {0,0}, {1,0})
+OppUpdG3 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {0,0}, {0,1})
+
+
+-- next we define the dipole operator. The dipole operator is given as epsilon.r
+-- with epsilon the polarization vector of the light and r the unit position vector
+-- We can expand the position vector on (renormalized) spherical harmonics and use
+-- the crystal-field operator to create the dipole operator. 
+
+-- x polarized light is defined as x = Cos[phi]Sin[theta] = sqrt(1/2) ( C_1^{(-1)} - C_1^{(1)})
+Akm = {{1,-1,sqrt(1/2)},{1, 1,-sqrt(1/2)}}
+TXASx = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+-- y polarized light is defined as y = Sin[phi]Sin[theta] = sqrt(1/2) I ( C_1^{(-1)} + C_1^{(1)})
+Akm = {{1,-1,sqrt(1/2)*I},{1, 1,sqrt(1/2)*I}}
+TXASy = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+-- z polarized light is defined as z = Cos[theta] = C_1^{(0)}
+Akm = {{1,0,1}}
+TXASz = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+
+-- the 3d to 2p dipole transition is the conjugate transpose of the 2p to 3d dipole transition
+TXASxdag = ConjugateTranspose(TXASx)
+TXASydag = ConjugateTranspose(TXASy)
+TXASzdag = ConjugateTranspose(TXASz)
+
+Tin  = PolarizationToOperator(epsilonin,{TXASx,TXASy,TXASz})
+Tout = ConjugateTranspose( PolarizationToOperator(epsilonout,{TXASx,TXASy,TXASz}) )
+
+-- once all operators are defined we can set some parameter values.
+
+-- the value of U drops out of a crystal-field calculation as the total number of electrons
+-- is always the same
+U       =  0.000 
+-- F2 and F4 are often referred to in the literature as J_{Hund}. They represent the energy
+-- differences between different multiplets. Numerical values can be found in the back of
+-- my PhD. thesis for example. http://arxiv.org/abs/cond-mat/0505214 
+F2dd    = 11.142 
+F4dd    =  6.874
+-- F0 is not the same as U, although they are related. Unimportant in crystal-field theory
+-- the difference between U and F0 is so important that I do include it here. (U=0 so F0 is not)
+F0dd    = U+(F2dd+F4dd)*2/63
+-- in crystal field theory U drops out of the equation, also true for the interaction between the 
+-- Ni 2p and Ni 3d electrons
+Upd     =  0.000 
+-- The Slater integrals between the 2p and 3d shell, again the numerical values can be found
+-- in the back of my PhD. thesis. (http://arxiv.org/abs/cond-mat/0505214)
+F2pd    =  6.667
+G1pd    =  4.922
+G3pd    =  2.796
+-- F0 is not the same as U, although they are related. Unimportant in crystal-field theory
+-- the difference between U and F0 is so important that I do include it here. (U=0 so F0 is not)
+F0pd    =  Upd + G1pd*1/15 + G3pd*3/70
+-- tenDq in NiO is 1.1 eV as can be seen in optics or using IXS to measure d-d excitations
+tenDq   =  1.100
+-- the Ni 3d spin-orbit is small but finite
+zeta_3d =  0*0.081
+-- the Ni 2p spin-orbit is very large and should not be scaled as theory is quite accurate here
+zeta_2p = 11.498
+
+----------------------------------------------
+-- From here on it becomes different again
+----------------------------------------------
+
+-- we need two Hamiltonians, one to calculate the fundamental spectra (HEff) and one to
+-- calculate the RIXS with the field in an arbitrary direction
+
+HexDirNorm = sqrt( sqr(HexDir[1]) + sqr(HexDir[2]) + sqr(HexDir[3]) )
+HExchange = ( Hex * HexDir[1] / HexDirNorm ) * OppSx + ( Hex * HexDir[2] / HexDirNorm ) * OppSy + ( Hex * HexDir[3] / HexDirNorm ) * OppSz
+
+HexEff = - 0.000001 * (OppSx + OppSz)
+
+
+-- the total Hamiltonian is the sum of the different operators multiplied with their prefactor
+HamiltonianEff    = F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + tenDq*OpptenDq + zeta_3d*Oppldots + HexEff
+XASHamiltonianEff = HamiltonianEff + zeta_2p * Oppcldots + F0pd * OppUpdF0 + F2pd * OppUpdF2 + G1pd * OppUpdG1 + G3pd * OppUpdG3
+
+Hamiltonian    = F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + tenDq*OpptenDq + zeta_3d*Oppldots + HExchange
+XASHamiltonian = F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + tenDq*OpptenDq + zeta_3d*Oppldots + zeta_2p * Oppcldots + F0pd * OppUpdF0 + F2pd * OppUpdF2 + G1pd * OppUpdG1 + G3pd * OppUpdG3
+
+
+
+
+-- We saw in the previous example that NiO has a ground-state doublet with occupation 
+-- t2g^6 eg^2 and S=1 (S^2=S(S+1)=2). The next state is 1.1 eV higher in energy and thus
+-- unimportant for the ground-state upto temperatures of 10 000 Kelvin. We thus restrict 
+-- the calculation to the lowest 3 eigenstates.
+Npsi=3
+-- in order to make sure we have a filling of 8
+-- electrons we need to define some restrictions
+-- We need to restrict the occupation of the Ni-2p shell to 6 for the ground state and for
+-- the Ni 3d-shell to 8.
+StartRestrictions = {NF, NB, {"111111 0000000000",6,6}, {"000000 1111111111",8,8}}
+
+-- And calculate the lowest 3 eigenfunctions
+psiListEff = Eigensystem(HamiltonianEff, StartRestrictions, Npsi)
+psiList    = Eigensystem(Hamiltonian, StartRestrictions, Npsi)
+
+-- In order to get some information on these eigenstates it is good to plot expectation values
+-- We first define a list of all the operators we would like to calculate the expectation value of
+oppList={Hamiltonian, OppSsqr, OppLsqr, OppJsqr, OppSz, OppLz, Oppldots, OppF2, OppF4, OppNeg, OppNt2g};
+
+-- next we loop over all operators and all states and print the expectation value
+print(" <E>    <S^2>  <L^2>  <J^2>  <S_z>  <L_z>  <l.s>  <F[2]> <F[4]> <Neg>  <Nt2g>");
+for i = 1,#psiList do
+  for j = 1,#oppList do
+    expectationvalue = Chop(psiList[i]*oppList[j]*psiList[i])
+    io.write(string.format("%6.3f ",expectationvalue))
+  end
+  io.write("\n")
+end
+
+-- Not the main task of this example, but in order to know where the resonance sits it is
+-- nice to calculate the x-ray absorption spectra
+XASSpectra    = CreateSpectra(XASHamiltonian   , Tin, psiList[1],    {{"Emin",Emin1}, {"Emax",Emax1}, {"NE",3500}, {"Gamma",Gamma1}})
+XASSpectra.Print({{"file", "XAS.dat"}})
+-- And we want to copare the effective operator RIXS calculation to the full RIXS calculation
+RIXSSpectra = CreateResonantSpectra(XASHamiltonian, Hamiltonian, Tin, Tout, psiList[1], {{"Emin1",Emin1}, {"Emax1",Emax1}, {"NE1",NE1}, {"Gamma1",Gamma1}, {"Emin2",-0.5}, {"Emax2",7.5}, {"NE2",4000}, {"Gamma2",0.05}})
+RIXSSpectra.Print({{"file", "RIXSL23M45.dat"}})
+
+-- In order to calculate the fundamental spectra we do a calculation with the field in the 101 direction
+-- The function CreateSpectra returns two objects. Firstly the spectra on the real axis with a broadening
+-- secondly a response function object that can be used to later evaluate the spectrum at any energy and broadening
+-- i.e. one can call GEff(Energy,Gamma) and get the conductivity tensor as a complex 3 by 3 matrix
+XASEffSpectra, GEff = CreateSpectra(XASHamiltonianEff, {TXASx,TXASy,TXASz}, psiListEff[1], {{"Emin",Emin1}, {"Emax",Emax1}, {"NE",3500}, {"Gamma",Gamma1}, {"Tensor",true}})
+XASEffSpectra.Print({{"file", "XASEff.dat"}})
+
+-- We now calculate a list of effective operators for the different resonant energies used
+Teff={}
+for i=0,NE1 do
+  Energy = Emin1 + (Emax1 - Emin1) * i/NE1
+  -- Calculate the fundamental spectra at this energy
+  sigma0a1g, sigma1t1u, sigma2eg, sigma2t2g = FromGcalcToSigmaFundamental(GEff, Energy, Gamma1)
+  -- Calculate the effective operator at this energy
+  Teff[i+1] = Chop(VectorMatrixVector( Conjugate( Normalize( epsilonout ) ), RixsEffectiveOperatorMatrix(sigma0a1g, sigma1t1u, sigma2eg, sigma2t2g, {OppSx,OppSy,OppSz}) , Normalize( epsilonin )))
+end
+
+-- just for fun have a look at one of these effective operators
+print("Effective RIXS spin operator")
+print(Teff[1])
+
+-- We now can calculate the RIXS spectra, using the CreateSpectra function instead of the Resonant spectra function
+RIXSEffSpectra = CreateSpectra(Hamiltonian,Teff,psiList[1],{{"Emin",-0.5}, {"Emax",7.5}, {"NE",4000}, {"Gamma",0.05}})
+RIXSEffSpectra.Print({{"file", "RIXSEffL23M45.dat"}})
+
+-- Print and plot. We plot the original calculation in black and the effective operator calculation in red
+
+print("Finished calculating the spectra now start plotting.\nThis might take more time than the calculation");
+
+-- Once finished we can make some nice plots. The spectra are saved to disk in ASCII format
+-- but I like to add gnuplot scripts so you can look at pictures imeidately
+gnuplotInput = [[
+set autoscale 
+set xtic auto 
+set ytic auto 
+set style line  1 lt 1 lw 1 lc rgb "#000000"
+set style line  2 lt 1 lw 1 lc rgb "#FF0000"
+set style line  3 lt 1 lw 1 lc rgb "#00FF00"
+set style line  4 lt 1 lw 1 lc rgb "#0000FF"
+
+energyshift=857.6
+
+set ylabel "resonant energy (eV)" font "Times,10"
+set xlabel "energy loss (eV)"     font "Times,10"
+
+set out 'RIXSL23M45_Spec.ps'
+set terminal postscript portrait enhanced color  "Times" 8 size 7.5,5
+
+set multiplot 
+set size 0.25,1.0
+set origin 0,0
+
+set ylabel "E (eV)" font "Times,10"
+set xlabel "XAS" font "Times,10"
+set yrange [energyshift-10:energyshift+20]
+set xrange [-0.3:0]
+plot "XAS.dat"  using       3:($1+energyshift) notitle with lines ls  1
+
+set size 0.8,1.0
+set origin 0.2,0.0
+
+set xlabel "Energy loss (eV)" font "Times,10"
+unset ylabel 
+unset ytics
+set xrange [-0.5:2.5]
+
+ofset = 0.25 
+scale=3
+
+plot for [i=0:120] "RIXSL23M45.dat"     using 1:(-column(3+2*i)*scale+ofset*i-10 + energyshift) notitle with lines ls  4,\
+     for [i=0:120] "RIXSEffL23M45.dat"  using 1:(-column(3+2*i)*scale+ofset*i-10 + energyshift) notitle with lines ls  2
+unset multiplot
+
+
+]]
+
+-- write the gnuplot script to a file
+file = io.open("RIXSL23M45.gnuplot", "w")
+file:write(gnuplotInput)
+file:close()
+
+-- call gnuplot to execute the script
+os.execute("gnuplot RIXSL23M45.gnuplot")
+-- transform to pdf and eps
+os.execute("ps2pdf RIXSL23M45_Spec.ps")
+
+
+

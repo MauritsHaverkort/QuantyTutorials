@@ -1,0 +1,57 @@
+-- here we provide several additional functions one can use
+
+function Distance(vec1,vec2)
+  return sqrt((vec1[1]-vec2[1])^2+(vec1[2]-vec2[2])^2+(vec1[3]-vec2[3])^2)
+end
+
+function Sum(vec1,vec2)
+  return {vec1[1]+vec2[1],vec1[2]+vec2[2],vec1[3]+vec2[3]}
+end
+
+
+function twoDPlotUnitCell(TB, filename)
+  -- create new graphics image
+  -- canvas size in mm when exported to bitmap or svg we take ~28.346 pixels per mm (nice number in pixels per inch)
+  local pl = Graphics.New({{"Canvas.Size.X",30},{"Canvas.Size.Y",30}})
+  
+  local scale = 0.06 
+  local ofset = {0.5,0.5}
+  pl.Add({ofset,{TB.Cell[1][1]*scale+ofset[1],TB.Cell[1][2]*scale+ofset[2]}})
+  pl.Add({ofset,{TB.Cell[2][1]*scale+ofset[1],TB.Cell[2][2]*scale+ofset[2]}})
+  local d = sqrt(TB.Cell[1][1]^2 + TB.Cell[1][2]^2)
+  for i=1,#TB.Atoms do
+    pl.Add( {"Arc", {TB.Atoms[i][2][1]*scale+ofset[1],TB.Atoms[i][2][2]*scale+ofset[2]}, scale*d/10}, {{"Close",true},{"Fill Color", 0x000000}})
+  end
+  local SVGpl = Graphics.ToSVG(pl,{{"RelativeSize",false}})
+  local file = io.open(filename,'w')
+  file:write(SVGpl)
+  file:close()
+end
+
+function twoDPlotCrystal(TB, filename)
+  -- create new graphics image
+  -- canvas size in mm when exported to bitmap or svg we take ~28.346 pixels per mm (nice number in pixels per inch)
+  local pl = Graphics.New({{"Canvas.Size.X",30},{"Canvas.Size.Y",30}})
+  local scale = 0.06
+  local ofset = {0.5,0.5}
+  local testlength = 7
+  pl.Add({ofset,{TB.Cell[1][1]*scale+ofset[1],TB.Cell[1][2]*scale+ofset[2]}})
+  pl.Add({ofset,{TB.Cell[2][1]*scale+ofset[1],TB.Cell[2][2]*scale+ofset[2]}})
+  local d = scale*sqrt(TB.Cell[1][1]^2 + TB.Cell[1][2]^2)/10
+  local position = {0,0}
+  for a=-testlength,testlength do
+    for b =-testlength,testlength do
+      for i=1,#TB.Atoms do
+        position[1] = scale*(TB.Atoms[i][2][1] + a * TB.Cell[1][1] + b * TB.Cell[2][1])+ofset[1]
+        position[2] = scale*(TB.Atoms[i][2][2] + a * TB.Cell[1][2] + b * TB.Cell[2][2])+ofset[2]
+        if((position[1]>0)and(position[2]>0)and(position[1]<1)and(position[2]<1)) then
+          pl.Add( {"Arc", position, d}, {{"Close",true},{"Fill Color", 0x000000}})
+        end
+      end
+    end
+  end
+  local SVGpl = Graphics.ToSVG(pl,{{"RelativeSize",false}})
+  local file = io.open(filename,'w')
+  file:write(SVGpl)
+  file:close()
+end

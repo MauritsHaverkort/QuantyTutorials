@@ -1,0 +1,105 @@
+-- Spin-orbit interaction is given by the operator HSOC = Sum_{i} l_i*s_i
+-- It conserves the total angular momentum J. Hence it must have the commutation relations:
+-- [HSOC, J^2] == 0 , [HSOC, Jz] == 0 
+-- at the same time
+-- [HSOC, L^2] != 0 and [HSOC, S^2] != 0
+-- Therefore also [HSOC,HCouolomb]!=0. Normally the spin orbit coupling is much smaller than
+-- the Coulomb interaction such that starting from an LS state and looking at the splitting
+-- within an LS multiplet by spin-orbit coupling into LSJ states is reasonably ok.
+-- Note that L*S != Sum_{i} l_i*s_i, where L = Sum_{i} l_i and S = Sum_{i} s_i .
+
+-- In this example, we shall consider an open p-shell.
+-- Then we create the Coulomb's and angular momenta's operators and study the above considerations.
+-- For more information on the SOC operator and of angular momenta, check out the Quanty website:
+-- https://quanty.org/documentation/standard_operators/spin_orbit_coupling
+
+-- Minimize the output of the program. The program can tell the user in which 
+-- subroutine the program is working. The higher the verbosity the more information
+-- is printed. The verbosity does not change the result of the calculation.
+Verbosity(0)
+
+print("")
+print("=============================================================")
+print("--> This small program will look at the commutation relations of Spin-orbit interaction and total angular momentum operator acting on a p shell")
+print("=============================================================")
+print("")
+
+print("\n\n============== Creating Operators ==============\n\n")
+
+NF=6
+NB=0
+IndexDn={0,2,4}
+IndexUp={1,3,5}
+
+-- spin angular momenta
+OppSx   =NewOperator("Sx"   ,NF, IndexUp, IndexDn)
+OppSy   =NewOperator("Sy"   ,NF, IndexUp, IndexDn)
+OppSz   =NewOperator("Sz"   ,NF, IndexUp, IndexDn)
+OppSsqr =NewOperator("Ssqr" ,NF, IndexUp, IndexDn)
+OppSplus=NewOperator("Splus",NF, IndexUp, IndexDn)
+OppSmin =NewOperator("Smin" ,NF, IndexUp, IndexDn)
+
+-- orbital angular momenta
+OppLx   =NewOperator("Lx"   ,NF, IndexUp, IndexDn)
+OppLy   =NewOperator("Ly"   ,NF, IndexUp, IndexDn)
+OppLz   =NewOperator("Lz"   ,NF, IndexUp, IndexDn)
+OppLsqr =NewOperator("Lsqr" ,NF, IndexUp, IndexDn)
+OppLplus=NewOperator("Lplus",NF, IndexUp, IndexDn)
+OppLmin =NewOperator("Lmin" ,NF, IndexUp, IndexDn)
+
+-- total angular momentum
+OppJx   =NewOperator("Jx"   ,NF, IndexUp, IndexDn)
+OppJy   =NewOperator("Jy"   ,NF, IndexUp, IndexDn)
+OppJz   =NewOperator("Jz"   ,NF, IndexUp, IndexDn)
+OppJsqr =NewOperator("Jsqr" ,NF, IndexUp, IndexDn)
+OppJplus=NewOperator("Jplus",NF, IndexUp, IndexDn)
+OppJmin =NewOperator("Jmin" ,NF, IndexUp, IndexDn)
+
+-- spin-orbit coupling (SOC) operator
+Oppldots = NewOperator("ldots", NF, IndexUp, IndexDn)
+
+print("\nOppldots:")
+print(Oppldots)
+print(OperatorToMatrix(Oppldots))
+
+-- Coulomb repulsion within p-electrons (with angular-momentum transfer of k = 0, 2)
+OppF0 =NewOperator("U", NF, IndexUp, IndexDn, {1,0})
+OppF2 =NewOperator("U", NF, IndexUp, IndexDn, {0,1})
+
+-- Coulomb slater-integrals
+F0 = 6
+F2 = 4
+
+-- total Coulomb repulsion within p-electrons
+HCoul = F0*OppF0 + F2*OppF2
+
+print("\n\n============== Commutation relations ==============\n\n")
+
+print("[HSOC, J^2]:")
+print(Chop(Oppldots*OppJsqr - OppJsqr*Oppldots, 1E-14))
+print(Chop(Oppldots*OppJsqr - OppJsqr*Oppldots, 1E-14) == 0*HCoul)
+
+print("[HSOC, Jz]:")
+print(Chop(Oppldots*OppJz - OppJz*Oppldots, 1E-14))
+print(Chop(Oppldots*OppJz - OppJz*Oppldots, 1E-14) == 0*HCoul)
+
+print("[HSOC, HCoul]:")
+print(Chop(Oppldots*HCoul - HCoul*Oppldots, 1E-14))
+print(Chop(Oppldots*HCoul - HCoul*Oppldots, 1E-14) == 0*HCoul)
+
+print("[HSOC, L^2]:")
+print(Chop(Oppldots*OppLsqr - OppLsqr*Oppldots, 1E-14))
+print(Chop(Oppldots*OppLsqr - OppLsqr*Oppldots, 1E-14) == 0*HCoul)
+
+print("[HSOC, S^2]:")
+print(Chop(Oppldots*OppSsqr - OppSsqr*Oppldots, 1E-14))
+print(Chop(Oppldots*OppSsqr - OppSsqr*Oppldots, 1E-14) == 0*HCoul)
+
+print("\n\n============== HSOC != L*S ==============\n\n")
+
+
+OppLS = OppLx*OppSx + OppLy*OppSy + OppLz*OppSz
+print("Oppldots - (OppLx*OppSx + OppLy*OppSy + OppLz*OppSz):")
+print(Chop(Oppldots - OppLS))
+
+

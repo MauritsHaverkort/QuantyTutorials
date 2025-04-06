@@ -1,0 +1,127 @@
+-- This example calculates the PES and IPES of a Li2 molecule in the Hubbard model
+-- approximation
+-- It furthermore calculates the core level PES (cPES), and the "XAS"
+-- Both the core and the valece in Li are s-shells, so the model is not
+-- fully material realistic, but it does capture a lot of the essential 
+-- physics. 
+
+
+-- we have two s-shells one centered around atom A, one around atom B
+-- in total there are thus 4 spin-orbitals for the valence
+-- We furthermore have one s-shell for atom A. We do not include the 
+-- core shell for atom B. (one could but it is not needed)
+
+-- We loop over U and generate a set of plots for different values of U
+-- We also loop over Q and generate a set of plots for different Q values
+
+-- U is the Coulomb interaction between the electrons in the valence shell
+-- Q is the Coulomb interaction between the core and the valence electrons
+
+
+NF=6
+NB=0
+
+IndexAcoreDn = {0}
+IndexAcoreUp = {1}
+IndexADn={2}
+IndexAUp={3}
+IndexBDn={4}
+IndexBUp={5}
+
+-- The Hamiltonian is given by a hopping from site A to B that conserves spin
+-- A Coulomb repulsion if the two electrons are on the same site
+-- A chemical potential that gives an onsite energy of -U/2
+
+OppNAcdn = NewOperator("Number", NF, 0, 0)
+OppNAcup = NewOperator("Number", NF, 1, 1)
+OppNAdn  = NewOperator("Number", NF, 2, 2)
+OppNAup  = NewOperator("Number", NF, 3, 3)
+OppNBdn  = NewOperator("Number", NF, 4, 4)
+OppNBup  = NewOperator("Number", NF, 5, 5)
+
+OppNA = OppNAup + OppNAdn
+OppNB = OppNBup + OppNBdn
+
+Oppt = NewOperator("Number", NF, {2,3,4,5}, {4,5,2,3}, {1,1,1,1})
+OppU = OppNAup * OppNAdn + OppNBup * OppNBdn
+
+-- The coulomb interaction between the core and the valence electrons.
+-- We subtract 2*Nval. For the ground-state the core is double occupied and 
+-- this way the ground-state energy of the orbitals at site A do not change
+-- when you change Q.
+OppQ = ( OppNAcdn + OppNAcup ) * (OppNAdn + OppNAup) - 2 * (OppNAdn + OppNAup) - (OppNAcdn+OppNAcup)
+
+-- note that the Li 1s binding energy is around 55 eV. If you want this to be 
+-- correct in the calculation you need to set the onsite energy of the core orbitals
+-- there is however no need to do this. Actually the calculations are numerically
+-- more stable if all spectra are centered around zero. So normally we do not set
+-- the core orbital binding energies.
+
+
+-- PES and IPES are electron annihilation and creation operators
+
+TcPes = NewOperator("An", NF, 0)
+TXAS  = NewOperator("An", NF, 0)*NewOperator("Cr", NF, 2) + NewOperator("An", NF, 1)*NewOperator("Cr", NF, 3)
+
+TPes  = NewOperator("An", NF, 2)
+TIPes = NewOperator("Cr", NF, 2)
+
+-- the total number of states is 6.
+
+
+Npsi=6;
+-- We start with a filled core and two electrons in the valence shell.
+StartRestrictions = {NF, NB, {"001111",2,2},{"110000",2,2}};
+psiList = Eigensystem(Oppt, StartRestrictions, Npsi);
+
+-- a loop creates U and Q dependent spectra
+
+G={}
+Gc={}
+Pc={}
+for i=0, 10 do
+  U = 1.0*i
+  for j=0, 10 do
+    Q = 1.0*j
+    Hamiltonian=Oppt + U * OppU - U/2 * (OppNA+OppNB) + Q * OppQ
+    Eigensystem(Hamiltonian, psiList)
+    SpecList, GList = CreateSpectra(Hamiltonian, {TPes, TIPes, TcPes, TXAS}, psiList[1], {{"Emin",-1}, {"Emax",9}, {"NE",1000}, {"Gamma",0.25}})
+    SpecList.Print({{"file", string.format("PESIPES_%i_%i.dat",i,j)}})
+    G[#G+1] = Chop( GList[2]  + ResponseFunction.InvertEnergy(GList[1]) )
+    Gc[#Gc+1] = Chop(GList[3])
+    Pc[#Pc+1] = Chop(GList[4])
+  end
+end
+
+-- plot the spectra using internal functions
+
+GammaG=0.5
+GammaL=0
+for i=0,10 do
+  U = 1.0*i
+  for j=0, 10 do
+    Q = 1.0*j
+    -- valence band PES / IPES
+    Pl = Graphics.Plot(G[11*i+j+1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Graphics.Add(Pl, "U="..U.." Q="..Q, 0.75, 0.9)
+    PlSVG = Graphics.ToSVG(Pl)
+    file,err = io.open("G"..i.."_"..j..".svg",'w')
+    file:write(PlSVG)
+    file:close()
+    -- core level PES
+    Pl = Graphics.Plot(Gc[11*i+j+1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",5.0},{"Xmin",-15},{"Xmax",15},{"dYTick",1},{"dXTick",5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Graphics.Add(Pl, "U="..U.." Q="..Q, 0.75, 0.9)
+    PlSVG = Graphics.ToSVG(Pl)
+    file,err = io.open("Gc"..i.."_"..j..".svg",'w')
+    file:write(PlSVG)
+    file:close()
+    -- core level XAS
+    Pl = Graphics.Plot(Pc[11*i+j+1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",5.0},{"Xmin",-15},{"Xmax",15},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Graphics.Add(Pl, "U="..U.." Q="..Q, 0.75, 0.9)
+    PlSVG = Graphics.ToSVG(Pl)
+    file,err = io.open("Pc"..i.."_"..j..".svg",'w')
+    file:write(PlSVG)
+    file:close()
+  end
+end
+

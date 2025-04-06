@@ -1,0 +1,100 @@
+-- We define a few additional functions used to plot the unit cell and lattice
+dofile("Additional_Functions.Quanty")
+
+-- Here we create a tight binding model for the p_z C orbitals in Graphene
+-- We take the distance between two C atoms as the unit of distance
+-- The unit cell is
+
+HTB = NewTightBinding()
+HTB.Name = "Graphene"
+HTB.Cell = {{  sqrt(3),   0, 0},
+            {sqrt(3/4), 3/2, 0},
+            {        0,   0, 1}}
+            
+-- The atom positions are 
+                 
+HTB.Atoms = { {"C1", {      0,0,0},       {{"p", {"z"}}}},
+              {"C2", {sqrt(3),1,0},       {{"p", {"z"}}}} }
+
+twoDPlotUnitCell(HTB, "UnitCell.svg")
+twoDPlotCrystal(HTB,  "Crystal.svg")
+
+-- We now can define the hopping parameters
+-- We take nearest neighbour hopping only (reasonable)
+-- The material specific parameters are (in eV)
+
+epz       =  0.20
+pppiz     = -2.89
+                 
+d=sqrt(3)
+
+-- In order to define the tight binding Hamiltonian we need to specify
+-- the atom and shell where we start, the atom and shell we hop to
+-- and the vector that connects these two atoms. As we have a lattice
+-- there are many possible vectors connecting two atoms
+-- We only need to specify the nearest neighbour connecting vectors
+-- For each C atom there are 3 nearest neighbours.
+
+-- C1 nearest neighbours C2 -- connecting vectors
+-- {0,1,0}, {-d/2,-1/2}, {d/2,-1/2}
+
+-- C2 nearest neighbours C1 -- connecting vectors
+-- {0,-1,0}, {d/2,1/2}, {-d/2,1/2}
+
+              
+HTB.Hopping  = {{"C1.p","C1.p",{   0,   0,0},{{epz}}},
+				{"C2.p","C2.p",{   0,   0,0},{{epz}}},
+				
+				{"C1.p","C2.p",{   0,   1,0},{{pppiz}}},
+				{"C1.p","C2.p",{-d/2,-1/2,0},{{pppiz}}},
+				{"C1.p","C2.p",{ d/2,-1/2,0},{{pppiz}}},
+				{"C2.p","C1.p",{   0,  -1,0},{{pppiz}}},
+				{"C2.p","C1.p",{ d/2, 1/2,0},{{pppiz}}},
+				{"C2.p","C1.p",{-d/2, 1/2,0},{{pppiz}}}
+				
+			   }
+		
+print("\n")
+print("Calculate the local density of states")
+G0 = Chop(CalculateG(HTB, {{"NK",{300,300,1}},{"Emin",-10},{"Emax",10},{"NE",400}}))
+
+print("plot the local density of states")
+PlotPoints = 200
+Emin=-10
+Emax= 10
+dETick=10
+dYtick=0.2
+YRange=0.5
+PlG  = Graphics.Plot(G0, {{"PlotPoints",PlotPoints},
+						  {"LineStyle",{{},
+						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("FullG0.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+
+print("\n")
+print("Calculate the bandstructure")
+
+-- define the k-path
+kpath = { {"M",{0,(2/3)*pi,0}} , 100 , {"Gamma",{0,0,0}} , 100 ,  {"K",{pi*sqrt(4/3)*(2/3),0,0}}, 100 ,  {"M",{pi*sqrt(4/3),0,0}} } 
+-- calculate the energies
+BandEnergies = TightBinding.CalculateBands(HTB,kpath)
+-- plot the bands
+pl = Graphics.PlotBands(kpath,BandEnergies,{{"LineWidth",0.001},{"Frame",{{"Ymin",-10},{"Ymax",10},{"dYTick",2},{"YLabel","Energy"}}}});
+-- save plot to disk
+SVGpl = Graphics.ToSVG(pl,{{"RelativeSize",true}})
+file = io.open("Bands.svg",'w')
+file:write(SVGpl)
+file:close()		
+
+				
+			
+
+
+
+
+

@@ -1,0 +1,45 @@
+-- This script generates a plot of the local density of states as read from FPLO
+-- by the script 2 that you find in the same folder
+
+-- if you don't have a good svg viewer, this creates one for your browser.
+SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
+file = io.open("Plots/SVGViewer.html",'w')
+file:write(SVGViewer)
+file:close()
+file = io.open("Plots/SVGSequenceViewer.html",'w')
+file:write(SVGSequenceViewer)
+file:close()
+
+print("--Get the response functions back from disk --\n")
+io.get("Derived","Gd")
+io.get("Derived","GdK")
+io.get("Derived","Gp1")
+io.get("Derived","Gp2")
+
+GammaL = 0
+GammaG = 0.1
+
+print("--create the plots --\n")
+Pl  = Graphics.Plot(Gd, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-8},{"Xmax",3},{"dYTick",1},{"dXTick",2},{"FontSize",0.015},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("Plots/Gd.svg",'w')
+file:write(PlSVG)
+file:close()
+
+Pl  = Graphics.Plot(GdK, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-8},{"Xmax",3},{"dYTick",1},{"dXTick",2},{"FontSize",0.015},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("Plots/GdK.svg",'w')
+file:write(PlSVG)
+file:close()
+
+Pl  = Graphics.Plot(Gp1, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-8},{"Xmax",3},{"dYTick",1},{"dXTick",2},{"FontSize",0.025},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("Plots/Gp1.svg",'w')
+file:write(PlSVG)
+file:close()
+
+Pl  = Graphics.Plot(Gp2, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-8},{"Xmax",3},{"dYTick",1},{"dXTick",2},{"FontSize",0.025},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("Plots/Gp2.svg",'w')
+file:write(PlSVG)
+file:close()

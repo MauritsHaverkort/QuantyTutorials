@@ -1,0 +1,117 @@
+-- Parameters for the calculation
+U = 3
+-- Convergence parameters
+NTri = 50
+
+-- Parameters for the plot
+GammaG = 0.1
+Emin=-6
+Emax=6
+YRange=6
+dYTick=1
+
+-- Define a bare DOS. Normally you read this from a DFT calculation or use a tight
+-- binding definition to generate this. Here we are going to use a semi circular DOS
+-- There is no reason to take this other than that others have used this before
+-- We take 500 points in the DOS
+
+NEDOS   = 201
+a0 = {0,0}
+b0 = {1}
+for i=-1,NEDOS do
+  a0[#a0+1] = 0
+  b0[#b0+1] = 0.25
+end
+G0 = ResponseFunction.New( {a0,b0,mu=0,type="Tri", name="G0"} )
+-- In the code we want G0 to be expressed on a star geometry, we defined it as a chain
+-- here we transform
+
+G0 = Chop( ResponseFunction.ChangeType(G0,"And") )
+
+
+
+-- Define a grid used in the many body calculations
+-- This grid can be non equidistant, but must be ordered.
+
+Grid={-10,-9,-8,-7,-6,-5,-4,-3,-2,
+      -1.9,-1.8,-1.7,-1.6,-1.5,-1.4,-1.3,-1.2,-1.1,-1,-0.9,-0.8,-0.7,-0.6,-0.5,-0.4,-0.3,-0.2,-0.1,0.0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4,1.5,1.6,1.7,1.8,1.9,
+      2,3,4,5,6,7,8,9,10}
+
+-- Here we start the DMFT loops, i.e. we need to redo this step with different Sigma's
+-- We start with a Self energy that is zero
+
+Sigma = ResponseFunction.New( {{0,0},{0},mu=0,type="ListOfPoles", name="Sigma0"} )
+
+GStore={}
+SigmaStore={}
+
+io.put("Results","G0")
+
+for i=0,9 do
+  print("----------------------------------------------------------")
+  print("----------------------------------------------------------")
+  print("----------------------------------------------------------")
+  print("Create impurity Hamiltonian ",i)
+  GImpgrid = ResponseFunction.CalculateHybridizationFunction(G0,Sigma,{{"EnergyGrid",Grid}})
+  GImpgridNat = ResponseFunction.ChangeType(GImpgrid,"Nat")
+  PlGimp = Graphics.Plot({GImpgrid,GImpgridNat,["GammaG"]=GammaG},{{"Nrow",1},{"NColumn",2},{"PlotPoints",2000},{"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYTick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",2},{"XLabel","Energy [t]"},{"YLabel","Intensity"}}}})
+  SVGPlGimp = Graphics.ToSVG(PlGimp)
+  file = io.open("Plots/PlGimp_"..tostring(i)..".svg",'w')
+  file:write(SVGPlGimp)
+  file:close()
+
+  HImp, BitField = ResponseFunction.ToOperator(GImpgridNat,{{"AddSpin",true}})
+
+  print("the local Coulomb operator minus the mean-field value at half filling")
+  Hloc = NewOperator(HImp.NF,0,{{0,-0,1,-1,1},{0,-0,-1/2},{1,-1,-1/2}})
+
+  H = HImp + U * Hloc
+
+  print("the local transition operators")
+
+  TPESDn  = NewOperator(HImp.NF,0,{{-0,1}})
+
+  print("build restrictions")
+
+  StartRestrictions = {BitField.NF,BitField.NB,{BitField.ImpurityExtDn,(BitField.NBathExt+BitField.NImpurity)/4,(BitField.NBathExt+BitField.NImpurity)/4},
+                                               {BitField.ImpurityExtUp,(BitField.NBathExt+BitField.NImpurity)/4,(BitField.NBathExt+BitField.NImpurity)/4},
+                                               {BitField.BathVal      ,BitField.NBathVal                       ,BitField.NBathVal},
+                                               {BitField.BathCon      ,0                                       ,0}}
+  GSRestrictions    = {BitField.NF,BitField.NB,{BitField.BathVal      ,BitField.NBathVal-1                     ,BitField.NBathVal},
+                                               {BitField.BathCon      ,0                                       ,1}}    
+  PESRestrictions   = {BitField.NF,BitField.NB,{BitField.BathVal      ,BitField.NBathVal-2                     ,BitField.NBathVal},
+                                               {BitField.BathCon      ,0                                       ,1}}    
+  IPESRestrictions  = {BitField.NF,BitField.NB,{BitField.BathVal      ,BitField.NBathVal-1                     ,BitField.NBathVal},
+                                               {BitField.BathCon      ,0                                       ,2}}              
+
+  print("Calculate groundstate")
+  psi = Eigensystem(H,StartRestrictions,1,{{"Restrictions",GSRestrictions}})
+
+  print("Calculate spectra")
+  
+  GPESDnSpec,  GPESDn  = CreateSpectra(H, TPESDn,  psi,{{"Restrictions",PESRestrictions},{"NTri",NTri}})
+
+  G = GPESDn[1] + ResponseFunction.InvertEnergy(GPESDn[1])
+
+  PlG = Graphics.Plot(G,0,GammaG,{{"PlotPoints",2000},{"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYTick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",2},{"XLabel","Energy [t]"},{"YLabel","Intensity"}}}})
+  SVGPlG = Graphics.ToSVG(PlG)
+  file = io.open("Plots/PlG_"..tostring(i)..".svg",'w')
+  file:write(SVGPlG)
+  file:close()
+
+  print("Calculate self energy")
+
+  Sigma    = Chop( ResponseFunction.CalculateSelfEnergy(GImpgridNat,G), 1E-10)
+  
+  PlSigma = Graphics.Plot(Sigma,0,GammaG,{{"PlotPoints",2000},{"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYTick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",2},{"XLabel","Energy [t]"},{"YLabel","Intensity"}}}})
+  SVGPlSigma = Graphics.ToSVG(PlSigma)
+  file = io.open("Plots/PlSigma_"..tostring(i)..".svg",'w')
+  file:write(SVGPlSigma)
+  file:close()
+
+  io.put("Results","G")
+  io.put("Results","Sigma")
+
+end
+
+

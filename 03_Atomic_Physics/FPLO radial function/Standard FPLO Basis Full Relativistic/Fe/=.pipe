@@ -1,0 +1,78 @@
+# go to symmetry menu
+@+@
+# title
+@c@Fe 
+# enter spacegroup select box - 225
+@s@
+@225@
+@x@
+# structure type - molecule
+@t@
+@m@
+@x@
+# lenth units - angstroem
+@u@
+@a@
+@x@
+# lattice constants;
+@l@ 1.00  1.00  1.00
+# set axis angles
+@a@ 90. 90. 90.
+# setup Wyckoff positions
+@n@1
+# Now, give list of ALL !!! Wyckoff positions.
+@1@ Fe @ 0. 0. 0.
+#
+# NOW CALL UPDATE, NEVER FORGET THIS!!!
+#
+@+@
+# leave symmetry menu
+@x@
+# back in main menu
+# This was the symmetry setup, and now we follow our advise to create
+# the default =.in input by using the REBUILD-action.
+# (The space before the 'e' opens the alternative menu bar.)
+@ e@
+# now we have the default input, and are still in the main menu
+
+# Set the number of k-points
+@k@ 1 1 1
+# Set the xc-potential version
+# first enter select box
+@v@
+# select via search
+!Perdew Wang 92!
+# leave select box, go back to main menu
+@x@
+
+# Set the relativistic mode:
+@r@
+# Select by search, please note that the parentheses indicating the hotkey
+# are not considered in search mode.
+# (Have a look at the select box interactively.)
+!full relativistic!
+# leave select box
+@x@
+
+# Set finite nucleus:
+@f@ 
+!Constant density!
+# leave select box
+@x@
+
+# Set options:
+@-@
+# save the basis orbitals to disk
+!PLOT_BASIS!+
+#leave menu
+@x@
+
+# # increase radial mesh points
+# @ m@
+# @1@ 2000
+# @2@ 1.0e-6
+# #leave menu
+# @x@
+
+# last action must be
+@q@

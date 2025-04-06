@@ -1,0 +1,36 @@
+-- This script calculates the partial density of states G from a tight
+-- binding model. The tight binding model is read from a Wannier 
+-- down-folding in FPLO.
+
+-- The G read here can be used to create DMFT, an anderson impurity model or 
+-- a ligand field model. These can subsequently be used to calculate expectation
+-- values and spectra
+
+-- read the output of FPLO
+print("--Read FPLO output--\n")
+FPLOOut = FileReadDresdenFPLO("DFT/out.wan")
+
+-- from the DFT output we can create a tight binding Hamiltonian
+print("--Create the Tight Binding Hamiltonian--\n")
+TB = TightBindingDefFromDresdenFPLO(FPLOOut)
+
+print("--Create the local density of states--\n")
+G = CalculateG(TB,{{"Emin",-9},{"Emax",2},{"NE",220},{"Nk",{40,40,40}}})
+
+print("--Rotate to the local DOS for the d and p shell seperately --\n")
+Gd = Rotate(G,{{1,0,0,0,0, 0,0,0},
+               {0,1,0,0,0, 0,0,0},
+               {0,0,1,0,0, 0,0,0},
+               {0,0,0,1,0, 0,0,0},
+               {0,0,0,0,1, 0,0,0}})
+               
+Gp = Rotate(G,{{0,0,0,0,0, 1,0,0},
+               {0,0,0,0,0, 0,1,0},
+               {0,0,0,0,0, 0,0,1}})             
+
+print("--Print the data to file --\n")
+io.put("Derived","Gd")
+io.put("Derived","Gp")
+
+print("--Do the plotting --\n")
+dofile("2a_Plot_Partial_Density_Of_States_From_Tight_Binding_Hamiltonian.Quanty")

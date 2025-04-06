@@ -1,0 +1,268 @@
+doit
+
+keeprunning off
+
+---- real space grid for pictures of WFs ---------------------
+
+WF_grid_basis conv
+WF_grid_directions
+2 0 0
+0 2 0
+0 0 1
+WF_grid_subdivision  1 1 1
+
+-------------------------------------------------
+ham_cutoff 18
+-- the thresholds need to be 0, otherwise the result is symmetry braking
+-- the z^2 orbital has different values for the same hopping from the x^2-y^2 orbital
+-- cutting them by value leads to a different behaviour of the z^2 from the x^2-y^2 orbital
+-- and by hybridization the pz will be different from the px/py or the dxy from the dxz/dyz
+WF_ham_threshold 0
+WF_coeff_threshold 0
+WF_write_coeff_stats on
+ham_write_t_stats on
+
+----- ham export grid --------
+
+k_grid_basis prim
+k_grid_directions
+1 0 0
+0 1 0
+0 0 1
+k_grid_subdivision  1 1 1
+k_grid_incl_periodic_points off
+
+-------- La2CuO4 --------------
+
+wandef
+on
+  name Cu 3d-2
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-2
+    fac    1
+wandef
+on
+  name Cu 3d-1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-1
+    fac    1
+wandef
+on
+  name Cu 3d0
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d0
+    fac    1
+wandef
+on
+  name Cu 3d1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d1
+    fac    1
+wandef
+on
+  name Cu 3d2
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d2
+    fac    1
+    
+
+
+wandef
+on
+  name O 2p-1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 4
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O 2p0
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 4
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p0
+    fac    1
+wandef
+on
+  name O 2p1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 4
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p1
+    fac    1
+
+
+wandef
+on
+  name O 2p-1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 5
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O 2p0
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 5
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p0
+    fac    1
+wandef
+on
+  name O 2p1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 5
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p1
+    fac    1
+    
+
+wandef
+on
+  name O 2p-1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 6
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O 2p0
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 6
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p0
+    fac    1
+wandef
+on
+  name O 2p1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 6
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p1
+    fac    1
+
+
+wandef
+on
+  name O 2p-1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 7
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O 2p0
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 7
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p0
+    fac    1
+wandef
+on
+  name O 2p1
+  emin -10
+  emax 0
+  de 2.0
+  contrib
+    site 7
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p1
+    fac    1
+
+  

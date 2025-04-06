@@ -1,0 +1,179 @@
+-- If we have an Anderson Impurity model we can represent the Hamiltonian
+-- as a local site [] interacting with many bath sites o. If we diagonalize 
+-- the bath there are only interactions between the local site [] and the bath o.
+-- This is know as the "star" geometry and in pictures looks like:
+--  
+--          / 
+--         / o
+--        /- o
+--       /-- o
+--      /--- o
+--  [ ] ---- o
+--      \--- o
+--       \-- o
+--        \- o
+--         \ o
+--          \ 
+--
+--
+-- Instead of the star geometry one can change the bath to a "chain" geometry
+-- The impurity then interacts with one bath site that then again interacts with
+-- an additional bath site etc. etc.
+--
+--
+--  [ ]--o--o-o--o--o--o--o--o--o--o--o--o--o--o--o--...
+--
+-- This chain geometry is the basis of many NRG methods. One obtains this geometry 
+-- in a Lanczos tri-diagonalization routine and the format is known as a Krylov basis
+-- or a Willson chain.
+
+-- We can introduce a third geometry, know as natural orbitals. The representation of
+-- a many body state is efficient if the one electron basis states are either fully
+-- occupied or fully empty. One can maximize the occupation by going to the eigen-orbitals
+-- of the one particle density matrix. The resulting one particle orbitals are know as the
+-- natural orbitals. We here do not rotate all orbitals, but only the bath orbitals of the 
+-- impurity. We labeled the resulting basis a natural impurity orbital basis.
+-- the geometry one becomes is
+--
+--
+--
+--       -----o -- o -- o -- o -- o -- o -- o --
+--     /     /
+--    [ ] -- o
+--     \     \
+--       -----o -- o -- o -- o -- o -- o -- o --
+--
+-- This yields the impurity, a special bath site and a conduction and valence chain.
+-- The impurity and special bath site are partially filled, the conduction chain is almost
+-- empty the valence chain almost completely occupied. 
+
+-- As an example we use the same setup as in the previous tutorial
+
+-- The function CreateDiscreteAndersonImpurityModelGreensfunction creates a discretised
+-- form of this Hamiltonian, assuming a constant hopping of t in units of hopping per sqrt(eV)
+-- You can generate an equidistant bath, or add more bath points in certain energy intervals
+
+-- Function Create Bath Discretisation for a constant DOS and hopping
+function CreateDiscreteAndersonImpurityModelGreensfunction(Energies,NumberOfPointsPerInterval,tBathperSqrteV,epsilonImp)
+  local EBath={0,epsilonImp}
+  local tBath={1}
+  for i=1,(#Energies)-1 do
+    local dE = (Energies[i+1]-Energies[i]) / (NumberOfPointsPerInterval[i])
+    for j=1,NumberOfPointsPerInterval[i] do
+      EBath[#EBath+1] = Energies[i] + (j-0.5)*dE
+      tBath[#tBath+1] = tBathperSqrteV * sqrt(dE)
+    end
+  end
+  return ResponseFunction.New({EBath,tBath,mu=0,type="And", name="GAnd"})
+end
+
+-- The parameters we use in this calculation
+
+t = 0.1
+epsilonImp = 0
+
+-- For plotting Response functions
+GammaL = 0
+GammaG = 0.01
+-- For calculating spectra
+Emin=-3
+Emax=3
+NE=6000
+Gamma=0.01
+NTri=200
+
+-- We choose a discretisation mesh.
+
+G = CreateDiscreteAndersonImpurityModelGreensfunction({-1,1},{401},t,epsilonImp)
+
+-- We now can change the type of the response function to Natural Impurity Orbitals
+GN = ResponseFunction.ChangeType(G,"Nat")
+
+-- We can plot the Response functions
+
+Pl  = Graphics.Plot({G,GN}, GammaL, GammaG, {{"Nrow",2},{"Frame",{{"Ymin",-40},{"Ymax",40},{"Xmin",-1.5},{"Xmax",1.5},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("G.svg",'w')
+file:write(PlSVG)
+file:close()
+
+-- now we can create a tight binding Hamiltonian on the optimised natural impurity orbital
+-- basis and recalculate the Hamiltonian
+
+
+TimeStart("Natural Impurity Orbital Basis")
+H, BitMask = ResponseFunction.ToOperator(GN)
+
+StartRestrictions = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal,BitMask.NBathVal},{BitMask.BathCon,0,0},{BitMask.ImpurityExt,1,1}}
+RestrictionsGS    = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-1,BitMask.NBathVal},{BitMask.BathCon,0,1}}
+RestrictionsPES   = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-2,BitMask.NBathVal},{BitMask.BathCon,0,1}}
+RestrictionsIPES  = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-1,BitMask.NBathVal},{BitMask.BathCon,0,2}}
+
+psi = Eigensystem(H,StartRestrictions,1,{{"Restrictions",RestrictionsGS},{"zero",1E-10}})
+-- note that the standard accuracy of 1E-6 is not enough to guarantee a converged ground-state
+
+TPES  = NewOperator("An",BitMask.NF,0)
+TIPES = NewOperator("Cr",BitMask.NF,0)
+
+SPES,  GPES  = CreateSpectra(H, TPES,  psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsPES} })
+SIPES, GIPES = CreateSpectra(H, TIPES, psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsIPES}})
+
+GN2 = Chop( GIPES[1]  + ResponseFunction.InvertEnergy(GPES[1]) )
+
+Pl  = Graphics.Plot({GN2,GN,G}, GammaL, GammaG, {{"Nrow",3},{"Frame",{{"Ymin",-40},{"Ymax",40},{"Xmin",-1.5},{"Xmax",1.5},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("GN.svg",'w')
+file:write(PlSVG)
+file:close()
+
+TimeEnd("Natural Impurity Orbital Basis")
+
+
+
+TimePrint()
+
+print("We finished the fast calcualtion on natural impurity orbitals. Now the slow calculation starts")
+print("I'm not sure you want to weight untill it is finished. type CTRL + C to stop the program running")
+
+-- Instead of working on Natural orbitals we can also stay in the original geometry
+-- Warning, this part takes some time
+
+TimeStart("Star Basis")
+
+H, BitMask = ResponseFunction.ToOperator(G)
+
+StartRestrictions = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal,BitMask.NBathVal},{BitMask.BathCon,0,0},{BitMask.BathExt,1,1},{BitMask.Impurity,0,0}}
+RestrictionsGS    = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-1,BitMask.NBathVal},{BitMask.BathCon,0,1}}
+RestrictionsPES   = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-2,BitMask.NBathVal},{BitMask.BathCon,0,1}}
+RestrictionsIPES  = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-1,BitMask.NBathVal},{BitMask.BathCon,0,2}}
+
+psi = Eigensystem(H,StartRestrictions,1,{{"Restrictions",RestrictionsGS},{"zero",1E-10}})
+
+TPES  = NewOperator("An",BitMask.NF,0)
+TIPES = NewOperator("Cr",BitMask.NF,0)
+
+SPES,  GPES  = CreateSpectra(H, TPES,  psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsPES} })
+SIPES, GIPES = CreateSpectra(H, TIPES, psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsIPES}})
+
+G2 = Chop( GIPES[1]  + ResponseFunction.InvertEnergy(GPES[1]) )
+
+Pl  = Graphics.Plot({G2,GN2,G}, GammaL, GammaG, {{"Nrow",3},{"Frame",{{"Ymin",-40},{"Ymax",40},{"Xmin",-1.5},{"Xmax",1.5},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("G2.svg",'w')
+file:write(PlSVG)
+file:close()
+
+TimeEnd("Star Basis")
+
+TimePrint()
+
+-- Note that Quantum mechanics scales exponential with system size and accuracy.
+-- This however is only true for correlated systems. If you find a way to represent
+-- The Hamiltonian in a mean-field way (only one particle operators) you can
+-- rotate the Hamiltonian such that also the many-body problem becomes tractable
+-- In the next tutorial we will have a look at this.
+
+
+
+
+

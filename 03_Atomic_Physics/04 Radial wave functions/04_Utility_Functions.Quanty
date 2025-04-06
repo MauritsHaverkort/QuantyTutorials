@@ -1,0 +1,42 @@
+-- A function that creates a pdf plot of a list of interpolating functions
+function pdfplot(functions, xmin, xmax, xlabel, ylabel, title, filename)
+  local x={}
+  local nstep = 2000
+  local dx = (xmax - xmin) / nstep
+  for i = 0,nstep do
+    x[i+1] = xmin + i * dx
+  end
+  local y = {}
+  for i = 1, #functions do
+    y[i] = functions[i](x)
+  end
+  file = assert(io.open(filename..".dat", "w"))
+  for i = 0, nstep do
+    file:write(string.format("%14.7E ",x[i+1]))
+    for j = 1, #functions do
+      file:write(string.format("%14.7E ",y[j][i+1]))
+    end
+    file:write("\n")
+  end
+  file:write("\n")
+  file:close()
+  gnuplotInput = [[
+  set xlabel "]]..xlabel..[[" font "Times,12"
+  set ylabel "]]..ylabel..[[" font "Times,12"
+  set out ']]..filename..[[.ps'
+  set xrange []]..tostring(xmin)..":"..tostring(xmax)..[[]
+  set size 1.0, 1.0
+  set terminal postscript landscape enhanced color  "Times" 12
+
+  plot "]]..filename..[[.dat" using 1:($2 ) title ']]..title[1]..[[' with lines ls  1]]
+  for i=2, #functions do
+    gnuplotInput = gnuplotInput ..[[,\
+       "]]..filename..[[.dat" using 1:($]]..tostring(i+1)..[[ ) title ']]..title[i]..[[' with lines ls ]]..tostring(i)
+  end
+  file = io.open(filename..".gnuplot", "w")
+  file:write(gnuplotInput)
+  file:close()
+  os.execute("gnuplot "..filename..".gnuplot")
+  os.execute("ps2pdf "..filename..".ps")
+  
+end

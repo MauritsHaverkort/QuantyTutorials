@@ -1,0 +1,93 @@
+-- Coulomb repulsion is given by the operator Sum_{i,j!=i} (1/2) e^2/|r_i - r_j|
+-- We need to evaluate this integral between orbitals that are localised on atomic sites
+-- and expanded in spherical harmonics. It thus makes sense to also expand the Coulomb 
+-- interaction on spherical harmonics. 
+--
+-- One can think of the Coulomb operator describing the event where two electrons enter
+-- with quantum numbers n4l4m4s4 and n3l3m3s3 and scatter of each other. During this scattering
+-- event they can exchange some angular momentum and then they leave the scattering event
+-- with quantum numbers n2l2m2s2 and n1l1m1s1.
+--
+-- Due to conservation of angular momentum not all momentum transfers contribute to the 
+-- Coulomb interaction. Actually only a few do.
+--
+-- For the interaction within a shell the allowed angular momentum transfer runs 
+-- from 0 to 2*l in steps of 2.
+-- For more information see the powerpoint in this folder or the documentation of the Coulomb
+-- operator on the Quanty website
+-- http://www.quanty.org/documentation/standard_operators/coulomb_repulsion
+
+-- The interaction between two p electrons is given by the operators
+
+print("\n\n============== Single shell ==============\n\n")
+
+IndexDn = {0,2,4}
+IndexUp = {1,3,5}
+NF = 6
+OppUF0 = NewOperator("U", NF, IndexUp, IndexDn, {1,0})
+OppUF0.Name="Coulomb Operator with k=0 in p-shell"
+OppUF2 = NewOperator("U", NF, IndexUp, IndexDn, {0,1})
+OppUF2.Name="Coulomb Operator with k=2 in p-shell"
+
+print("Coulomb operator for electrons in the p shell")
+print(OppUF0)
+print(OppUF2)
+
+
+-- for a d-shell we have k=0,2, or 4
+IndexDn = {0,2,4,6,8}
+IndexUp = {1,3,5,7,9}
+NF = 10
+OppUF0 = NewOperator("U", NF, IndexUp, IndexDn, {1,0,0})
+OppUF0.Name="Coulomb Operator with k=0 in d-shell"
+OppUF2 = NewOperator("U", NF, IndexUp, IndexDn, {0,1,0})
+OppUF2.Name="Coulomb Operator with k=2 in d-shell"
+OppUF4 = NewOperator("U", NF, IndexUp, IndexDn, {0,0,1})
+OppUF4.Name="Coulomb Operator with k=4 in d-shell"
+
+print("Coulomb operator for electrons in the d shell")
+print(OppUF0)
+print(OppUF2)
+print(OppUF4)
+
+print("\n\n============== Two shells ==============\n\n")
+
+-- for the interaction between an electron in the p-shell and an electron in the d-shell 
+-- we have two possible scenarios. Either the electron in the p-shell stays in the p-shell
+-- and the electron in the d-shell stays in the d-shell. This is called the direct term
+-- and one can change angular momentum 0 or 2 between the electrons
+-- The other scenario would have an electron from the p shell to be scattered to the d-shell
+-- while simultaneously an electron from the d shell scatters to the p-shell. This is called 
+-- the exchange term and can happen with a transfer of angular momentum 1 or 3.
+-- The corresponding Slater integrals are normally called F[0], F[2], G[1] and G[3]. 
+IndexDn_p = { 0, 2, 4}
+IndexUp_p = { 1, 3, 5}
+IndexDn_d = { 6, 8,10,12,14}
+IndexUp_d = { 7, 9,11,13,15}
+NF = 16
+OppUF0 = NewOperator("U", NF, IndexUp_p, IndexDn_p, IndexUp_d, IndexDn_d, {1,0},{0,0})
+OppUF0.Name="Coulomb Operator with k=0 between p and d-shell"
+OppUF2 = NewOperator("U", NF, IndexUp_p, IndexDn_p, IndexUp_d, IndexDn_d, {0,1},{0,0})
+OppUF2.Name="Coulomb Operator with k=2 between p and d-shell"
+OppUG1 = NewOperator("U", NF, IndexUp_p, IndexDn_p, IndexUp_d, IndexDn_d, {0,0},{1,0})
+OppUG1.Name="Coulomb Operator with k=0 between p and d-shell"
+OppUG3 = NewOperator("U", NF, IndexUp_p, IndexDn_p, IndexUp_d, IndexDn_d, {0,0},{0,1})
+OppUG3.Name="Coulomb Operator with k=2 between p and d-shell"
+
+print("Coulomb operator betwee electrons in the p and d shell")
+print(OppUF0)
+print(OppUF2)
+print(OppUG1)
+print(OppUG3)
+
+-- For a full documentation on the Coulomb operator describing scattering between shells 
+-- whereby the occupation number is not conserved see
+-- http://www.quanty.org/documentation/standard_operators/coulomb_repulsion
+
+-- Here you can also find information on how to work with a relativistic j jz basis
+-- This basis allows for the difference in radial wave functions of the
+-- different j states. For a p-shell one can define
+
+-- The tutorial section on atomic physics contains everything and more you want to know
+-- about Coulomb interaction and atomic multiplets. 
+

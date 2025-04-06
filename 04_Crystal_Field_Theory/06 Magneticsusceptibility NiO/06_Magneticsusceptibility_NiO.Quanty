@@ -1,0 +1,392 @@
+Verbosity(0)
+
+-- This tutorial calculates the temperature dependent magnetic susceptibility of Ni in NiO
+-- We include the interaction between different Ni sites on a mean-field Heisenberg level
+-- The Magnetic interaction is
+-- J sum_j S_i . S_j where j are the neighbour Ni sites via a 180 degree bond
+-- there are six such neighbours and they are all equivalent so the interaction becomes
+-- 6 J S_i . S_j
+-- in mean field one takes the expectation value
+-- For site i the Hamiltonian becomes
+-- 6 J <S_j> . S_i
+-- For site j the Hamiltonian becomes
+-- 6 J <S_i> . S_j
+-- These equations we will solve iteratively
+
+-- We do not really calculate dM/dB, but we calculate M/B for some small value of B
+-- (and should test that M is linear in B for the temperatures and fields uses)
+
+-- We will initially assume that the magnetic moments at T=0 order in the -2 1 1 direction
+-- It matters if the magnetic field is parallell or perpendicular to this direction.
+-- The value and direction of B used is given here.
+
+
+
+-- For perpendicular use this
+Bx = 0.1/sqrt(3) * EnergyUnits.Tesla.value
+By = 0.1/sqrt(3) * EnergyUnits.Tesla.value
+Bz = 0.1/sqrt(3) * EnergyUnits.Tesla.value
+
+
+-- For parallell use this
+Bx = -0.2/sqrt(6) * EnergyUnits.Tesla.value
+By =  0.1/sqrt(6) * EnergyUnits.Tesla.value
+Bz =  0.1/sqrt(6) * EnergyUnits.Tesla.value
+
+
+-- The value of the exchange interaction
+J = 0.027
+
+-- Here we define some operators and calculate the eigen-states of NiO (see previous example)
+NF=10
+NB=0
+IndexDn_3d={0,2,4,6,8}
+IndexUp_3d={1,3,5,7,9}
+
+-- We define several operators acting on the Ni d-shell
+
+OppSx   =NewOperator("Sx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSy   =NewOperator("Sy"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSz   =NewOperator("Sz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSsqr =NewOperator("Ssqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppSplus=NewOperator("Splus",NF, IndexUp_3d, IndexDn_3d)
+OppSmin =NewOperator("Smin" ,NF, IndexUp_3d, IndexDn_3d)
+
+OppLx   =NewOperator("Lx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLy   =NewOperator("Ly"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLz   =NewOperator("Lz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLsqr =NewOperator("Lsqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppLplus=NewOperator("Lplus",NF, IndexUp_3d, IndexDn_3d)
+OppLmin =NewOperator("Lmin" ,NF, IndexUp_3d, IndexDn_3d)
+
+OppJx   =NewOperator("Jx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJy   =NewOperator("Jy"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJz   =NewOperator("Jz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJsqr =NewOperator("Jsqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppJplus=NewOperator("Jplus",NF, IndexUp_3d, IndexDn_3d)
+OppJmin =NewOperator("Jmin" ,NF, IndexUp_3d, IndexDn_3d)
+
+Oppldots=NewOperator("ldots",NF, IndexUp_3d, IndexDn_3d)
+
+-- Next we define the Coulomb operator. The Coulomb operator is given as:
+-- Sum_{i,j} e^2/|r_i-r_j|
+-- This is actually a nastier sum than one might think as r_i-r_j=0 for r_i=r_j.
+-- The solution is to expand this operator on spherical harmonics
+-- ~ sum_k,m Y(t_i,p_i) Y(t_j,p_j)^* f(r_i,r_j)
+-- the part depending on the angles (theta and phi) can be solved analytically.
+-- The radial part (f(r_i,r_j)) is calculated  numerically and results in the Slater integrals
+-- The sum runs in principle over all possible values of k. The expansion coefficient k is
+-- related to the momentum transfer of two electrons when they scatter due to the Coulomb
+-- interaction. There is a maximal transfer of momentum that can happen between two electrons
+-- which is 2l. Furthermore k has to be even due to parity.
+-- There are thus l+1 = 3 Slater integrals for two electrons in the d-shell.
+-- F[0], F[2] and F[4]. F[0] is the spherical interaction between two d electrons. F[2] and
+-- F[4] represent interaction or scattering processes whereby the electrons exchange an angular
+-- momentum of 2 or 4.
+--
+-- We here define the part depending on F0, F2 and F4 separately.
+-- when summing we can put in the numerical values 
+-- of the slater integrals.
+OppF0 =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {1,0,0})
+OppF0.Name="F[0]"
+OppF2 =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {0,1,0})
+OppF2.Name="F[2]"
+OppF4 =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {0,0,1})
+OppF4.Name="F[4]"
+
+-- Next we need to define the crystal field.
+-- The crystal-field is a potential that lifts the degeneracy of the d electrons.
+-- There are several ways to add such an interaction. We here follow the classical
+-- notation as for example used in Ballhausen or other textbooks on crystal-field theory.
+-- We expand the crystal-field potential on (renormalized) spherical harmonics and 
+-- enter the expansion coefficients of this potential.
+
+-- For specific symmetries there are relations between the different expansion coefficients.
+-- The function PotentialExpandedOnClm takes as an input the energies of the eigen-orbitals
+-- and creates the potential expanded on spherical harmonics. The order of the eigen-energies
+-- is the same as used in most point-group tables. (in cubic symmetry it is eg before t2g)
+
+-- We here create an operator that splits the d-shell into t2g orbitals at an energy of -0.4
+-- and eg orbitals at an energy of 0.6, such that the total splitting is one and the center
+-- of gravity is not changed. One can change the total splitting by multiplying this operator
+function Akmxyz(Eeg, Et2g)
+return ({{0, 0, (2/5)*(Eeg) + (3/5)*(Et2g)} , 
+         {4, 0, (21/10)*(Eeg + (-1)*(Et2g))} , 
+         {4,-4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} , 
+         {4, 4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} })
+end
+OpptenDq = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akmxyz(0.6, -0.4));
+
+-- We do not only want to give the t2g and eg electrons a different energy, it is also nice
+-- to define operators that count the number of t2g and eg electrons. If we define an operator
+-- where the eg electrons have an onsite energy of 1 and the t2g electrons have an onsite
+-- energy of 0 then the expectation value of such an operator is proportional to the total
+-- number of eg electrons. This is what we do in the next 4 lines, once to get an operator
+-- that counts the number of eg electrons, once to create an operator that counts the number
+-- of t2g electrons
+
+OppNeg  = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akmxyz(1, 0));
+OppNeg.Name="N_eg"
+OppNt2g = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akmxyz(0, 1));
+OppNt2g.Name="N_t2g"
+
+-- once all operators are defined we can set some parameter values.
+
+-- the value of U drops out of a crystal-field calculation as the total number of electrons
+-- is always the same
+U       =  0.000
+-- F2 and F4 are often referred to in the literature as J_{Hund}. They represent the energy
+-- differences between different multiplets. Numerical values can be found in the back of
+-- my PhD. thesis for example. http://arxiv.org/abs/cond-mat/0505214 
+F2dd    = 11.142 
+F4dd    =  6.874
+-- F0 is not the same as U, although they are related. Unimportant in crystal-field theory
+-- the difference between U and F0 is so important that I do include it here. (U=0 so F0 is not)
+F0dd    = U+(F2dd+F4dd)*2/63
+-- tenDq in NiO is 1.1 eV as can be seen in optics or using IXS to measure d-d excitations
+tenDq   = 1.1
+-- the Ni 3d spin-orbit is small but finite. In the first run set the spin-orbit coupling
+-- to zero. If you take the real value one needs to be very carefull with self consistent
+-- convergence. (i.e. set the mixing to 0.8 and use 100 runs per temperature, which takes
+-- a very long time.)
+zeta_3d = 0*0.081
+-- note that all energies are in units of electron volt. (tesla to eV is EnergyUnits.Tesla.value = 5.788.... E-5)
+
+-- the total Hamiltonian is the sum of the different operators multiplied with their prefactor
+Hamiltonian0 =  F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + tenDq*OpptenDq + zeta_3d*Oppldots
+              + Bx*(2*OppSx + OppLx) + By*(2*OppSy + OppLy) + Bz*(2*OppSz + OppLz)
+-- we now can create the lowest Npsi eigenstates:
+Npsi=3;
+-- in order to make sure we have a filling of 8 
+-- electrons we need to define some restrictions
+-- We do this by defining a bitfield (1's and 0's) and then setting the minimum and maximum 
+-- number of electrons one wants to have in these shells. 
+-- i.e. there need to be as many bits (1's and 0's as Fermions+Bosons). The particle number
+-- is then counted for all particles who's bit is set to 1.
+-- No restrictions are applied to those particles whos bits are set to 0.
+-- In our case we want to include all orbitals and have exactly 8 electrons
+StartRestrictions = {NF, NB, {"1111111111",8,8}};
+
+-- we calculate the eigen system to have a starting position
+-- both for site i and site j
+psiList_i = Eigensystem(Hamiltonian0, StartRestrictions, Npsi);
+psiList_j = Eigensystem(Hamiltonian0, StartRestrictions, Npsi);
+
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+
+-- We define a few functions
+
+-- pi returns the Bolzmann occupation of each of the states in EnergyList
+function pi (T, EnergyList)
+  -- In order to calculate temperature dependence we need the partition function
+  local Z=0
+  for i=1,#EnergyList do
+    Z = Z + exp(-(EnergyList[i] - min(table.unpack(EnergyList)))/(T* EnergyUnits.Kelvin.value)) 
+  end
+  -- and we need the Bolzmann occupation of each state
+  local p={}
+  for i=1,#EnergyList do
+    p[i] = exp(-(EnergyList[i] - min(table.unpack(EnergyList)))/(T* EnergyUnits.Kelvin.value)) / Z
+  end
+  
+  return p
+end
+
+-- We need to defne a starting magnetisation. The calculations will be solved self consistently
+-- for the magnetisation, but with respect to the magnetisation direction there are several
+-- local minima. In a cubic system the 112, 121, 211 directions are all equivalent.
+Sxi={-2*sqrt(2/3)}
+Syi={   sqrt(2/3)}
+Szi={   sqrt(2/3)}
+Sxj={ 2*sqrt(2/3)}
+Syj={  -sqrt(2/3)}
+Szj={  -sqrt(2/3)}
+Lxi={0}
+Lyi={0}
+Lzi={0}
+Lxj={0}
+Lyj={0}
+Lzj={0}
+
+-- The function below converges the magnetisation to self consistency. Given a magnetisation
+-- for site A and site B and a temperature we calculate the Hamiltonian, and from there
+-- the eigenstates, the magnetisation (with the use of Boltzmann statistics) and then the
+-- new magnetisation. This is done Nloop times. This either converges or oscillates. For 
+-- oscillating cases one can mix in the old magnetisation to damp the oscillations and
+-- and find a fixed point.
+-- We add a small random value to the magnetisation before we run the loop to allow to
+-- brake symmetris
+function ConvergeXi(T, Nloop, MixOld)
+  for i=1,Nloop do
+    -- Define the Hamiltonian for site i and site j with the exchange field included
+    Hamiltonian_i = Hamiltonian0 + 6 * J * (Sxj[T] * OppSx + Syj[T] * OppSy +Szj[T] * OppSz)
+    Hamiltonian_j = Hamiltonian0 + 6 * J * (Sxi[T] * OppSx + Syi[T] * OppSy +Szi[T] * OppSz)
+    -- Calculate the eigenstates
+    Eigensystem(Hamiltonian_i,psiList_i, {{"epsilon",0},{"zero",1E-15}})
+    Eigensystem(Hamiltonian_j,psiList_j, {{"epsilon",0},{"zero",1E-15}})
+    -- Calculate the eigenenergies
+    EnergyList_i = Chop(BraketDiagonal(psiList_i,Hamiltonian_i,psiList_i))
+    EnergyList_j = Chop(BraketDiagonal(psiList_j,Hamiltonian_j,psiList_j))
+    -- Calculate the Boltzmann population of each state
+    pi_i = pi(T,EnergyList_i)
+    pi_j = pi(T,EnergyList_j)
+    -- Calculate the expectation value of S
+    Sx_i = Chop(BraketDiagonal(psiList_i,OppSx,psiList_i))
+    Sx_j = Chop(BraketDiagonal(psiList_j,OppSx,psiList_j))
+    Sy_i = Chop(BraketDiagonal(psiList_i,OppSy,psiList_i))
+    Sy_j = Chop(BraketDiagonal(psiList_j,OppSy,psiList_j))
+    Sz_i = Chop(BraketDiagonal(psiList_i,OppSz,psiList_i))
+    Sz_j = Chop(BraketDiagonal(psiList_j,OppSz,psiList_j))
+    SxiNew=0; SyiNew=0; SziNew=0
+    SxjNew=0; SyjNew=0; SzjNew=0
+    for j=1,Npsi do
+      SxiNew = SxiNew + pi_i[j] * Sx_i[j]
+      SyiNew = SyiNew + pi_i[j] * Sy_i[j]
+      SziNew = SziNew + pi_i[j] * Sz_i[j]
+      SxjNew = SxjNew + pi_j[j] * Sx_j[j]
+      SyjNew = SyjNew + pi_j[j] * Sy_j[j]
+      SzjNew = SzjNew + pi_j[j] * Sz_j[j]
+    end
+    -- Mix the new magnetisation with the old
+    Sxi[T] = Complex.Re(MixOld * Sxi[T] + (1-MixOld) * SxiNew)
+    Syi[T] = Complex.Re(MixOld * Syi[T] + (1-MixOld) * SyiNew)
+    Szi[T] = Complex.Re(MixOld * Szi[T] + (1-MixOld) * SziNew)
+    Sxj[T] = Complex.Re(MixOld * Sxj[T] + (1-MixOld) * SxjNew)
+    Syj[T] = Complex.Re(MixOld * Syj[T] + (1-MixOld) * SyjNew)
+    Szj[T] = Complex.Re(MixOld * Szj[T] + (1-MixOld) * SzjNew)
+    
+    --print(Sxi[T]+Sxj[T], Syi[T]+Syj[T], Szi[T]+Szj[T] )
+    
+  end
+  -- repeat one more time to also find L
+  Hamiltonian_i = Hamiltonian0 + 6 * J * (Sxj[T] * OppSx + Syj[T] * OppSy +Szj[T] * OppSz)
+  Hamiltonian_j = Hamiltonian0 + 6 * J * (Sxi[T] * OppSx + Syi[T] * OppSy +Szi[T] * OppSz)
+  Eigensystem(Hamiltonian_i,psiList_i, {{"epsilon",0}})
+  Eigensystem(Hamiltonian_j,psiList_j, {{"epsilon",0}})
+  EnergyList_i = Chop(BraketDiagonal(psiList_i,Hamiltonian_i,psiList_i))
+  EnergyList_j = Chop(BraketDiagonal(psiList_j,Hamiltonian_j,psiList_j))
+  pi_i = pi(T,EnergyList_i)
+  pi_j = pi(T,EnergyList_j)
+  Sx_i = Chop(BraketDiagonal(psiList_i,OppSx,psiList_i)); Sy_i = Chop(BraketDiagonal(psiList_i,OppSy,psiList_i)); Sz_i = Chop(BraketDiagonal(psiList_i,OppSz,psiList_i))
+  Sx_j = Chop(BraketDiagonal(psiList_j,OppSx,psiList_j)); Sy_j = Chop(BraketDiagonal(psiList_j,OppSy,psiList_j)); Sz_j = Chop(BraketDiagonal(psiList_j,OppSz,psiList_j))  
+  Lx_i = Chop(BraketDiagonal(psiList_i,OppLx,psiList_i)); Ly_i = Chop(BraketDiagonal(psiList_i,OppLy,psiList_i)); Lz_i = Chop(BraketDiagonal(psiList_i,OppLz,psiList_i))
+  Lx_j = Chop(BraketDiagonal(psiList_j,OppLx,psiList_j)); Ly_j = Chop(BraketDiagonal(psiList_j,OppLy,psiList_j)); Lz_j = Chop(BraketDiagonal(psiList_j,OppLz,psiList_j))
+  SxiNew=0; SyiNew=0; SziNew=0
+  SxjNew=0; SyjNew=0; SzjNew=0
+  LxiNew=0; LyiNew=0; LziNew=0
+  LxjNew=0; LyjNew=0; LzjNew=0
+  for j=1,Npsi do
+    SxiNew = SxiNew + pi_i[j] * Sx_i[j]; SyiNew = SyiNew + pi_i[j] * Sy_i[j]; SziNew = SziNew + pi_i[j] * Sz_i[j]
+    SxjNew = SxjNew + pi_j[j] * Sx_j[j]; SyjNew = SyjNew + pi_j[j] * Sy_j[j]; SzjNew = SzjNew + pi_j[j] * Sz_j[j]
+    LxiNew = LxiNew + pi_i[j] * Lx_i[j]; LyiNew = LyiNew + pi_i[j] * Ly_i[j]; LziNew = LziNew + pi_i[j] * Lz_i[j]
+    LxjNew = LxjNew + pi_j[j] * Lx_j[j]; LyjNew = LyjNew + pi_j[j] * Ly_j[j]; LzjNew = LzjNew + pi_j[j] * Lz_j[j]
+  end
+  Sxi[T] = Complex.Re(SxiNew); Syi[T] = Complex.Re(SyiNew); Szi[T] = Complex.Re(SziNew)
+  Sxj[T] = Complex.Re(SxjNew); Syj[T] = Complex.Re(SyjNew); Szj[T] = Complex.Re(SzjNew)
+  Lxi[T] = Complex.Re(LxiNew); Lyi[T] = Complex.Re(LyiNew); Lzi[T] = Complex.Re(LziNew)
+  Lxj[T] = Complex.Re(LxjNew); Lyj[T] = Complex.Re(LyjNew); Lzj[T] = Complex.Re(LzjNew)
+  print(T,{Sxi[T],Syi[T],Szi[T]},{Sxj[T],Syj[T],Szj[T]})
+end
+
+
+-- The scheme to find self-consistent convergence is relatively dumb and just repeats 
+-- NLoop times with some mixing factor
+NLoop     =15
+MixOld    = 0
+Randomize = 0
+-- We start at low temperature
+T=1
+-- and loop to higher temperatures
+Tmax = 2000
+-- Get the states to converge at T=1
+ConvergeXi(1, NLoop, MixOld)
+-- and loop over all temperatures
+for T=2,Tmax do
+  SNorm = sqrt( Sxi[T-1]^2 + Sxj[T-1]^2 + Syi[T-1]^2 + Syj[T-1]^2 + Szi[T-1]^2 + Szj[T-1]^2 )
+  Sxi[T] = Sxi[T-1] + Randomize * SNorm * math.random(-1000,1000)/1000; Syi[T] = Syi[T-1] + Randomize * SNorm * math.random(-1000,1000)/1000; Szi[T] = Szi[T-1] + Randomize * SNorm * math.random(-1000,1000)/1000; 
+  Sxj[T] = Sxj[T-1] + Randomize * SNorm * math.random(-1000,1000)/1000; Syj[T] = Syj[T-1] + Randomize * SNorm * math.random(-1000,1000)/1000; Szj[T] = Szj[T-1] + Randomize * SNorm * math.random(-1000,1000)/1000;
+  ConvergeXi(T, NLoop, MixOld)
+end
+
+-- create the temperature dependent magnetization
+Mx={}; My={}; Mz={}
+for T=1,Tmax do
+  Mx[T] = -(2*Sxi[T]+Lxi[T] + 2*Sxj[T]+Lxj[T])/2
+  My[T] = -(2*Syi[T]+Lyi[T] + 2*Syj[T]+Lyj[T])/2
+  Mz[T] = -(2*Szi[T]+Lzi[T] + 2*Szj[T]+Lzj[T])/2
+end
+
+-- and the temperature dependent susceptibility
+X={}
+for T=1,Tmax do
+  X[T] = ( ( Mx[T] * Bx + My[T] * By + Mz[T] * Bz ) / (Bx^2 + By^2 + Bz^2) ) *  PhysicalConstants.muB.value * PhysicalConstants.NA.value * EnergyUnits.Tesla.value / 10
+end
+
+-- Print all to file and plot
+file = assert(io.open("M.dat", "w"))
+for T=1,Tmax do
+   file:write(string.format("%14.7E   %14.7E %14.7E %14.7E   %14.7E %14.7E %14.7E   %14.7E %14.7E %14.7E   %14.7E %14.7E %14.7E   %14.7E %14.7E %14.7E  %14.7E\n",T,  Mx[T],My[T],Mz[T],  Sxi[T],Syi[T],Szi[T],  Lxi[T],Lyi[T],Lzi[T],  Sxj[T],Syj[T],Szj[T],  Lxj[T],Lyj[T],Lzj[T], X[T]))
+end
+ 
+file:close() 
+
+-- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
+-- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
+gnuplotInput = [[
+
+set xlabel "T (K)" font "Times,12"
+
+set out 'M.ps'
+set size 1.0, 1.0
+set terminal postscript landscape enhanced color  "Times" 12
+
+set ylabel "M/B (emu / mole)" font "Times,12"
+
+plot "M.dat"  u 1:17  title "X" with lines ls  1,\
+      0 notitle with lines ls 1
+
+set ylabel "M (mu_B)" font "Times,12"
+
+plot "M.dat"  u 1:2  title "Mx" with lines ls  1,\
+     "M.dat"  u 1:3  title "My" with lines ls  2,\
+     "M.dat"  u 1:4  title "Mz" with lines ls  3
+     
+     
+set ylabel "S_i (mu_B)" font "Times,12"
+
+plot "M.dat"  u 1:5  title "Sx_i" with lines ls  1,\
+     "M.dat"  u 1:6  title "Sy_i" with lines ls  2,\
+     "M.dat"  u 1:7  title "Sz_i" with lines ls  3
+     
+set ylabel "L_i (mu_B)" font "Times,12"
+
+plot "M.dat"  u 1:8  title "Lx_i" with lines ls  1,\
+     "M.dat"  u 1:9  title "Ly_i" with lines ls  2,\
+     "M.dat"  u 1:10 title "Lz_i" with lines ls  3
+     
+set ylabel "S_j (mu_B)" font "Times,12"
+
+plot "M.dat"  u 1:11 title "Sx_j" with lines ls  1,\
+     "M.dat"  u 1:12 title "Sy_j" with lines ls  2,\
+     "M.dat"  u 1:13 title "Sz_j" with lines ls  3
+     
+set ylabel "L_j (mu_B)" font "Times,12"
+
+plot "M.dat"  u 1:14 title "Lx_j" with lines ls  1,\
+     "M.dat"  u 1:15 title "Ly_j" with lines ls  2,\
+     "M.dat"  u 1:16 title "Lz_j" with lines ls  3
+
+]]
+
+-- next we save this string to a file
+file = io.open("M.gnuplot", "w")
+file:write(gnuplotInput)
+file:close()
+
+-- and finally call gnuplot to execute the script
+os.execute("gnuplot M.gnuplot")
+-- as I like pdf to view I transform the format
+os.execute(" ps2pdf M.ps")
+

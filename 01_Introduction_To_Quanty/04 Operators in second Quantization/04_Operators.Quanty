@@ -40,12 +40,23 @@ OppC1=NewOperator("Cr",NF,1)
 -- by the following command
 OppA0=NewOperator("An",NF,0)
 
-
+-- we can print the operator to screen with the command
+print(OppC0)
 
 -- the important part of this printout is given by 
 -- the last line "C  0 |  1.000000000000000E+00"
 -- this tells you that the operator creates at 
 -- position 0 with prefactor 1.0000
+
+-- If we print the other two operators
+print(OppC1)
+print(OppA0)
+-- you see that the last line changes to
+-- "C  1 |  1.000000000000000E+00"
+-- "A  0 |  1.000000000000000E+00"
+-- for creating a particle at index 1 or annihilating
+-- a particle at index 0 respectively
+
 
 -- you are allowed to do mathematics with 
 -- operators, i.e. the number operator acting 
@@ -69,7 +80,9 @@ print(Oppdelta)
 -- Chop
 Oppdelta.Chop()
 print(Oppdelta)
-
+-- see the documentation at
+-- https://www.quanty.org/documentation/language_reference/functions/chop
+-- for more information on the function Chop()
 
 -- the number operator can also be created at once, 
 OppN0 = NewOperator("Number",NF,1,0)

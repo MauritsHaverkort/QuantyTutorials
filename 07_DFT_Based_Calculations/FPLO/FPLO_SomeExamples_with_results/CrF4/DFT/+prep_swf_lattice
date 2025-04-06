@@ -1,0 +1,153 @@
+
+ Pairs from center to site
+
+center             site_B            number of pairs
+    1 [Cr_3d-2]   1 Cr            1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      0.000000      0.000000      0.000000   :       1.0000
+center             site_B            number of pairs
+    1 [Cr_3d-2]   2 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     1.856847      1.856847      1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    1 [Cr_3d-2]   3 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -1.856847      1.856847     -1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    1 [Cr_3d-2]   4 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     1.856847     -1.856847     -1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    1 [Cr_3d-2]   5 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -1.856847     -1.856847      1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    2 [F_1_3p-1]   1 Cr            1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -1.856847     -1.856847     -1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    2 [F_1_3p-1]   2 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      0.000000      0.000000      0.000000   :       1.0000
+center             site_B            number of pairs
+    2 [F_1_3p-1]   3 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -3.713694      0.000000     -3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    2 [F_1_3p-1]   4 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000     -3.713694     -3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    2 [F_1_3p-1]   5 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -3.713694     -3.713694      0.000000      5.251957   :       1.0000
+center             site_B            number of pairs
+    3 [F_2_3p-1]   1 Cr            1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     1.856847     -1.856847      1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    3 [F_2_3p-1]   2 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     3.713694      0.000000      3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    3 [F_2_3p-1]   3 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      0.000000      0.000000      0.000000   :       1.0000
+center             site_B            number of pairs
+    3 [F_2_3p-1]   4 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     3.713694     -3.713694      0.000000      5.251957   :       1.0000
+center             site_B            number of pairs
+    3 [F_2_3p-1]   5 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000     -3.713694      3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    4 [F_3_3p-1]   1 Cr            1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -1.856847      1.856847      1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    4 [F_3_3p-1]   2 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      3.713694      3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    4 [F_3_3p-1]   3 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -3.713694      3.713694      0.000000      5.251957   :       1.0000
+center             site_B            number of pairs
+    4 [F_3_3p-1]   4 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      0.000000      0.000000      0.000000   :       1.0000
+center             site_B            number of pairs
+    4 [F_3_3p-1]   5 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1    -3.713694      0.000000      3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    5 [F_4_3p-1]   1 Cr            1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     1.856847      1.856847     -1.856847      3.216154   :       1.0000
+center             site_B            number of pairs
+    5 [F_4_3p-1]   2 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     3.713694      3.713694      0.000000      5.251957   :       1.0000
+center             site_B            number of pairs
+    5 [F_4_3p-1]   3 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      3.713694     -3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    5 [F_4_3p-1]   4 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     3.713694      0.000000     -3.713694      5.251957   :       1.0000
+center             site_B            number of pairs
+    5 [F_4_3p-1]   5 F             1
+               no        px            py            pz           |p|               weight
+max shells:       1
+shell       1 of total       1 pairs       1
+                 1     0.000000      0.000000      0.000000      0.000000   :       1.0000

@@ -1,0 +1,4504 @@
+------------------------------------------------------------------------
+|                                                                      |
+|    FULL-POTENTIAL LOCAL-ORBITAL MINIMUM BASIS BANDSTRUCTURE CODE     |
+|                      FULL RELATIVISTIC VERSION                       |
+|                                                                      |
+|             by K. Koepernik, A.Ernst and H.Eschrig (2003)            |
+|                  relativistic version by Ingo Opahle                 |
+|                       LSDA+U by Igor Chaplygin                       |
+|                  dHvA module based on contributions by               |
+|                             Vivien Petzold                           |
+|                                                                      |
+------------------------------------------------------------------------
+|                                                                      |
+|   Any publication of results obtained by this program                |
+|   has to include the citation:                                       |
+|                                                                      |
+|        K.Koepernik and H.Eschrig, Phys. Rev. B 59, 1743 (1999)       |
+|                                                                      |
+|   Any publication of CPA results obtained by this program            |
+|   additionally has to include the citation:                          |
+|                                                                      |
+|        K. Koepernik, B. Velicky, R. Hayn and H. Eschrig,             |
+|        Phys. Rev. B 55, 5717 (1997)                                  |
+|                                                                      |
+|                                                                      |
+------------------------------------------------------------------------
+|                                                                      |
+| main version: 22.00                                                  |
+| sub  version: M-CPA                                                  |
+| release     : 62                                                     |
+|                                                                      |
+------------------------------------------------------------------------
+| compiled with ifort 1910                                             |
+| compiled with MKL LAPACK i64                                         |
+------------------------------------------------------------------------
+|                                                                      |
+------------------------------------------------------------------------
+| date        : Thu Apr  3 22:53:52 2025                               |
+| host        : structures-head2                                       |
+------------------------------------------------------------------------
+
+File =.in exists!
+------------------------------------------------------------------------
+Compound: Graphene
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+Start: content of =.in
+------------------------------------------------------------------------
+########################################################################
+# this file is part of the FPLO bandstructure package
+# it was created automatically
+# please dont delete this file nor
+# edit it directly, unless you really know what you are doing
+# Use FEDIT to change its content
+#
+########################################################################
+section header{
+
+    struct {char[*] mainversion;char[*] subversion;} version
+    ={"22.00","M-CPA"};
+
+
+    struct {char[*] hostname;char[*] date;char[*] by;} last_changes
+    ={"structures-head2","Thu Apr  3 22:53:52 2025","fedit (22.00-62-x86_64)"};
+
+    char[*] compound="Graphene";
+};
+
+
+section structure_information{
+
+    struct {int type;char[*] description;} structure_type
+    ={1,"Crystal"};
+
+
+    struct {char[*] number;char[*] setting;char[*] symbol;} spacegroup
+    ={"139","default","I 4/m m m"};
+
+    int subgroupgenerators[*]={
+    };
+
+    struct {int type;char[*] description;} lengthunit
+    ={2,"Angstroem"};
+
+    real lattice_constants[3]={3.7817,3.7817,13.2487
+    };
+    real axis_angles[3]={90.,90.,90.
+    };
+
+    struct {logical active;real newx[3];real newz[3];} cellrotation
+    ={f,{1,0,0},{0,0,1}};
+
+    int max_L=4;
+    int nsort=4;
+
+    struct {char[2] element;real tau[3];} wyckoff_positions[nsort]
+    ={
+        {"La",{0,0,0.36}}
+        ,{"Cu",{0,0,0}}
+        ,{"O",{0,0.5,0}}
+        ,{"O",{0,0,0.1824}}
+    };
+
+};
+
+
+section structure_dependend{
+
+    struct {char[2] atom;real concentration;} concentrations[nsort]
+    ={
+        {"La",1}
+        ,{"Cu",1}
+        ,{"O",1}
+        ,{"O",1}
+    };
+
+
+    struct {char[2] element;real split;} initial_spin_split[nsort]
+    ={
+        {"La",2.0}
+        ,{"Cu",2.0}
+        ,{"O",2.0}
+        ,{"O",2.0}
+    };
+
+
+    struct {int sort;char[2] state;real spinup[7];real spindn[7];} core_occupation[*]
+    ={
+    };
+
+
+    struct {char[20] label;real kpoint[3];} special_sympoints[*]
+    ={
+        {"$~G",{0,0,0}}
+        ,{"X",{1/2,1/2,0}}
+        ,{"Y$_0$.",{0.54073780444865,0.45926219555135,0}}
+        ,{"$~S$_0$.",{0.54073780444865,0,0}}
+        ,{"$~G",{0,0,0}}
+        ,{"M",{0,0,0.28543932612257}}
+        ,{"F$_0$.",{0.45926219555135,0,0.28543932612257}}
+        ,{"N",{1/2,0,0.14271966306128}}
+        ,{"P",{1/2,1/2,0.14271966306128}}
+        ,{"Y$_1$.",{0.45926219555135,0.45926219555135,0.28543932612257}}
+        ,{"M",{0,0,0.28543932612257}}
+        ,{"<BREAK>",{0,0,0}}
+        ,{"X",{1/2,1/2,0}}
+        ,{"P",{1/2,1/2,0.14271966306128}}
+    };
+
+};
+
+
+section mesh{
+
+    struct {int nr;real rmin;real rmax;real rmax_factor;} radial_mesh
+    ={200,1.0e-5,0.0,1.0};
+
+
+    struct {int nr;real rmin;real rmax;} atom_radial_mesh
+    ={2000,1.0e-7,0.0};
+
+};
+
+
+section brillouin{
+
+    struct {logical metal;int nkxyz[3];} bzone_integration
+    ={t,{20,20,20}};
+
+
+    struct {int ne;real range;real width;int norder;} mp_bzone_integration
+    ={1001,5.0,0.005,0};
+
+
+    struct {int type;char[*] description;} bzone_method
+    ={1,"tetrahedron method"};
+
+
+    struct {int type;char[*] description;} bzintmethod
+    ={1,"primitive cell"};
+
+    real bzone_kT=100.0;
+    int nband=-1;
+};
+
+
+section bandstructure_plot{
+
+    struct {logical bandplot;logical read_sympoints;int ndivisions;real emin;real emax;int nptdos;logical plot_idos;logical plot_ndos;logical restrict_bands_to_window;logical coeffout;} bandplot_control
+    ={f,t,50,-20.0,20.0,1000,f,f,f,f};
+
+
+    struct {logical bandweights;logical bweight_rot;real z_axis[3];real x_axis[3];char[*] bwdfilename;
+        struct {int type;char[*] description;} frelprojection;
+    } bandweight_control
+    ={f,f,{0.0,0.0,1.0},{1.0,0.0,0.0},""
+        ,{1,"jmu"}
+    };
+
+};
+
+
+section iteration_control{
+
+    struct {int steps;real tolerance;real mixing;int maxdim;real progress;} iteration_control
+    ={30,1.e-7,0.4,5,0.1};
+
+
+    struct {int scheme;char[*] description;} iteration_version
+    ={2,"Iterat   : Hyperspace interpolation"};
+
+
+    struct {int type;char[*] description;} iteration_convergence_condition
+    ={2,"Density"};
+
+    real etot_tolerance=1.e-8;
+    # ratio of things put into iteration vector compared
+    # to density
+
+    struct {real U;} iterationvector_ratio
+    ={1.0};
+
+};
+
+
+section forces{
+
+    struct {int steps;real tolerance;int maxdim;} force_iteration_control
+    ={100,1.0e-3,0};
+
+
+    struct {int scheme;char[*] description;} force_iteration_version
+    ={6,"MinIterat: Find minimum with iterat"};
+
+    logical force_in_each_step=f;
+    logical approx_nodndL_ewald=f;
+
+    struct {int mode;char[*] description;} force_mode
+    ={1,"No forces"};
+
+    int geomopt_sites[*]={
+    };
+};
+
+
+section options{
+
+    struct {int mspin;logical initial_spin_split;} spin
+    ={1,f};
+
+
+    struct {int type;char[*] description;} xc_potential
+    ={9,"Perdew Wang 92               (LSDA)"};
+
+
+    struct {logical overwrite_cmBJ;real cmBJ;} mBJcontrols
+    ={f,1};
+
+    real ex_field_strength=1.0;
+
+    struct {int type;char[*] description;} relativistic
+    ={2,"scalar relativistic"};
+
+
+    struct {int type;char[*] description;} nuclear_model
+    ={1,"Point charge"};
+
+
+    struct {
+        struct {int type;char[*] description;} chargemode;
+        real ionicity;logical make_vca;
+        struct {int sort;real Z;} vca[*];
+    } charges
+    ={
+         {1,"None"}
+        ,0.0,f
+        ,{
+        }
+    };
+
+
+    struct {int type;char[*] description;} spin_pop_type
+    ={3,"exact expression (expensive)"};
+
+    real quantization_axis[3]={0,0,1
+    };
+    flag options[*]={CALC_DOS(-),NOT_USED(-),FULLBZ(-),CALC_PLASMON_FREQ(-)
+    ,EMPTY_LATTICE_TEST(-),NO_DOS(-),PLOT_REALFUNC(-),PLOT_BASIS(+)
+    ,TEST_LOI(-),TEST_DIAGNO(-),TEST_SYMMETRIZATION(-),TEST_HS_SYM(-)
+    ,PROT_PRINT_BASIS(-),PROT_MAKELATTICE(-),PROT_STRUCTURE_PRNT(-),PROT_TCI(-)
+    ,NOT_USED(-),NOT_USED(-),NOT_USED(-),NO_SYMMETRYTEST(+)
+    ,NO_POTENTIAL(-),NOT_USED(-),NO_CORE(-),NOT_USED(-)
+    ,NO_POPANALYSIS(-),NO_LOI(-),NO_BASIS(-),NO_EFCH(-)
+    ,NOT_USED(-),NOT_USED(-),NOT_USED(-)
+    };
+
+    struct {int type;char[*] description;} verbosity_level
+    ={200,"more information"};
+
+
+    struct {real moment;logical fsm;} fsmoment
+    ={1.0,f};
+
+    logical calc_etot=t;
+    logical usedatadirectories=t;
+};
+
+
+section cpa{
+
+    struct {real emin0;real emax0;int nec;int max_se_loops;real eimag;} cpa_control
+    ={-1.60,0.4,30,10,1.0e-5};
+
+
+    struct {real efermi0;real slop_0;real slop_min;int max_ef_loops;} cpa_fermi_control
+    ={0.08,30.0,0.3,10};
+
+
+    struct {int type;char[*] description;} cpa_fermi_method
+    ={1,"secant method"};
+
+
+    struct {int ne;real eimag;} cpa_dos
+    ={1000,1.e-3};
+
+
+    struct {int ne;real eimag;} cpa_bloch_spectral_density
+    ={100,1.e-3};
+
+};
+
+
+section numerics{
+
+    struct {int degree;} interpolation
+    ={8};
+
+
+    struct {int nr;} one_center_integrals
+    ={200};
+
+
+    struct {int nxi;int neta;} coulomb_energy_calc
+    ={26,46};
+
+
+    struct {int nr;int neta;} overlap_density_calc
+    ={50,20};
+
+
+    struct {real dens;real pot;real orbital;} cutoff_tolerances
+    ={1.e-9,1.e-12,1.e-8};
+
+    #WARNING: cutoff is obsolete now
+
+    struct {real cutoff;real eps_r;real eps_g;} ewald_parameter
+    ={2.0,1.0e-5,1.0e-5};
+
+
+    struct {int nr;int angular_mesh_type_min;int angular_mesh_type_max;logical use_symmetry;} three_center_integrals
+    ={80,3,15,t};
+
+
+    struct {real tol;} symtest
+    ={5.0e-13};
+
+    # WARNING: nfft_ewp_per_site is obsolete now
+    int nfft_ewp_per_site=-500;
+};
+
+
+section LSDA_U{
+    logical make_lsdau=f;
+
+    struct {int type;char[*] description;} lsdau_projection
+    ={1,"orthogonal"};
+
+
+    struct {int type;char[*] description;} lsdau_functional
+    ={1,"LSDA+U Around mean field (AMF/OP)"};
+
+
+    struct {int type;char[*] description;} lsdau_dmat_mode
+    ={1,"self consistent"};
+
+    real lsdau_dmat_deviation=1.e-2;
+
+    struct {int sort;char[2] state;real f_slater[4];} lsdau_defs[*]
+    ={
+    };
+
+};
+
+
+section OPC{
+    logical make_opc=f;
+
+    struct {int type;char[*] description;} opc_projection
+    ={1,"orthogonal"};
+
+
+    struct {int type;char[*] description;} opc_functional
+    ={1,"Spin dependend (Nordstroem, Brooks, Johansson, JPhysC 4, 3261 (1992))"};
+
+
+    struct {int sort;char[2] state;} opc_defs[*]
+    ={
+    };
+
+};
+
+
+section Advanced_output{
+    int ldossites[*]={
+    };
+    logical grids_active=f;
+    logical grids_stop_after=f;
+
+    struct {
+        struct {int type;char[*] description;} basis;
+        real direction1[3];real direction2[3];real direction3[3];real origin[3];int subdivision[3];char[*] file;logical InclPeriodicPoints;logical createOpenDX;
+        struct {int type;char[*] description;} quantities[*];
+        struct {int type;char[*] description;} outputdata[*];
+        real scfwavefnctwindow[2];
+        struct {char[*] name;
+            struct {real emin;real emax;real de;
+                struct {int type;char[*] description;} spin;
+            } sections[*];
+        } energywindows[*];
+        struct {char[*] name;real kpoint[3];int bandindices[*];real energywindow[2];} kresolved[*];
+    } grids[*]
+    ={
+    };
+
+
+    struct {logical active;logical forceusewanniercenters;int homooffset;
+        struct {int nint;int nky;} wanniercenters;
+    } topological_insulator
+    ={f,f,4
+        ,{40,100}
+    };
+
+
+    struct {logical active;logical jointdos;logical bandoutput;logical stopafter;
+        struct {int ne;real emin;real emax;} energy;
+    } optics
+    ={f,f,f,f
+        ,{1000,0,10}
+    };
+
+};
+
+
+section BasisSettings{
+
+    struct {
+        struct {int type;char[*] description;} version;
+        int extensionlevel;logical add3d;logical addf;char[*] core4f_by_el[*];int core4f_by_sort[*];char[*] core4fNovalenceF_by_el[*];int core4fNovalenceF_by_sort[*];
+        struct {real Q;real S;} multicore[*];
+        struct {real Q;real S;} multisemicore[*];
+    } basis
+    ={
+         {1,"default FPLO9 basis + transuranium"}
+        ,1,f,f,{},{},{},{}
+        ,{
+        }
+        ,{
+        }
+    };
+
+};
+
+
+section dHvA{
+
+    struct {logical active;int bandsup[*];int bandsdown[*];real isovalue;int subdiv[3];int bisections;char[*] wandata;logical deleteoldfiles;logical needbandweights;char[*] statefile;
+        struct {int weightindex;real coef;} energyshift[*];
+    } isosurface
+    ={f,{},{},0.,{12,12,12},0,"",t,f,""
+        ,{
+        }
+    };
+
+
+    struct {
+        struct {char[*] label;real field[3];} fields[*];
+        int bands[*];int parts[*];
+        struct {int type;char[*] description;} spin;
+        int nphi;int phifrom;int phito;int nplane;int planefrom;int planeto;real areachainthreshold;real orbitcomparisonsearchoffset;real orbitsampleportion;real arearadiusfactor;real smoothnessthreshold;flag outputoptions[*];flag debugoptions[*];
+    } dhva
+    ={
+         {
+            {"[010]",{0.,1.,0.}}
+            ,{"[001]",{0.,0.,1.}}
+        }
+        ,{},{}
+        ,{0,"both"}
+        ,30,-1,-2,100,-1,-2,0.1,0.2,0.1,1.,1.,{show_non_closed(-),output_orbits(-),output_extremal_orbits(+)},{determine_area_chain_extrema(-),sort_area_chains(-),sort_extrema_chains(-),extend_periodic_area_chains(-)
+        ,collect_orbits(-),calc_orbit(-),run(+)}
+    };
+
+};
+
+
+------------------------------------------------------------------------
+End  : content of =.in
+------------------------------------------------------------------------
+========================================================================
+                      CALCULATION OF CRYSTALL STRUCTURE
+
+------------------------------------------------------------------------
+                                INPUT DATA
+
+------------------------------------------------------------------------
+Unit of length    : Angstroem
+Spacegroup        : 139 - I 4/m m m
+Lattice constants : 3.7817     3.7817     13.2487
+Axis angles       : 90.        90.        90.
+
+               Wyckoff positions
+
+Number of Wyckoff positions :    4
+No.   Element   X          Y          Z
+   1    La      0          0          0.36
+   2    Cu      0          0          0
+   3    O       0          0.5        0
+   4    O       0          0          0.1824
+
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+                            SYMMETRY CREATION
+
+------------------------------------------------------------------------
+
+                   SYMMETRYGROUP
+
+Space group      : 139, HM: I 4/m m m, Hall: -I 4 2
+Point group      : D4h
+Inversion        : yes
+Symmorphic       : yes
+
+                   OPERATIONS
+
+
+(The XYZ-operation symbols "(A,B,C)+(t1,t2,t3)" mean:
+ if a vector is given relative to the lattice basis vectors
+ r=X*a1+Y*a2+Z*a3 then it is transformed into
+ r'=(A+t1)*a1+(B+t2)*a2+(C+t3)*a2.
+
+
+Full Group Operations : 16
+Index   rotation          translation      : symbol
+ 0:   (+X  ,+Y  ,+Z  ) + (0   ,0   ,0   )  :   E
+ 1:   (-X  ,+Y  ,-Z  ) + (0   ,0   ,0   )  :   C2(y)
+ 2:   (+X  ,-Y  ,-Z  ) + (0   ,0   ,0   )  :   C2(x)
+ 3:   (-X  ,-Y  ,+Z  ) + (0   ,0   ,0   )  :   C2(z)
+12:   (+Y  ,+X  ,-Z  ) + (0   ,0   ,0   )  :   C2(xy)
+13:   (+Y  ,-X  ,+Z  ) + (0   ,0   ,0   )  :   C4-(z)
+14:   (-Y  ,+X  ,+Z  ) + (0   ,0   ,0   )  :   C4(z)
+15:   (-Y  ,-X  ,-Z  ) + (0   ,0   ,0   )  :   C2(x-y)
+32:   (-X  ,-Y  ,-Z  ) + (0   ,0   ,0   )  :   I
+33:   (+X  ,-Y  ,+Z  ) + (0   ,0   ,0   )  :   m(y)
+34:   (-X  ,+Y  ,+Z  ) + (0   ,0   ,0   )  :   m(x)
+35:   (+X  ,+Y  ,-Z  ) + (0   ,0   ,0   )  :   m(z)
+44:   (-Y  ,-X  ,+Z  ) + (0   ,0   ,0   )  :   m(xy)
+45:   (-Y  ,+X  ,-Z  ) + (0   ,0   ,0   )  :   -4-(z)
+46:   (+Y  ,-X  ,-Z  ) + (0   ,0   ,0   )  :   -4(z)
+47:   (+Y  ,+X  ,+Z  ) + (0   ,0   ,0   )  :   m(x-y)
+
+                   TRANSLATION
+
+Length units throughout calculations are Bohr radii.
+
+lattice constants [aB] :  7.146377286888258      7.146377286888258      25.036414512202573
+lattice constants [Ang]:  3.781700000000000      3.781700000000000      13.248700000000001
+axis angles            :  90.000000000000000     90.000000000000000     90.000000000000000
+bravais lattice        : Body Centered Tetragonal
+conventional to primitive transformation
+      b1  : -1/2 1/2  1/2
+      b2  : 1/2  -1/2 1/2
+      b3  : 1/2  1/2  -1/2
+coordinate rotation: cell=(a1,a2,a3)
+                         =R*default_cell
+      R=       1.000000000000000      0.000000000000000      0.000000000000000
+               0.000000000000000      1.000000000000000      0.000000000000000
+               0.000000000000000      0.000000000000000      1.000000000000000
+lattice vectors
+      a1  : -3.573188643444129      3.573188643444129      12.518207256101286
+      a2  :  3.573188643444129     -3.573188643444129      12.518207256101286
+      a3  :  3.573188643444129      3.573188643444129     -12.518207256101286
+reciprocal lattice vectors / 2*Pi
+      g1  :  0.000000000000000      0.139931039162282      0.039941821522112
+      g2  :  0.139931039162282      0.000000000000000      0.039941821522112
+      g3  :  0.139931039162282      0.139931039162282      0.000000000000000
+
+Volume (real cell) [aB^3] :  639.313711547680441
+Volume (real cell) [Ang^3]:  94.736517830571501
+
+------------------------------------------------------------------------
+                              UNIT CELL CREATION
+
+------------------------------------------------------------------------
+
+               Wyckoff positions
+Number of Wyckoff positions :    4
+No.   Element    X                      Y                      Z                      Concentration
+   1    La       0.000000000000000      0.000000000000000      0.360000000000000      1.000000000000000
+   2    Cu       0.000000000000000      0.000000000000000      0.000000000000000      1.000000000000000
+   3    O        0.000000000000000      0.500000000000000      0.000000000000000      1.000000000000000
+   4    O        0.000000000000000      0.000000000000000      0.182400000000000      1.000000000000000
+
+
+                 Atom sites
+
+Number of sites :    7
+Number of real sites :    7
+Number of nonempty real sites :    7
+No.  Element WPS CPA-Block    X                      Y                      Z
+   1   La     1      1        0.000000000000000      0.000000000000000      9.013109224392926
+   2   La     1      2        0.000000000000000      0.000000000000000     -9.013109224392926
+   3   Cu     2      3        0.000000000000000      0.000000000000000      0.000000000000000
+   4   O      3      4        0.000000000000000     -3.573188643444129      0.000000000000000
+   5   O      3      5        3.573188643444129      0.000000000000000      0.000000000000000
+   6   O      4      6        0.000000000000000      0.000000000000000      4.566642007025750
+   7   O      4      7        0.000000000000000      0.000000000000000     -4.566642007025750
+
+Structure type: Crystal
+
+
+Averaged WS radius :    2.79367 Bohr radii
+Vuc                :            639.313711547680441 Bohr radii
+
+
+------------------------------------------------------------------------
+
+========================================================================
+------------------------------------------------------------------------
+Number of diferent sites (Naps) :     7
+maximum atoms at one site       :     1
+pointer ---    tau(1..3,1..nsite)    --- atoms
+   1           0.0000  0.0000  9.0131        1      isrt :    1
+                                                    isa  :    1
+   2           0.0000  0.0000 -9.0131        1      isrt :    1
+                                                    isa  :    2
+   3           0.0000  0.0000  0.0000        1      isrt :    2
+                                                    isa  :    3
+   4           0.0000 -3.5732  0.0000        1      isrt :    3
+                                                    isa  :    4
+   5           3.5732  0.0000  0.0000        1      isrt :    3
+                                                    isa  :    5
+   6           0.0000  0.0000  4.5666        1      isrt :    4
+                                                    isa  :    6
+   7           0.0000  0.0000 -4.5666        1      isrt :    4
+                                                    isa  :    7
+------------------------------------------------------------------------
+
+ ------- mapping of sort onto site ------------
+sort    1 site    1
+sort    2 site    3
+sort    3 site    4
+sort    4 site    6
+ ----------------------------------------------
+ ------- classification of sorts   ------------
+number of inequivalent sites    4
+icis     1 representing sort    1
+icis     2 representing sort    2
+icis     3 representing sort    3
+icis     4 representing sort    4
+
+number of inequivalent atoms    4
+sort    1 representing sort    1
+sort    2 representing sort    2
+sort    3 representing sort    3
+sort    4 representing sort    4
+ ----------------------------------------------
+
+========================================================================
+                     RADIAL BASIS FUNCTION MESH
+------------------------------------------------------------------------
+  Mesh type        =Root
+------------------------------------------------------------
+ El. sort        nr      rmin     default_rmax   factor     rmax 
+ La     1       200    0.100E-05    7.269220   1.000000   7.269220
+ Cu     2       200    0.100E-05    8.045713   1.000000   8.045713
+ O      3       200    0.100E-05    8.336870   1.000000   8.336870
+ O      4       200    0.100E-05    8.960438   1.000000   8.960438
+
+========================================================================
+
+Nuclear charges
+site sort real-site El  nuclear-charge averaged-charge
+   1    1    1      La      57.00000    57.00000
+   2    1    2      La      57.00000    57.00000
+   3    2    3      Cu      29.00000    29.00000
+   4    3    4      O        8.00000     8.00000
+   5    3    5      O        8.00000     8.00000
+   6    4    6      O        8.00000     8.00000
+   7    4    7      O        8.00000     8.00000
+BASIS DEFINITION:
+
+INFORMATION: Next output is =.basdef as it result from fedit basis definitions.
+------------------------------------------------------------------------
+Start: content of =.basdef
+------------------------------------------------------------------------
+    1 P=(0.7065); N=(14);  1s2s2p3s3p3d4s4p4d : S5s P=(0.75); S5p P=(0.86); / D6s Q=(0,3.563) P=(0.9,0.9); D5d Q=(0,3.312) P=(0.95,0.91); S6p Q=(5.747) P=(0.76); S4f Q=(0) P=(1);
+    2 P=(0.6311); N=(14);  1s2s2p : 3s3p / D4s Q=(0,2.373) P=(0.95,0.95); D3d Q=(0,5.34) P=(0.9,1.05); S4p Q=(1.798) P=(1.05);
+    3 P=(0.66); N=(14);  : 1s / D2s Q=(0,3.496) P=(0.857,0.671); D2p Q=(0,2.684) P=(0.95,0.821); S3d Q=(7.131) P=(0.95);
+    4 P=(0.66); N=(14);  : 1s / D2s Q=(0,3.496) P=(0.857,0.671); D2p Q=(0,2.684) P=(0.95,0.821); S3d Q=(7.131) P=(0.95);
+------------------------------------------------------------------------
+End  : content of =.basdef
+------------------------------------------------------------------------
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+         Vatom-classes and ionicities
+--------------------------------------------------------------------------
+   sort     state           vat-class   Q      S     N       p        px
+--------------------------------------------------------------------------
+    1 La     1 1s      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     2 2s      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     3 2p      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     4 3s      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     5 3p      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     6 3d      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     7 4s      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     8 4p      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     9 4d      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 La     1 5s      val      1   0.0000   0.0000 14.00   0.7065   0.7500
+    1 La     2 5p      val      1   0.0000   0.0000 14.00   0.7065   0.8600
+    1 La     3 6s      val      1   0.0000   0.0000 14.00   0.7065   0.9000
+    1 La     4 7s      val      2   3.5630   0.0000 14.00   0.7065   0.9000
+    1 La     5 5d      val      1   0.0000   0.0000 14.00   0.7065   0.9500
+    1 La     6 6d      val      3   3.3120   0.0000 14.00   0.7065   0.9100
+    1 La     7 6p      val      4   5.7470   0.0000 14.00   0.7065   0.7600
+    1 La     8 4f      val      1   0.0000   0.0000 14.00   0.7065   1.0000
+    2 Cu     1 1s      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    2 Cu     2 2s      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    2 Cu     3 2p      core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    2 Cu     1 3s      val      1   0.0000   0.0000 14.00   0.6311   1.0000
+    2 Cu     2 3p      val      1   0.0000   0.0000 14.00   0.6311   1.0000
+    2 Cu     3 4s      val      1   0.0000   0.0000 14.00   0.6311   0.9500
+    2 Cu     4 5s      val      2   2.3730   0.0000 14.00   0.6311   0.9500
+    2 Cu     5 3d      val      1   0.0000   0.0000 14.00   0.6311   0.9000
+    2 Cu     6 4d      val      3   5.3400   0.0000 14.00   0.6311   1.0500
+    2 Cu     7 4p      val      4   1.7980   0.0000 14.00   0.6311   1.0500
+    3 O      1 1s      val      1   0.0000   0.0000 14.00   0.6600   1.0000
+    3 O      2 2s      val      1   0.0000   0.0000 14.00   0.6600   0.8570
+    3 O      3 3s      val      2   3.4960   0.0000 14.00   0.6600   0.6710
+    3 O      4 2p      val      1   0.0000   0.0000 14.00   0.6600   0.9500
+    3 O      5 3p      val      3   2.6840   0.0000 14.00   0.6600   0.8210
+    3 O      6 3d      val      4   7.1310   0.0000 14.00   0.6600   0.9500
+    4 O      1 1s      val      1   0.0000   0.0000 14.00   0.6600   1.0000
+    4 O      2 2s      val      1   0.0000   0.0000 14.00   0.6600   0.8570
+    4 O      3 3s      val      2   3.4960   0.0000 14.00   0.6600   0.6710
+    4 O      4 2p      val      1   0.0000   0.0000 14.00   0.6600   0.9500
+    4 O      5 3p      val      3   2.6840   0.0000 14.00   0.6600   0.8210
+    4 O      6 3d      val      4   7.1310   0.0000 14.00   0.6600   0.9500
+--------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+|   OCCUPATION NUMBERS OF CORE STATES FOR CRYSTAL CALCULATION          |
+------------------------------------------------------------------------
+Sort:   1 Element: La
+------------------------------------------------------------------------
+ State  Spin   Occu    M =  -3     -2     -1      0      1      2      3
+  1:1s  up      1.00   :                        1.00
+        down    1.00   :                        1.00
+  2:2s  up      1.00   :                        1.00
+        down    1.00   :                        1.00
+  3:2p  up      3.00   :                 1.00   1.00   1.00
+        down    3.00   :                 1.00   1.00   1.00
+  4:3s  up      1.00   :                        1.00
+        down    1.00   :                        1.00
+  5:3p  up      3.00   :                 1.00   1.00   1.00
+        down    3.00   :                 1.00   1.00   1.00
+  6:3d  up      5.00   :          1.00   1.00   1.00   1.00   1.00
+        down    5.00   :          1.00   1.00   1.00   1.00   1.00
+  7:4s  up      1.00   :                        1.00
+        down    1.00   :                        1.00
+  8:4p  up      3.00   :                 1.00   1.00   1.00
+        down    3.00   :                 1.00   1.00   1.00
+  9:4d  up      5.00   :          1.00   1.00   1.00   1.00   1.00
+        down    5.00   :          1.00   1.00   1.00   1.00   1.00
+Sort:   2 Element: Cu
+------------------------------------------------------------------------
+ State  Spin   Occu    M =  -3     -2     -1      0      1      2      3
+  1:1s  up      1.00   :                        1.00
+        down    1.00   :                        1.00
+  2:2s  up      1.00   :                        1.00
+        down    1.00   :                        1.00
+  3:2p  up      3.00   :                 1.00   1.00   1.00
+        down    3.00   :                 1.00   1.00   1.00
+Sort:   3 Element: O 
+------------------------------------------------------------------------
+ State  Spin   Occu    M =  -3     -2     -1      0      1      2      3
+Sort:   4 Element: O 
+------------------------------------------------------------------------
+ State  Spin   Occu    M =  -3     -2     -1      0      1      2      3
+------------------------------------------------------------------------
+
+Number of occupied valence bands (averaged):     73.00000
+
+
+AUTOSUBDIVISION: |ga|,|gb|,|gc|  =     0.14551991      0.14551991      0.19789237
+AUTOSUBDIVISION: input nkxyz     =             20              20              20
+AUTOSUBDIVISION: centering factor=              1               1               1
+AUTOSUBDIVISION: NO AUTO SUBDIVISION REQUESTED (if some nkxyz=0)
+AUTOSUBDIVISION: 
+AUTOSUBDIVISION: SUBDIVISIONS (NBZ = prod(nkxyz)*  1~=      8000):
+AUTOSUBDIVISION: input nkxyz    =        20        20        20
+AUTOSUBDIVISION: actual nkxyz   =        20        20        20 NBZ=      8000
+AUTOSUBDIVISION: k-subdivisions =      0.0073      0.0073      0.0099
+
+ BZMESH:   641 irreducible k-points from   8000 (   20   20   20 )
+PREPGRADIENT: Numerical gradient formula, order=         1
+PREPGRADIENT: 
+PREPGRADIENT:  grad f(k)=sum_n ~b_n*(f(k+b_n)-f(k))
+PREPGRADIENT: 
+PREPGRADIENT:                    b                                      ijk                        ~b
+PREPGRADIENT:          1 :       0.0000      0.0000     -0.0285        -1        -1         1      0.0000      0.0000     -8.7584
+PREPGRADIENT:          2 :       0.0000      0.0000      0.0285         1         1        -1     -0.0000      0.0000      8.7584
+PREPGRADIENT:          3 :       0.0000     -0.0500     -0.0143        -1         0         0      0.0000     -5.0000     -4.3792
+PREPGRADIENT:          4 :       0.0000     -0.0500      0.0143         0         1        -1     -0.0000     -5.0000      4.3792
+PREPGRADIENT:          5 :      -0.0500      0.0000     -0.0143         0        -1         0     -5.0000      0.0000     -4.3792
+PREPGRADIENT:          6 :      -0.0500      0.0000      0.0143         1         0        -1     -5.0000      0.0000      4.3792
+PREPGRADIENT:          7 :       0.0000      0.0500      0.0143         1         0         0     -0.0000      5.0000      4.3792
+PREPGRADIENT:          8 :       0.0500      0.0000      0.0143         0         1         0      5.0000      0.0000      4.3792
+PREPGRADIENT:          9 :       0.0000      0.0500     -0.0143         0        -1         1      0.0000      5.0000     -4.3792
+PREPGRADIENT:         10 :       0.0500      0.0000     -0.0143        -1         0         1      5.0000      0.0000     -4.3792
+
+ TETIRR:     23906 inequivalent tetrahedra from     48000
+------------------------------------------------------------------------
+
+make_lattice: N1        16
+make_lattice: N2        16
+make_lattice: N3        16
+
+ LOCAL SITE POTENTIAL IS NONSPHERICAL
+
+AUTOMATIC MODE: TOLERANCE DETERMINED NUMBER OF FOURIER COMPONENTS
+TOLERANCE FOR REAL    SPACE CUTOFF:  0.10E-004
+TOLERANCE FOR FOURIER SPACE CUTOFF:  0.10E-004
+EWALD PARAMETER                   :    0.74062
+MAXIMUM RECIPROCAL VECTOR NORM    :    6.54142
+ NUMBER OF FT. COMPONENTS FOR EWALD POTENIAL:   3075
+
+DIMENSIONS OF MATRICES
+valence matrix dimension                       127
+core    matrix dimension                        51
+max number of valence states per atom           26
+max number of core    states per atom           23
+max number of bands                            127
+    number of k-points                         641
+size of v-v coefficient matrix            20677378
+size of c-v coefficient matrix             8303514
+------------------------------------------------------------------------
+                        matrix index structure
+------------------------------------------------------------------------
+               core block
+ site  El start_index  end_index  length 
+    1  La      1          23        23
+    2  La     24          46        23
+    3  Cu     47          51         5
+    4  O      52          51         0
+    5  O      52          51         0
+    6  O      52          51         0
+    7  O      52          51         0
+              valence block
+ site  El start_index  end_index  length 
+    1  La      1          26        26
+    2  La     27          52        26
+    3  Cu     53          71        19
+    4  O      72          85        14
+    5  O      86          99        14
+    6  O     100         113        14
+    7  O     114         127        14
+------------------------------------------------------------------------
+
+The following file has been created:
+./+points
+scalar relativistic calculation!
+
+
+XC version :    9 - Perdew Wang 92               (LSDA)
+
+
+ISO: active: off
+ISO: deleteoldfiles: on
+ISO: bandsup  : 
+ISO: bandsdown: 
+ISO: isoE: 0
+ISO: initial subdiv: 12 12 12
+ISO: bisections: 0
+ISO: wandata: 
+ISO: needbandweights: off
+ISO: statefile: 
+ISO: energyshift: 
+ISO:
+ISO: Reciprocal iso cell vectors/(2*pi):
+ISO: g1:      0.00000      0.13993      0.03994,  |g1|:      0.14552
+ISO: g2:     -0.13993     -0.00000     -0.03994,  |g2|:      0.14552
+ISO: g3:      0.00000      0.00000      0.07988,  |g3|:      0.07988
+ISO:
+ISO: Most homogenous initial subdivision would be: 12 12 7 or multiples of these.
+ISO:
+
+========================================================================
+                     RADIAL BASIS FUNCTION MESH
+------------------------------------------------------------------------
+  Mesh type        =Root
+------------------------------------------------------------
+ El. sort        nr      rmin     default_rmax   factor     rmax 
+ La     1       200    0.100E-05    7.269220   1.000000   7.269220
+ Cu     2       200    0.100E-05    8.045713   1.000000   8.045713
+ O      3       200    0.100E-05    8.336870   1.000000   8.336870
+ O      4       200    0.100E-05    8.960438   1.000000   8.960438
+
+========================================================================
+
+========================================================================
+LOADING DENSITY from file =.dens
+
+ 
+ CPU   : densin: cpu time:           0.02 sec
+ 
+
+END DENSITY LOADING
+========================================================================
+Maximum radial mesh radius :              8.960438331674279
+Maximum LOI Cut-off radius :             17.920876663348558
+Maximum of       pairs:  44
+
+-----------------------------------------------------------------------------
+==========                      STRUCTURE DATA                     ==========
+-----------------------------------------------------------------------------
+| ATOM SITE  R_NN/2    nonempty          SHELLS             NEIGHBOURS      |
+-----------------------------------------------------------------------------
+|  La    1      2.2232     2.2232         65                266             |
+-----------------------------------------------------------------------------
+|  La    2      2.2232     2.2232         65                266             |
+-----------------------------------------------------------------------------
+|  Cu    3      1.7866     1.7866         60                270             |
+-----------------------------------------------------------------------------
+|  O     4      1.7866     1.7866         67                260             |
+-----------------------------------------------------------------------------
+|  O     5      1.7866     1.7866         67                260             |
+-----------------------------------------------------------------------------
+|  O     6      2.2232     2.2232         64                262             |
+-----------------------------------------------------------------------------
+|  O     7      2.2232     2.2232         64                262             |
+-----------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+==========             TABLE OF NEIGHBOURS                           ==========
+-------------------------------------------------------------------------------
+| EL SITE  EL SITE       PAIRS                  SHELLS         RMIN     RMAX  |
+-------------------------------------------------------------------------------
+| La   1   La   1        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+| La   1   La   2        37                      8             7.0102  17.4498|
+-------------------------------------------------------------------------------
+| La   1   Cu   3        34                      9             6.1499  17.5447|
+-------------------------------------------------------------------------------
+| La   1   O    4        38                     12             5.0053  17.9049|
+-------------------------------------------------------------------------------
+| La   1   O    5        38                     12             5.0053  17.9049|
+-------------------------------------------------------------------------------
+| La   1   O    6        41                      9             4.4465  17.7013|
+-------------------------------------------------------------------------------
+| La   1   O    7        34                      9             5.1635  16.9278|
+-------------------------------------------------------------------------------
+| La   2   La   2        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+| La   2   Cu   3        34                      9             6.1499  17.5447|
+-------------------------------------------------------------------------------
+| La   2   O    4        38                     12             5.0053  17.9049|
+-------------------------------------------------------------------------------
+| La   2   O    5        38                     12             5.0053  17.9049|
+-------------------------------------------------------------------------------
+| La   2   O    6        34                      9             5.1635  16.9278|
+-------------------------------------------------------------------------------
+| La   2   O    7        41                      9             4.4465  17.7013|
+-------------------------------------------------------------------------------
+| Cu   3   Cu   3        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+| Cu   3   O    4        38                      9             3.5732  17.8659|
+-------------------------------------------------------------------------------
+| Cu   3   O    5        38                      9             3.5732  17.8659|
+-------------------------------------------------------------------------------
+| Cu   3   O    6        41                      9             4.5666  17.8165|
+-------------------------------------------------------------------------------
+| Cu   3   O    7        41                      9             4.5666  17.8165|
+-------------------------------------------------------------------------------
+| O    4   O    4        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+| O    4   O    5        34                      6             5.0533  16.0887|
+-------------------------------------------------------------------------------
+| O    4   O    6        34                     11             5.7984  17.4545|
+-------------------------------------------------------------------------------
+| O    4   O    7        34                     11             5.7984  17.4545|
+-------------------------------------------------------------------------------
+| O    5   O    5        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+| O    5   O    6        34                     11             5.7984  17.4545|
+-------------------------------------------------------------------------------
+| O    5   O    7        34                     11             5.7984  17.4545|
+-------------------------------------------------------------------------------
+| O    6   O    6        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+| O    6   O    7        34                      9             6.0822  17.4350|
+-------------------------------------------------------------------------------
+| O    7   O    7        44                      6             7.1464  16.8636|
+-------------------------------------------------------------------------------
+
+
+============================== START molinit============================== 
+isa=   1
+isa=   2
+isa=   3
+isa=   4
+isa=   5
+isa=   6
+isa=   7
+Total number of irreducible points:   7873
+Total number of skipped     points:   2593
+============================== END   molinit============================== 
+
+
+Preparing basis potentials ...
+(Wanna see details ... set verbosity level to second highest.)
+... Done
+
+------------------------------------------------------------------------
+==========         RELATIVISTIC ATOMIC ENERGIES               ==========
+------------------------------------------------------------------------
+| ATOM  ELECTRON           ENERGY      COMPRESSION     TYPE    SORT    |
+------------------------------------------------------------------------
+|  La     1s1 1/2       -1421.43946341      none        core    1      |
+------------------------------------------------------------------------
+|  La     2s1 1/2        -226.22667893      none        core    1      |
+------------------------------------------------------------------------
+|  La     2p1 1/2        -213.44843272      none        core    1      |
+------------------------------------------------------------------------
+|  La     2p1 3/2        -198.28564820      none        core    1      |
+------------------------------------------------------------------------
+|  La     3s1 1/2         -48.36927356      none        core    1      |
+------------------------------------------------------------------------
+|  La     3p1 1/2         -42.97181867      none        core    1      |
+------------------------------------------------------------------------
+|  La     3p1 3/2         -40.01822559      none        core    1      |
+------------------------------------------------------------------------
+|  La     3d1 3/2         -30.52965879      none        core    1      |
+------------------------------------------------------------------------
+|  La     3d1 5/2         -29.89705369      none        core    1      |
+------------------------------------------------------------------------
+|  La     4s1 1/2          -9.75322014      none        core    1      |
+------------------------------------------------------------------------
+|  La     4p1 1/2          -7.76743212      none        core    1      |
+------------------------------------------------------------------------
+|  La     4p1 3/2          -7.13431375      none        core    1      |
+------------------------------------------------------------------------
+|  La     4d1 3/2          -3.87378636      none        core    1      |
+------------------------------------------------------------------------
+|  La     4d1 5/2          -3.76397636      none        core    1      |
+------------------------------------------------------------------------
+|  La     5s 1/2           -1.42945159  3.852  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     5p 1/2           -0.88655549  4.417  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     5p 3/2           -0.79102328  4.417  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6s 1/2            0.06327639  4.622  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     7s 1/2            0.31460575  4.622  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     5d 3/2           -0.08144580  4.879  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     5d 5/2           -0.07170615  4.879  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6d 3/2           -0.07101671  4.673  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6d 5/2           -0.05935188  4.673  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6p 1/2           -1.27099991  3.903  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6p 3/2           -1.20523491  3.903  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     4f 5/2           -0.17108204  5.136  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     4f 7/2           -0.16078546  5.136  14.000 valence   1      |
+------------------------------------------------------------------------
+|  Cu     1s1 1/2        -324.53717008      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     2s1 1/2         -38.95547700      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     2p1 1/2         -34.16996556      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     2p1 3/2         -33.41845491      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     3s 1/2           -4.19383729  5.078  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     3p 1/2           -2.71056864  5.078  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     3p 3/2           -2.61522805  5.078  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4s 1/2           -0.13900608  4.824  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     5s 1/2           -0.16852518  4.824  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     3d 3/2           -0.19989409  4.570  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     3d 5/2           -0.18976548  4.570  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4d 3/2           -1.73252188  5.332  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4d 5/2           -1.72963418  5.332  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4p 1/2           -0.56459597  5.332  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4p 3/2           -0.55673625  5.332  14.000 valence   2      |
+------------------------------------------------------------------------
+|  O      1s 1/2          -18.77291319  5.502  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      2s 1/2           -0.87249137  4.716  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3s 1/2           -1.09986590  3.692  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      2p 1/2           -0.33776177  5.227  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      2p 3/2           -0.33639756  5.227  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3p 1/2           -0.67880461  4.517  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3p 3/2           -0.67822287  4.517  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3d 3/2           -2.87336946  5.227  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3d 5/2           -2.87287614  5.227  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      1s 1/2          -18.77291319  5.914  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      2s 1/2           -0.87261385  5.068  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3s 1/2           -1.13071625  3.968  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      2p 1/2           -0.33816486  5.618  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      2p 3/2           -0.33680488  5.618  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3p 1/2           -0.69641547  4.855  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3p 3/2           -0.69587255  4.855  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3d 3/2           -2.87340978  5.618  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3d 5/2           -2.87291654  5.618  14.000 valence   4      |
+------------------------------------------------------------------------
+==========       SCALARRELATIVISTIC ATOMIC ENERGIES           ==========
+------------------------------------------------------------------------
+|  La     1s1           -1421.43946341      none        core    1      |
+------------------------------------------------------------------------
+|  La     2s1            -226.22667893      none        core    1      |
+------------------------------------------------------------------------
+|  La     2p1            -203.33990971      none        core    1      |
+------------------------------------------------------------------------
+|  La     3s1             -48.36927356      none        core    1      |
+------------------------------------------------------------------------
+|  La     3p1             -41.00275662      none        core    1      |
+------------------------------------------------------------------------
+|  La     3d1             -30.15009573      none        core    1      |
+------------------------------------------------------------------------
+|  La     4s1              -9.75322014      none        core    1      |
+------------------------------------------------------------------------
+|  La     4p1              -7.34535320      none        core    1      |
+------------------------------------------------------------------------
+|  La     4d1              -3.80790036      none        core    1      |
+------------------------------------------------------------------------
+|  La     5s               -1.42945159  3.852  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     5p               -0.82286735  4.417  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6s                0.06327639  4.622  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     7s                0.31460575  4.622  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     5d               -0.07560201  4.879  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6d               -0.06401781  4.673  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     6p               -1.22715658  3.903  14.000 valence   1      |
+------------------------------------------------------------------------
+|  La     4f               -0.16519828  5.136  14.000 valence   1      |
+------------------------------------------------------------------------
+|  Cu     1s1            -324.53717008      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     2s1             -38.95547700      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     2p1             -33.66895846      none        core    2      |
+------------------------------------------------------------------------
+|  Cu     3s               -4.19383729  5.078  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     3p               -2.64700825  5.078  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4s               -0.13900608  4.824  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     5s               -0.16852518  4.824  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     3d               -0.19381692  4.570  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4d               -1.73078926  5.332  14.000 valence   2      |
+------------------------------------------------------------------------
+|  Cu     4p               -0.55935616  5.332  14.000 valence   2      |
+------------------------------------------------------------------------
+|  O      1s              -18.77291319  5.502  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      2s               -0.87249137  4.716  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3s               -1.09986590  3.692  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      2p               -0.33685230  5.227  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3p               -0.67841678  4.517  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      3d               -2.87307347  5.227  14.000 valence   3      |
+------------------------------------------------------------------------
+|  O      1s              -18.77291319  5.914  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      2s               -0.87261385  5.068  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3s               -1.13071625  3.968  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      2p               -0.33725821  5.618  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3p               -0.69605352  4.855  14.000 valence   4      |
+------------------------------------------------------------------------
+|  O      3d               -2.87311383  5.618  14.000 valence   4      |
+------------------------------------------------------------------------
+--------------------------------------------------
+--------------------------------------------------
+--------------------------------------------------
+--------------------------------------------------
+bascheck: core    states are o.k.
+bascheck: valence states are o.k.
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  4s1 of atom La sort    1 at R_NN/2=    2.2232
+ seem to be rather big:      0.5303E-01
+ I suggest to treat it as semi core !
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  4p1 of atom La sort    1 at R_NN/2=    2.2232
+ seem to be rather big:      0.1207E+00
+ I suggest to treat it as semi core !
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  4d1 of atom La sort    1 at R_NN/2=    2.2232
+ seem to be rather big:      0.4413E+00
+ I suggest to treat it as semi core !
+
+------------------------------------------------------------------------
+|                  MINIMAL RADIUS FOR THE LOCAL BASIS FUNCTIONS        |
+------------------------------------------------------------------------
+| ATOM   ELECTRON    RMIN_LA  RMIN_SA   RMIN_LD  RMIN_SD  TYPE    SORT |
+------------------------------------------------------------------------
+|  La  1s1           0.4566   0.4260    0.0000   0.0000     Core     1 |
+|  La  2s1           1.1234   1.0079    0.0000   0.0000     Core     1 |
+|  La  2p1           1.1600   1.0361    1.1049   0.9827     Core     1 |
+|  La  3s1           2.3516   2.0279    0.0000   0.0000     Core     1 |
+|  La  3p1           2.5061   2.1469    2.3772   2.0210     Core     1 |
+|  La  3d1           2.7714   2.3400    2.4811   2.1496     Core     1 |
+|  La  4s1           4.9321   4.0425    0.0000   0.0000     Core     1 |
+|  La  4p1           5.5433   4.4839    5.2576   4.1925     Core     1 |
+|  La  4d1           7.0413   5.6006    6.4020   5.1091     Core     1 |
+------------------------------------------------------------------------
+|  La                7.0413   5.6006    6.4020   5.1091     Core     1 |
+------------------------------------------------------------------------
+|  La  5s            5.5546   5.3797    0.0000   0.0000   Valence    1 |
+|  La  5p            6.2760   6.0761    6.1238   5.8903   Valence    1 |
+|  La  6s            6.6346   6.4804    0.0000   0.0000   Valence    1 |
+|  La  7s            6.7090   6.5310    0.0000   0.0000   Valence    1 |
+|  La  5d            6.9205   6.7159    6.6216   6.4365   Valence    1 |
+|  La  6d            6.7685   6.4944    6.2225   6.2541   Valence    1 |
+|  La  6p            6.1606   5.9221    5.9997   5.6986   Valence    1 |
+|  La  4f            7.2692   6.8457    6.7989   6.5720   Valence    1 |
+------------------------------------------------------------------------
+|  La                7.2692   6.8457    6.7989   6.5720   Valence    1 |
+------------------------------------------------------------------------
+|  Cu  1s1           0.8921   0.8034    0.0000   0.0000     Core     2 |
+|  Cu  2s1           2.4621   2.0936    0.0000   0.0000     Core     2 |
+|  Cu  2p1           2.5679   2.1683    2.2908   1.9499     Core     2 |
+------------------------------------------------------------------------
+|  Cu                2.5679   2.1683    2.2908   1.9499     Core     2 |
+------------------------------------------------------------------------
+|  Cu  3s            6.1649   5.3311    0.0000   0.0000   Valence    2 |
+|  Cu  3p            6.5105   5.9430    6.2049   5.4411   Valence    2 |
+|  Cu  4s            6.8557   6.6521    0.0000   0.0000   Valence    2 |
+|  Cu  5s            6.8986   6.7358    0.0000   0.0000   Valence    2 |
+|  Cu  3d            6.4440   6.2294    6.1464   5.9447   Valence    2 |
+|  Cu  4d            7.3372   7.0864    6.8653   6.7313   Valence    2 |
+|  Cu  4p            7.4389   7.2054    7.0999   6.8554   Valence    2 |
+------------------------------------------------------------------------
+|  Cu                7.4389   7.2054    7.0999   6.8554   Valence    2 |
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+|  O                 0.0000   0.0000    0.0000   0.0000     Core     3 |
+------------------------------------------------------------------------
+|  O   1s            3.2727   2.6914    0.0000   0.0000   Valence    3 |
+|  O   2s            6.5481   6.2882    0.0000   0.0000   Valence    3 |
+|  O   3s            6.4412   6.1365    0.0000   0.0000   Valence    3 |
+|  O   2p            7.2225   6.9570    6.6770   6.5305   Valence    3 |
+|  O   3p            7.1287   6.8359    6.5387   6.3614   Valence    3 |
+|  O   3d            7.0488   6.7217    6.1628   6.3031   Valence    3 |
+------------------------------------------------------------------------
+|  O                 7.2225   6.9570    6.6770   6.5305   Valence    3 |
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+|  O                 0.0000   0.0000    0.0000   0.0000     Core     4 |
+------------------------------------------------------------------------
+|  O   1s            3.2745   2.6915    0.0000   0.0000   Valence    4 |
+|  O   2s            6.9349   6.6434    0.0000   0.0000   Valence    4 |
+|  O   3s            6.8182   6.4698    0.0000   0.0000   Valence    4 |
+|  O   2p            7.6575   7.3707    7.0815   6.9017   Valence    4 |
+|  O   3p            7.5686   7.2379    6.9317   6.7135   Valence    4 |
+|  O   3d            7.4336   7.0471    6.4368   6.5732   Valence    4 |
+------------------------------------------------------------------------
+|  O                 7.6575   7.3707    7.0815   6.9017   Valence    4 |
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+| max extension of core    states=     7.04131025                      |
+| max extension of valence states=     7.65746275                      |
+| max extension of state         =     7.65746275                      |
+------------------------------------------------------------------------
+ 
+ CPU   : radial equation: cpu time:           0.46 sec
+ 
+ 
+ CPU   : Total One-center integrals: cpu time:           0.08 sec
+ 
+ 
+ CPU   : Total Two-center integrals: cpu time:           0.62 sec
+ 
+SCF: Iteration version (   2) : Iterat   : Hyperspace interpolation             
+SCF: Tolerance         =    0.10E-06
+SCF: Vector dimension  =        9600
+SCF: Max hyperspace dim=     5
+SCF: Max mixing        =    0.40E+00
+SCF: Max steps         =    30
+SCF: 
+SCF: iteration  0  dimension  0  last deviation u=  0.00E+00
+SCF:               interpolated  new deviation  u=  0.00E+00  step p= 0.400
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44361739   27.44361739   54.88723478   57.00000000   -2.11276522
+  2  La   27.44361739   27.44361739   54.88723478   57.00000000   -2.11276522
+  3  Cu   14.16183054   14.16183054   28.32366107   29.00000000   -0.67633893
+  4  O     4.54920560    4.54920560    9.09841119    8.00000000    1.09841119
+  5  O     4.54920560    4.54920560    9.09841119    8.00000000    1.09841119
+  6  O     4.67626082    4.67626082    9.35252164    8.00000000    1.35252164
+  7  O     4.67626082    4.67626082    9.35252164    8.00000000    1.35252164
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999629  175.00000000   -0.00000371
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.04 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51340802
+calc_nv_erg: onsit exc0   :                  -490.92057129
+calc_nv_erg: onsit envxc0 :                  -650.84063051
+calc_nv_erg: onsit e0     :                -15515.60058535
+calc_nv_erg: offsite      :                    -0.56476565
+calc_nv_erg: n*vc-11      :                -15516.16535100
+calc_nv_erg: n*vat        :                   -41.74546166
+calc_nv_erg: offsit exc0  :                   -29.59033673
+calc_nv_erg: offsit envxc0:                   -38.49240948
+calc_nv_erg: n*excat      :                  -520.51090802
+calc_nv_erg: n*vxcat      :                  -689.33303999
+ 
+ CPU   : calc_nv_erg: cpu time:           1.07 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94518129
+molpottogrid: EXC(at)            :                   520.51095071
+molpottogrid: EXC                :                  -492.94513859
+molpottogrid: n*VXC(n)           :                  -653.49436702
+molpottogrid: n*VXC(at)          :                   689.33309544
+molpottogrid: ENVXC              :                  -653.49431157
+molpottogrid: Int(n*v)           :                    74.23327731
+molpottogrid: Int(n*VCoulomb)    :                   -43.10029334
+molpottogrid: Int(Z*VCoulomb)    :                    53.20726829
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.48 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792120
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584851
+ 
+ CPU   : make potential: cpu time:           1.59 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.33 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.33 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           1.03 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.71 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.02 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962799   -18.4962799   -18.4834186   -18.4834186    -4.1456421
+    -2.6052566    -2.6052566    -2.5807066    -1.2163008    -1.2102608
+    -0.7611834    -0.6939460    -0.6878000    -0.6764830    -0.6106618
+    -0.6106618    -0.6072324    -0.6072324    -0.5923928    -0.5587478
+    -0.2432004    -0.2432004    -0.2225693    -0.1962772    -0.1860764
+    -0.1539017    -0.1539017    -0.1519085    -0.1425341    -0.1425341
+    -0.1337960    -0.1337960    -0.1176580    -0.1175539    -0.1175539
+    -0.1008348    -0.0966705     0.0144594     0.0269635     0.0551920
+     0.0701132     0.0706254     0.0706254     0.0747592     0.0768617
+     0.0793977     0.0793977     0.0808375     0.0808375     0.0817617
+     0.0882228     0.0885424     0.0885424     0.1022464     0.1281058
+     0.1382867     0.1445745     0.1445745     0.1449048     0.1646672
+     0.2234415     0.2234415     0.2543094     0.3985625     0.4384841
+     0.5424540     0.6020420     0.6020420     0.6491832     0.6491832
+     0.7448397     0.7881946     0.8375552     0.8754648     0.8754648
+     0.8848982     0.8948560     0.9101145     0.9101145     0.9648626
+     0.9648626     1.0344429     1.0551337     1.1262470     1.1532578
+     1.1629765     1.1783806     1.1870889     1.2185584     1.2185584
+     1.2246989     1.2293280     1.2293280     1.4257579     1.4339162
+     1.4683850     1.4929085     1.4929085     1.5609683     1.5609683
+     1.6753948     1.8384839     1.8792103     1.8819321     1.8819321
+     1.8921859     1.9073799     1.9073799     1.9599178     1.9880453
+     2.0421952     2.0421952     2.1313174     2.1350032     2.1463690
+     2.2589090     2.2871861     2.2917952     2.3095397     2.3095397
+     2.4770215     2.4770215     2.5275866     2.5962284     2.6123940
+     3.1132283     3.4399568
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962799,  ebmax=   3.4399568
+ EFRANG: e1=  -0.0966705,  e2=   0.0348599
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407706    -0.0414278  -0.0401124   0.13153D-02     32.231120
+    -0.0407891    -0.0407964  -0.0407833   0.13153D-04     32.370729
+    -0.0407891    -0.0407892  -0.0407890   0.13153D-06     32.368753
+    -0.0407891    -0.0407891  -0.0407891   0.13153D-08     32.368990
+    -0.0407891    -0.0407891  -0.0407891   0.13153D-10     32.388924
+ BANDWT: Density of states at E_f:   N(E_f) =   32.388924 states/Ha
+ TETWTS: Fermi energy: -0.040789; 73.000000 electrons
+         Band energy:  -194.890276710283, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.37 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18684    0.02488    0.00034    0.38215    0.00387    0.00323    0.11306     8.76904
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89861   -0.00768    0.03636    0.19426     9.19373   -1.80627
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18684    0.02488    0.00034    0.38215    0.00387    0.00323    0.11306     8.76904
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89861   -0.00768    0.03636    0.19426     9.19373   -1.80627
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25200    0.00180    9.50346    0.00483    0.12693               17.92905
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39913    0.06799    0.54549               18.48180   -0.51820
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76364    0.03098    0.00140                           8.74602
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76364    0.03098    0.00140                           8.74602
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91564    0.04012    0.00050                           8.93263
+N_gros O    6    2.00001    1.95276    0.00114    5.11939    0.06349    0.00669                           9.14348    1.14348
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91564    0.04012    0.00050                           8.93263
+N_gros O    7    2.00001    1.95276    0.00114    5.11939    0.06349    0.00669                           9.14348    1.14348
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.85 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.79 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.87 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.68 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362516   27.44362516   54.88725031   57.00000000   -2.11274969
+  2  La   27.44362516   27.44362516   54.88725031   57.00000000   -2.11274969
+  3  Cu   14.16170063   14.16170063   28.32340127   29.00000000   -0.67659873
+  4  O     4.54923419    4.54923419    9.09846838    8.00000000    1.09846838
+  5  O     4.54923419    4.54923419    9.09846838    8.00000000    1.09846838
+  6  O     4.67628941    4.67628941    9.35257882    8.00000000    1.35257882
+  7  O     4.67628941    4.67628941    9.35257882    8.00000000    1.35257882
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.64 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01383415
+EBand:   -11621.90411086
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152890966       20150.12148151     -38591.85049580       -492.94513859
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152890966
+
+corrected energy (E+E-T S)/2:    -18934.674152890966
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+eav  ,deav :      -18934.67415289            0.00000000
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          20.58 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          20.60 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  1  dimension  1  last deviation u=  0.39E-04
+SCF:               interpolated  new deviation  u=  0.39E-04  step p= 0.400
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44361747   27.44361747   54.88723493   57.00000000   -2.11276507
+  2  La   27.44361747   27.44361747   54.88723493   57.00000000   -2.11276507
+  3  Cu   14.16182924   14.16182924   28.32365847   29.00000000   -0.67634153
+  4  O     4.54920588    4.54920588    9.09841176    8.00000000    1.09841176
+  5  O     4.54920588    4.54920588    9.09841176    8.00000000    1.09841176
+  6  O     4.67626110    4.67626110    9.35252221    8.00000000    1.35252221
+  7  O     4.67626110    4.67626110    9.35252221    8.00000000    1.35252221
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999629  175.00000000   -0.00000371
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.03 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51340131
+calc_nv_erg: onsit exc0   :                  -490.92057105
+calc_nv_erg: onsit envxc0 :                  -650.84063018
+calc_nv_erg: onsit e0     :                -15515.60058381
+calc_nv_erg: offsite      :                    -0.56476510
+calc_nv_erg: n*vc-11      :                -15516.16534891
+calc_nv_erg: n*vat        :                   -41.74546061
+calc_nv_erg: offsit exc0  :                   -29.59033624
+calc_nv_erg: offsit envxc0:                   -38.49240884
+calc_nv_erg: n*excat      :                  -520.51090729
+calc_nv_erg: n*vxcat      :                  -689.33303902
+ 
+ CPU   : calc_nv_erg: cpu time:           1.06 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94518076
+molpottogrid: EXC(at)            :                   520.51094998
+molpottogrid: EXC                :                  -492.94513807
+molpottogrid: n*VXC(n)           :                  -653.49436632
+molpottogrid: n*VXC(at)          :                   689.33309447
+molpottogrid: ENVXC              :                  -653.49431087
+molpottogrid: Int(n*v)           :                    74.23325759
+molpottogrid: Int(n*VCoulomb)    :                   -43.10030175
+molpottogrid: Int(Z*VCoulomb)    :                    53.20727847
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.36 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792116
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584838
+ 
+ CPU   : make potential: cpu time:           1.45 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.19 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.25 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           0.95 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.39 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.01 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962800   -18.4962800   -18.4834180   -18.4834180    -4.1456434
+    -2.6052580    -2.6052580    -2.5807075    -1.2163007    -1.2102607
+    -0.7611835    -0.6939457    -0.6878003    -0.6764827    -0.6106617
+    -0.6106617    -0.6072324    -0.6072324    -0.5923926    -0.5587477
+    -0.2432006    -0.2432006    -0.2225694    -0.1962771    -0.1860765
+    -0.1539016    -0.1539016    -0.1519097    -0.1425341    -0.1425341
+    -0.1337968    -0.1337968    -0.1176594    -0.1175538    -0.1175538
+    -0.1008346    -0.0966712     0.0144596     0.0269636     0.0551921
+     0.0701134     0.0706255     0.0706255     0.0747593     0.0768618
+     0.0793978     0.0793978     0.0808376     0.0808376     0.0817618
+     0.0882229     0.0885426     0.0885426     0.1022465     0.1281059
+     0.1382868     0.1445746     0.1445746     0.1449047     0.1646673
+     0.2234416     0.2234416     0.2543093     0.3985624     0.4384842
+     0.5424540     0.6020418     0.6020418     0.6491833     0.6491833
+     0.7448398     0.7881944     0.8375553     0.8754649     0.8754649
+     0.8848978     0.8948560     0.9101146     0.9101146     0.9648626
+     0.9648626     1.0344428     1.0551336     1.1262472     1.1532579
+     1.1629765     1.1783804     1.1870888     1.2185583     1.2185583
+     1.2246990     1.2293280     1.2293280     1.4257579     1.4339162
+     1.4683844     1.4929084     1.4929084     1.5609683     1.5609683
+     1.6753948     1.8384840     1.8792104     1.8819322     1.8819322
+     1.8921858     1.9073802     1.9073802     1.9599179     1.9880451
+     2.0421948     2.0421948     2.1313176     2.1350036     2.1463689
+     2.2589088     2.2871864     2.2917955     2.3095393     2.3095393
+     2.4770215     2.4770215     2.5275869     2.5962285     2.6123935
+     3.1132279     3.4399562
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962800,  ebmax=   3.4399562
+ EFRANG: e1=  -0.0966712,  e2=   0.0348590
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407714    -0.0414285  -0.0401132   0.13153D-02     32.231362
+    -0.0407899    -0.0407971  -0.0407840   0.13153D-04     32.370973
+    -0.0407899    -0.0407900  -0.0407899   0.13153D-06     32.369357
+    -0.0407899    -0.0407899  -0.0407899   0.13153D-08     32.369057
+    -0.0407899    -0.0407899  -0.0407899   0.13153D-10     32.367371
+ BANDWT: Density of states at E_f:   N(E_f) =   32.367371 states/Ha
+ TETWTS: Fermi energy: -0.040790; 73.000000 electrons
+         Band energy:  -194.890291004013, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.37 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18684    0.02488    0.00034    0.38215    0.00387    0.00323    0.11306     8.76904
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89861   -0.00768    0.03636    0.19426     9.19373   -1.80627
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18684    0.02488    0.00034    0.38215    0.00387    0.00323    0.11306     8.76904
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89861   -0.00768    0.03636    0.19426     9.19373   -1.80627
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25200    0.00180    9.50346    0.00483    0.12693               17.92906
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39913    0.06799    0.54549               18.48181   -0.51819
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76364    0.03098    0.00140                           8.74602
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76364    0.03098    0.00140                           8.74602
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91564    0.04012    0.00050                           8.93263
+N_gros O    6    2.00001    1.95276    0.00114    5.11939    0.06349    0.00669                           9.14348    1.14348
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91564    0.04012    0.00050                           8.93263
+N_gros O    7    2.00001    1.95276    0.00114    5.11939    0.06349    0.00669                           9.14348    1.14348
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.65 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.80 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.77 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.66 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362511   27.44362511   54.88725021   57.00000000   -2.11274979
+  2  La   27.44362511   27.44362511   54.88725021   57.00000000   -2.11274979
+  3  Cu   14.16170296   14.16170296   28.32340593   29.00000000   -0.67659407
+  4  O     4.54923393    4.54923393    9.09846785    8.00000000    1.09846785
+  5  O     4.54923393    4.54923393    9.09846785    8.00000000    1.09846785
+  6  O     4.67628856    4.67628856    9.35257711    8.00000000    1.35257711
+  7  O     4.67628856    4.67628856    9.35257711    8.00000000    1.35257711
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.52 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01383958
+EBand:   -11621.90413059
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152890897       20150.12147374     -38591.85048856       -492.94513807
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152890897
+
+corrected energy (E+E-T S)/2:    -18934.674152890897
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+eav  ,deav :      -18934.67415289            0.00000000
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          19.81 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          19.84 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  2  dimension  2  last deviation u=  0.38E-04
+SCF:               interpolated  new deviation  u=  0.23E-04  step p= 0.381
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362140   27.44362140   54.88724281   57.00000000   -2.11275719
+  2  La   27.44362140   27.44362140   54.88724281   57.00000000   -2.11275719
+  3  Cu   14.16178409   14.16178409   28.32356818   29.00000000   -0.67643182
+  4  O     4.54921930    4.54921930    9.09843859    8.00000000    1.09843859
+  5  O     4.54921930    4.54921930    9.09843859    8.00000000    1.09843859
+  6  O     4.67626633    4.67626633    9.35253265    8.00000000    1.35253265
+  7  O     4.67626633    4.67626633    9.35253265    8.00000000    1.35253265
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999629  175.00000000   -0.00000371
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.03 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51381124
+calc_nv_erg: onsit exc0   :                  -490.92060165
+calc_nv_erg: onsit envxc0 :                  -650.84067059
+calc_nv_erg: onsit e0     :                -15515.60029581
+calc_nv_erg: offsite      :                    -0.56473312
+calc_nv_erg: n*vc-11      :                -15516.16502893
+calc_nv_erg: n*vat        :                   -41.74541073
+calc_nv_erg: offsit exc0  :                   -29.59031631
+calc_nv_erg: offsit envxc0:                   -38.49238279
+calc_nv_erg: n*excat      :                  -520.51091796
+calc_nv_erg: n*vxcat      :                  -689.33305338
+ 
+ CPU   : calc_nv_erg: cpu time:           1.06 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94520917
+molpottogrid: EXC(at)            :                   520.51096065
+molpottogrid: EXC                :                  -492.94516649
+molpottogrid: n*VXC(n)           :                  -653.49440402
+molpottogrid: n*VXC(at)          :                   689.33310883
+molpottogrid: ENVXC              :                  -653.49434858
+molpottogrid: Int(n*v)           :                    74.23374491
+molpottogrid: Int(n*VCoulomb)    :                   -43.10053924
+molpottogrid: Int(Z*VCoulomb)    :                    53.20755440
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.36 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792813
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.585258
+ 
+ CPU   : make potential: cpu time:           1.45 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.18 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.24 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           0.96 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.38 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.00 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962777   -18.4962777   -18.4834182   -18.4834182    -4.1456438
+    -2.6052670    -2.6052670    -2.5806918    -1.2162976    -1.2102575
+    -0.7611858    -0.6939432    -0.6878042    -0.6764792    -0.6106586
+    -0.6106586    -0.6072295    -0.6072295    -0.5923897    -0.5587452
+    -0.2432051    -0.2432051    -0.2225698    -0.1962729    -0.1860782
+    -0.1538985    -0.1538985    -0.1519206    -0.1425346    -0.1425346
+    -0.1337945    -0.1337945    -0.1176728    -0.1175533    -0.1175533
+    -0.1008324    -0.0966623     0.0144628     0.0269663     0.0551948
+     0.0701167     0.0706290     0.0706290     0.0747623     0.0768649
+     0.0794010     0.0794010     0.0808408     0.0808408     0.0817649
+     0.0882262     0.0885459     0.0885459     0.1022486     0.1281082
+     0.1382892     0.1445769     0.1445769     0.1449039     0.1646700
+     0.2234438     0.2234438     0.2543085     0.3985635     0.4384872
+     0.5424551     0.6020387     0.6020387     0.6491853     0.6491853
+     0.7448433     0.7881939     0.8375581     0.8754673     0.8754673
+     0.8848940     0.8948578     0.9101153     0.9101153     0.9648636
+     0.9648636     1.0344419     1.0551349     1.1262511     1.1532603
+     1.1629778     1.1783780     1.1870888     1.2185597     1.2185597
+     1.2247009     1.2293287     1.2293287     1.4257592     1.4339180
+     1.4683760     1.4929091     1.4929091     1.5609700     1.5609700
+     1.6753985     1.8384862     1.8792122     1.8819332     1.8819332
+     1.8921842     1.9073838     1.9073838     1.9599208     1.9880399
+     2.0421899     2.0421899     2.1313194     2.1350069     2.1463702
+     2.2589071     2.2871904     2.2917980     2.3095371     2.3095371
+     2.4770215     2.4770215     2.5275890     2.5962309     2.6123874
+     3.1132243     3.4399489
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962777,  ebmax=   3.4399489
+ EFRANG: e1=  -0.0966623,  e2=   0.0348504
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407776    -0.0414270  -0.0401119   0.13151D-02     32.220125
+    -0.0407961    -0.0408089  -0.0407957   0.13151D-04     32.396127
+    -0.0407961    -0.0407961  -0.0407960   0.13151D-06     32.379012
+    -0.0407961    -0.0407961  -0.0407961   0.13151D-08     32.379131
+    -0.0407961    -0.0407961  -0.0407961   0.13151D-10     32.377088
+ BANDWT: Density of states at E_f:   N(E_f) =   32.377088 states/Ha
+ TETWTS: Fermi energy: -0.040796; 73.000000 electrons
+         Band energy:  -194.890250514100, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.36 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18683    0.02488    0.00034    0.38214    0.00387    0.00323    0.11306     8.76903
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18683    0.02488    0.00034    0.38214    0.00387    0.00323    0.11306     8.76903
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25200    0.00180    9.50349    0.00483    0.12693               17.92910
+N_gros Cu   3    2.00045    5.99241    0.48385   -0.00751    9.39915    0.06799    0.54550               18.48184   -0.51816
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76366    0.03098    0.00140                           8.74604
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92190    0.92190
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76366    0.03098    0.00140                           8.74604
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92190    0.92190
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91562    0.04012    0.00050                           8.93261
+N_gros O    6    2.00001    1.95276    0.00114    5.11938    0.06349    0.00669                           9.14347    1.14347
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91562    0.04012    0.00050                           8.93261
+N_gros O    7    2.00001    1.95276    0.00114    5.11938    0.06349    0.00669                           9.14347    1.14347
+
+
+total net   electron number:                                                                             70.82447
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.48 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.79 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.71 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.68 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44361909   27.44361909   54.88723818   57.00000000   -2.11276182
+  2  La   27.44361909   27.44361909   54.88723818   57.00000000   -2.11276182
+  3  Cu   14.16172065   14.16172065   28.32344130   29.00000000   -0.67655870
+  4  O     4.54923587    4.54923587    9.09847174    8.00000000    1.09847174
+  5  O     4.54923587    4.54923587    9.09847174    8.00000000    1.09847174
+  6  O     4.67628379    4.67628379    9.35256757    8.00000000    1.35256757
+  7  O     4.67628379    4.67628379    9.35256757    8.00000000    1.35256757
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.49 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01338658
+EBand:   -11621.90363710
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152888965       20150.12183995     -38591.85082636       -492.94516649
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152888965
+
+corrected energy (E+E-T S)/2:    -18934.674152888965
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+eav  ,deav :      -18934.67415289            0.00000000
+
+Total energy converged!
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          19.59 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          19.62 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  3  dimension  1  last deviation u=  0.18E-04
+SCF:               interpolated  new deviation  u=  0.22E-05  step p= 0.400
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362100   27.44362100   54.88724199   57.00000000   -2.11275801
+  2  La   27.44362100   27.44362100   54.88724199   57.00000000   -2.11275801
+  3  Cu   14.16176054   14.16176054   28.32352109   29.00000000   -0.67647891
+  4  O     4.54922774    4.54922774    9.09845549    8.00000000    1.09845549
+  5  O     4.54922774    4.54922774    9.09845549    8.00000000    1.09845549
+  6  O     4.67627006    4.67627006    9.35254012    8.00000000    1.35254012
+  7  O     4.67627006    4.67627006    9.35254012    8.00000000    1.35254012
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999629  175.00000000   -0.00000371
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.04 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51358189
+calc_nv_erg: onsit exc0   :                  -490.92059377
+calc_nv_erg: onsit envxc0 :                  -650.84066008
+calc_nv_erg: onsit e0     :                -15515.60021526
+calc_nv_erg: offsite      :                    -0.56471940
+calc_nv_erg: n*vc-11      :                -15516.16493465
+calc_nv_erg: n*vat        :                   -41.74539015
+calc_nv_erg: offsit exc0  :                   -29.59030801
+calc_nv_erg: offsit envxc0:                   -38.49237193
+calc_nv_erg: n*excat      :                  -520.51090178
+calc_nv_erg: n*vxcat      :                  -689.33303201
+ 
+ CPU   : calc_nv_erg: cpu time:           1.07 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94519379
+molpottogrid: EXC(at)            :                   520.51094447
+molpottogrid: EXC                :                  -492.94515111
+molpottogrid: n*VXC(n)           :                  -653.49438361
+molpottogrid: n*VXC(at)          :                   689.33308746
+molpottogrid: ENVXC              :                  -653.49432817
+molpottogrid: Int(n*v)           :                    74.23329709
+molpottogrid: Int(n*VCoulomb)    :                   -43.10074267
+molpottogrid: Int(Z*VCoulomb)    :                    53.20780707
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.42 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792720
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584913
+ 
+ CPU   : make potential: cpu time:           1.53 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.36 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.35 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           1.09 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.80 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.02 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962768   -18.4962768   -18.4834106   -18.4834106    -4.1456627
+    -2.6052889    -2.6052889    -2.5807032    -1.2162967    -1.2102566
+    -0.7611868    -0.6939399    -0.6878061    -0.6764749    -0.6106576
+    -0.6106576    -0.6072286    -0.6072286    -0.5923881    -0.5587435
+    -0.2432076    -0.2432076    -0.2225694    -0.1962717    -0.1860788
+    -0.1538973    -0.1538973    -0.1519395    -0.1425336    -0.1425336
+    -0.1338050    -0.1338050    -0.1176938    -0.1175513    -0.1175513
+    -0.1008291    -0.0966706     0.0144641     0.0269675     0.0551954
+     0.0701173     0.0706297     0.0706297     0.0747629     0.0768655
+     0.0794017     0.0794017     0.0808414     0.0808414     0.0817668
+     0.0882270     0.0885468     0.0885468     0.1022490     0.1281096
+     0.1382898     0.1445778     0.1445778     0.1449024     0.1646712
+     0.2234447     0.2234447     0.2543076     0.3985636     0.4384877
+     0.5424559     0.6020361     0.6020361     0.6491862     0.6491862
+     0.7448448     0.7881923     0.8375593     0.8754672     0.8754672
+     0.8848885     0.8948582     0.9101163     0.9101163     0.9648640
+     0.9648640     1.0344415     1.0551343     1.1262539     1.1532616
+     1.1629787     1.1783764     1.1870871     1.2185595     1.2185595
+     1.2247020     1.2293288     1.2293288     1.4257607     1.4339182
+     1.4683669     1.4929074     1.4929074     1.5609711     1.5609711
+     1.6753985     1.8384870     1.8792134     1.8819350     1.8819350
+     1.8921843     1.9073877     1.9073877     1.9599224     1.9880377
+     2.0421855     2.0421855     2.1313221     2.1350110     2.1463699
+     2.2589065     2.2871944     2.2918015     2.3095333     2.3095333
+     2.4770225     2.4770225     2.5275923     2.5962334     2.6123811
+     3.1132192     3.4399408
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962768,  ebmax=   3.4399408
+ EFRANG: e1=  -0.0966706,  e2=   0.0348373
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407895    -0.0414373  -0.0401222   0.13151D-02     32.221658
+    -0.0408080    -0.0408192  -0.0408061   0.13151D-04     32.397738
+    -0.0408080    -0.0408080  -0.0408079   0.13151D-06     32.384944
+    -0.0408080    -0.0408080  -0.0408080   0.13151D-08     32.384637
+    -0.0408080    -0.0408080  -0.0408080   0.13151D-10     32.409610
+ BANDWT: Density of states at E_f:   N(E_f) =   32.409610 states/Ha
+ TETWTS: Fermi energy: -0.040808; 73.000000 electrons
+         Band energy:  -194.890451669248, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.36 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25199    0.00180    9.50356    0.00483    0.12694               17.92916
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39921    0.06800    0.54552               18.48192   -0.51808
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76364    0.03098    0.00140                           8.74603
+N_gros O    4    2.00002    1.90725   -0.01018    4.99057    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76364    0.03098    0.00140                           8.74603
+N_gros O    5    2.00002    1.90725   -0.01018    4.99057    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91558    0.04012    0.00050                           8.93257
+N_gros O    6    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14344    1.14344
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91558    0.04012    0.00050                           8.93257
+N_gros O    7    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14344    1.14344
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.95 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.79 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.75 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.65 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362026   27.44362026   54.88724052   57.00000000   -2.11275948
+  2  La   27.44362026   27.44362026   54.88724052   57.00000000   -2.11275948
+  3  Cu   14.16175761   14.16175761   28.32351521   29.00000000   -0.67648479
+  4  O     4.54922780    4.54922780    9.09845560    8.00000000    1.09845560
+  5  O     4.54922780    4.54922780    9.09845560    8.00000000    1.09845560
+  6  O     4.67627221    4.67627221    9.35254442    8.00000000    1.35254442
+  7  O     4.67627221    4.67627221    9.35254442    8.00000000    1.35254442
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.50 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01363516
+EBand:   -11621.90408683
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152895939       20150.12158811     -38591.85058990       -492.94515111
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152895939
+
+corrected energy (E+E-T S)/2:    -18934.674152895939
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+estack     :      -18934.67415290
+eav  ,deav :      -18934.67415289            0.00000000
+
+Total energy converged!
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          20.57 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          20.60 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  4  dimension  2  last deviation u=  0.22E-05
+SCF:               interpolated  new deviation  u=  0.17E-05  step p= 0.374
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362074   27.44362074   54.88724147   57.00000000   -2.11275853
+  2  La   27.44362074   27.44362074   54.88724147   57.00000000   -2.11275853
+  3  Cu   14.16175936   14.16175936   28.32351873   29.00000000   -0.67648127
+  4  O     4.54922797    4.54922797    9.09845593    8.00000000    1.09845593
+  5  O     4.54922797    4.54922797    9.09845593    8.00000000    1.09845593
+  6  O     4.67627069    4.67627069    9.35254137    8.00000000    1.35254137
+  7  O     4.67627069    4.67627069    9.35254137    8.00000000    1.35254137
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.03 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51352106
+calc_nv_erg: onsit exc0   :                  -490.92059124
+calc_nv_erg: onsit envxc0 :                  -650.84065672
+calc_nv_erg: onsit e0     :                -15515.60019689
+calc_nv_erg: offsite      :                    -0.56471754
+calc_nv_erg: n*vc-11      :                -15516.16491442
+calc_nv_erg: n*vat        :                   -41.74538717
+calc_nv_erg: offsit exc0  :                   -29.59030673
+calc_nv_erg: offsit envxc0:                   -38.49237027
+calc_nv_erg: n*excat      :                  -520.51089798
+calc_nv_erg: n*vxcat      :                  -689.33302699
+ 
+ CPU   : calc_nv_erg: cpu time:           1.09 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94518971
+molpottogrid: EXC(at)            :                   520.51094066
+molpottogrid: EXC                :                  -492.94514703
+molpottogrid: n*VXC(n)           :                  -653.49437820
+molpottogrid: n*VXC(at)          :                   689.33308243
+molpottogrid: ENVXC              :                  -653.49432275
+molpottogrid: Int(n*v)           :                    74.23322773
+molpottogrid: Int(n*VCoulomb)    :                   -43.10076839
+molpottogrid: Int(Z*VCoulomb)    :                    53.20783738
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.36 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792685
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584848
+ 
+ CPU   : make potential: cpu time:           1.48 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.18 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.25 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           0.94 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.38 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.00 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962809   -18.4962809   -18.4834069   -18.4834069    -4.1456654
+    -2.6052917    -2.6052917    -2.5807054    -1.2162964    -1.2102564
+    -0.7611882    -0.6939388    -0.6878083    -0.6764732    -0.6106574
+    -0.6106574    -0.6072284    -0.6072284    -0.5923877    -0.5587431
+    -0.2432094    -0.2432094    -0.2225701    -0.1962709    -0.1860803
+    -0.1538963    -0.1538963    -0.1519420    -0.1425341    -0.1425341
+    -0.1338065    -0.1338065    -0.1176966    -0.1175511    -0.1175511
+    -0.1008284    -0.0966719     0.0144643     0.0269677     0.0551955
+     0.0701176     0.0706300     0.0706300     0.0747631     0.0768657
+     0.0794019     0.0794019     0.0808416     0.0808416     0.0817674
+     0.0882273     0.0885471     0.0885471     0.1022487     0.1281098
+     0.1382900     0.1445780     0.1445780     0.1449017     0.1646715
+     0.2234445     0.2234445     0.2543076     0.3985633     0.4384879
+     0.5424561     0.6020349     0.6020349     0.6491868     0.6491868
+     0.7448452     0.7881920     0.8375595     0.8754674     0.8754674
+     0.8848874     0.8948579     0.9101169     0.9101169     0.9648637
+     0.9648637     1.0344401     1.0551342     1.1262552     1.1532620
+     1.1629789     1.1783750     1.1870870     1.2185594     1.2185594
+     1.2247023     1.2293285     1.2293285     1.4257609     1.4339183
+     1.4683649     1.4929073     1.4929073     1.5609712     1.5609712
+     1.6753986     1.8384871     1.8792133     1.8819351     1.8819351
+     1.8921833     1.9073891     1.9073891     1.9599230     1.9880357
+     2.0421838     2.0421838     2.1313228     2.1350126     2.1463693
+     2.2589051     2.2871958     2.2918030     2.3095317     2.3095317
+     2.4770221     2.4770221     2.5275936     2.5962344     2.6123792
+     3.1132173     3.4399386
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962809,  ebmax=   3.4399386
+ EFRANG: e1=  -0.0966719,  e2=   0.0348345
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407915    -0.0414392  -0.0401241   0.13151D-02     32.222997
+    -0.0408100    -0.0408211  -0.0408080   0.13151D-04     32.399075
+    -0.0408100    -0.0408101  -0.0408100   0.13151D-06     32.386642
+    -0.0408100    -0.0408100  -0.0408100   0.13151D-08     32.386861
+    -0.0408100    -0.0408100  -0.0408100   0.13151D-10     32.390524
+ BANDWT: Density of states at E_f:   N(E_f) =   32.390524 states/Ha
+ TETWTS: Fermi energy: -0.040810; 73.000000 electrons
+         Band energy:  -194.890495149839, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.36 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25199    0.00180    9.50356    0.00483    0.12694               17.92917
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39922    0.06800    0.54552               18.48192   -0.51808
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76366    0.03098    0.00140                           8.74605
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92190    0.92190
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76366    0.03098    0.00140                           8.74605
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92190    0.92190
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93255
+N_gros O    6    2.00001    1.95276    0.00114    5.11934    0.06349    0.00669                           9.14343    1.14343
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93255
+N_gros O    7    2.00001    1.95276    0.00114    5.11934    0.06349    0.00669                           9.14343    1.14343
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.71 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.80 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.77 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.66 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362040   27.44362040   54.88724081   57.00000000   -2.11275919
+  2  La   27.44362040   27.44362040   54.88724081   57.00000000   -2.11275919
+  3  Cu   14.16175954   14.16175954   28.32351908   29.00000000   -0.67648092
+  4  O     4.54923115    4.54923115    9.09846230    8.00000000    1.09846230
+  5  O     4.54923115    4.54923115    9.09846230    8.00000000    1.09846230
+  6  O     4.67626774    4.67626774    9.35253549    8.00000000    1.35253549
+  7  O     4.67626774    4.67626774    9.35253549    8.00000000    1.35253549
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.53 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01366053
+EBand:   -11621.90415568
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152899875       20150.12152482     -38591.85053070       -492.94514703
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152899875
+
+corrected energy (E+E-T S)/2:    -18934.674152899875
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+eav  ,deav :      -18934.67415289            0.00000000
+
+Total energy converged!
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          19.90 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          19.93 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  5  dimension  3  last deviation u=  0.93E-06
+SCF:               interpolated  new deviation  u=  0.79E-06  step p= 0.269
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362068   27.44362068   54.88724136   57.00000000   -2.11275864
+  2  La   27.44362068   27.44362068   54.88724136   57.00000000   -2.11275864
+  3  Cu   14.16175941   14.16175941   28.32351882   29.00000000   -0.67648118
+  4  O     4.54922862    4.54922862    9.09845725    8.00000000    1.09845725
+  5  O     4.54922862    4.54922862    9.09845725    8.00000000    1.09845725
+  6  O     4.67627006    4.67627006    9.35254012    8.00000000    1.35254012
+  7  O     4.67627006    4.67627006    9.35254012    8.00000000    1.35254012
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.04 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51351975
+calc_nv_erg: onsit exc0   :                  -490.92059144
+calc_nv_erg: onsit envxc0 :                  -650.84065698
+calc_nv_erg: onsit e0     :                -15515.60019230
+calc_nv_erg: offsite      :                    -0.56471734
+calc_nv_erg: n*vc-11      :                -15516.16490964
+calc_nv_erg: n*vat        :                   -41.74538748
+calc_nv_erg: offsit exc0  :                   -29.59030703
+calc_nv_erg: offsit envxc0:                   -38.49237065
+calc_nv_erg: n*excat      :                  -520.51089847
+calc_nv_erg: n*vxcat      :                  -689.33302762
+ 
+ CPU   : calc_nv_erg: cpu time:           1.09 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94518985
+molpottogrid: EXC(at)            :                   520.51094115
+molpottogrid: EXC                :                  -492.94514716
+molpottogrid: n*VXC(n)           :                  -653.49437837
+molpottogrid: n*VXC(at)          :                   689.33308307
+molpottogrid: ENVXC              :                  -653.49432293
+molpottogrid: Int(n*v)           :                    74.23324091
+molpottogrid: Int(n*VCoulomb)    :                   -43.10076599
+molpottogrid: Int(Z*VCoulomb)    :                    53.20783509
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.36 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792689
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584854
+ 
+ CPU   : make potential: cpu time:           1.49 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.18 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.25 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           0.93 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.36 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.01 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962790   -18.4962790   -18.4834085   -18.4834084    -4.1456648
+    -2.6052910    -2.6052910    -2.5807048    -1.2162965    -1.2102565
+    -0.7611875    -0.6939393    -0.6878072    -0.6764740    -0.6106575
+    -0.6106575    -0.6072285    -0.6072285    -0.5923878    -0.5587432
+    -0.2432085    -0.2432085    -0.2225697    -0.1962713    -0.1860796
+    -0.1538968    -0.1538968    -0.1519413    -0.1425339    -0.1425339
+    -0.1338061    -0.1338061    -0.1176959    -0.1175511    -0.1175511
+    -0.1008287    -0.0966716     0.0144642     0.0269676     0.0551955
+     0.0701175     0.0706299     0.0706299     0.0747630     0.0768657
+     0.0794019     0.0794019     0.0808415     0.0808415     0.0817671
+     0.0882272     0.0885470     0.0885470     0.1022489     0.1281097
+     0.1382899     0.1445779     0.1445779     0.1449021     0.1646714
+     0.2234446     0.2234446     0.2543077     0.3985635     0.4384879
+     0.5424560     0.6020355     0.6020355     0.6491865     0.6491865
+     0.7448450     0.7881922     0.8375594     0.8754673     0.8754673
+     0.8848878     0.8948581     0.9101166     0.9101166     0.9648639
+     0.9648639     1.0344408     1.0551343     1.1262547     1.1532618
+     1.1629788     1.1783757     1.1870870     1.2185594     1.2185594
+     1.2247022     1.2293287     1.2293287     1.4257609     1.4339183
+     1.4683657     1.4929073     1.4929073     1.5609712     1.5609712
+     1.6753985     1.8384871     1.8792133     1.8819351     1.8819351
+     1.8921838     1.9073885     1.9073885     1.9599227     1.9880367
+     2.0421846     2.0421846     2.1313225     2.1350119     2.1463696
+     2.2589058     2.2871952     2.2918023     2.3095324     2.3095324
+     2.4770223     2.4770223     2.5275930     2.5962340     2.6123800
+     3.1132181     3.4399395
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962790,  ebmax=   3.4399395
+ EFRANG: e1=  -0.0966716,  e2=   0.0348355
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407908    -0.0414386  -0.0401236   0.13151D-02     32.222494
+    -0.0408094    -0.0408205  -0.0408074   0.13151D-04     32.398572
+    -0.0408094    -0.0408094  -0.0408092   0.13151D-06     32.385780
+    -0.0408094    -0.0408094  -0.0408094   0.13151D-08     32.385922
+    -0.0408094    -0.0408094  -0.0408094   0.13151D-10     32.400089
+ BANDWT: Density of states at E_f:   N(E_f) =   32.400089 states/Ha
+ TETWTS: Fermi energy: -0.040809; 73.000000 electrons
+         Band energy:  -194.890481452268, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.36 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25199    0.00180    9.50356    0.00483    0.12694               17.92917
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39922    0.06800    0.54552               18.48192   -0.51808
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76365    0.03098    0.00140                           8.74604
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76365    0.03098    0.00140                           8.74604
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93256
+N_gros O    6    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14343    1.14343
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93256
+N_gros O    7    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14343    1.14343
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.50 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.79 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.79 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.68 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362029   27.44362029   54.88724057   57.00000000   -2.11275943
+  2  La   27.44362029   27.44362029   54.88724057   57.00000000   -2.11275943
+  3  Cu   14.16175941   14.16175941   28.32351881   29.00000000   -0.67648119
+  4  O     4.54922931    4.54922931    9.09845862    8.00000000    1.09845862
+  5  O     4.54922931    4.54922931    9.09845862    8.00000000    1.09845862
+  6  O     4.67626977    4.67626977    9.35253954    8.00000000    1.35253954
+  7  O     4.67626977    4.67626977    9.35253954    8.00000000    1.35253954
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.56 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01366148
+EBand:   -11621.90414293
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152898322       20150.12152340     -38591.85052914       -492.94514716
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152898322
+
+corrected energy (E+E-T S)/2:    -18934.674152898322
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+estack     :      -18934.67415289
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+eav  ,deav :      -18934.67415289            0.00000000
+
+Total energy converged!
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          19.70 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          19.72 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  6  dimension  4  last deviation u=  0.52E-06
+SCF:               interpolated  new deviation  u=  0.24E-06  step p= 0.400
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362040   27.44362040   54.88724080   57.00000000   -2.11275920
+  2  La   27.44362040   27.44362040   54.88724080   57.00000000   -2.11275920
+  3  Cu   14.16175939   14.16175939   28.32351878   29.00000000   -0.67648122
+  4  O     4.54922925    4.54922925    9.09845850    8.00000000    1.09845850
+  5  O     4.54922925    4.54922925    9.09845850    8.00000000    1.09845850
+  6  O     4.67626972    4.67626972    9.35253945    8.00000000    1.35253945
+  7  O     4.67626972    4.67626972    9.35253945    8.00000000    1.35253945
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.04 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51350850
+calc_nv_erg: onsit exc0   :                  -490.92059183
+calc_nv_erg: onsit envxc0 :                  -650.84065748
+calc_nv_erg: onsit e0     :                -15515.60017133
+calc_nv_erg: offsite      :                    -0.56471637
+calc_nv_erg: n*vc-11      :                -15516.16488770
+calc_nv_erg: n*vat        :                   -41.74538639
+calc_nv_erg: offsit exc0  :                   -29.59030670
+calc_nv_erg: offsit envxc0:                   -38.49237022
+calc_nv_erg: n*excat      :                  -520.51089853
+calc_nv_erg: n*vxcat      :                  -689.33302770
+ 
+ CPU   : calc_nv_erg: cpu time:           1.24 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94518978
+molpottogrid: EXC(at)            :                   520.51094121
+molpottogrid: EXC                :                  -492.94514710
+molpottogrid: n*VXC(n)           :                  -653.49437828
+molpottogrid: n*VXC(at)          :                   689.33308314
+molpottogrid: ENVXC              :                  -653.49432284
+molpottogrid: Int(n*v)           :                    74.23325308
+molpottogrid: Int(n*VCoulomb)    :                   -43.10077572
+molpottogrid: Int(Z*VCoulomb)    :                    53.20784710
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.52 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792700
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584853
+ 
+ CPU   : make potential: cpu time:           1.80 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.19 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.25 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           1.18 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.62 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.01 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962793   -18.4962793   -18.4834079   -18.4834079    -4.1456644
+    -2.6052906    -2.6052906    -2.5807046    -1.2162965    -1.2102565
+    -0.7611875    -0.6939391    -0.6878071    -0.6764738    -0.6106575
+    -0.6106575    -0.6072285    -0.6072285    -0.5923878    -0.5587432
+    -0.2432084    -0.2432084    -0.2225696    -0.1962711    -0.1860795
+    -0.1538966    -0.1538966    -0.1519408    -0.1425338    -0.1425338
+    -0.1338058    -0.1338058    -0.1176954    -0.1175510    -0.1175510
+    -0.1008286    -0.0966713     0.0144642     0.0269676     0.0551955
+     0.0701175     0.0706299     0.0706299     0.0747630     0.0768657
+     0.0794019     0.0794019     0.0808415     0.0808415     0.0817672
+     0.0882272     0.0885470     0.0885470     0.1022489     0.1281098
+     0.1382899     0.1445780     0.1445780     0.1449022     0.1646714
+     0.2234446     0.2234446     0.2543078     0.3985636     0.4384880
+     0.5424561     0.6020356     0.6020356     0.6491866     0.6491866
+     0.7448450     0.7881923     0.8375594     0.8754674     0.8754674
+     0.8848880     0.8948581     0.9101168     0.9101168     0.9648640
+     0.9648640     1.0344408     1.0551344     1.1262548     1.1532619
+     1.1629789     1.1783758     1.1870871     1.2185595     1.2185595
+     1.2247023     1.2293287     1.2293287     1.4257610     1.4339184
+     1.4683659     1.4929074     1.4929074     1.5609713     1.5609713
+     1.6753987     1.8384872     1.8792134     1.8819352     1.8819352
+     1.8921839     1.9073886     1.9073886     1.9599228     1.9880368
+     2.0421848     2.0421848     2.1313226     2.1350120     2.1463697
+     2.2589058     2.2871953     2.2918025     2.3095326     2.3095326
+     2.4770224     2.4770224     2.5275932     2.5962342     2.6123802
+     3.1132183     3.4399397
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962793,  ebmax=   3.4399397
+ EFRANG: e1=  -0.0966713,  e2=   0.0348357
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407905    -0.0414384  -0.0401233   0.13151D-02     32.222562
+    -0.0408091    -0.0408203  -0.0408071   0.13151D-04     32.398639
+    -0.0408091    -0.0408091  -0.0408090   0.13151D-06     32.385846
+    -0.0408091    -0.0408091  -0.0408091   0.13151D-08     32.385742
+    -0.0408091    -0.0408091  -0.0408091   0.13151D-10     32.387125
+ BANDWT: Density of states at E_f:   N(E_f) =   32.387125 states/Ha
+ TETWTS: Fermi energy: -0.040809; 73.000000 electrons
+         Band energy:  -194.890469974348, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.37 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25199    0.00180    9.50356    0.00483    0.12694               17.92917
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39922    0.06800    0.54552               18.48192   -0.51808
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76365    0.03098    0.00140                           8.74604
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76365    0.03098    0.00140                           8.74604
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93256
+N_gros O    6    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14343    1.14343
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93256
+N_gros O    7    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14343    1.14343
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.64 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.80 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.86 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.65 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362072   27.44362072   54.88724144   57.00000000   -2.11275856
+  2  La   27.44362072   27.44362072   54.88724144   57.00000000   -2.11275856
+  3  Cu   14.16175850   14.16175850   28.32351700   29.00000000   -0.67648300
+  4  O     4.54922962    4.54922962    9.09845924    8.00000000    1.09845924
+  5  O     4.54922962    4.54922962    9.09845924    8.00000000    1.09845924
+  6  O     4.67626948    4.67626948    9.35253896    8.00000000    1.35253896
+  7  O     4.67626948    4.67626948    9.35253896    8.00000000    1.35253896
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.60 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01366087
+EBand:   -11621.90413085
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152898471       20150.12151096     -38591.85051676       -492.94514710
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152898471
+
+corrected energy (E+E-T S)/2:    -18934.674152898471
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415289
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+eav  ,deav :      -18934.67415290            0.00000000
+
+Total energy converged!
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          20.46 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          20.48 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  7  dimension  5  last deviation u=  0.16E-06
+SCF:               interpolated  new deviation  u=  0.73E-07  step p= 0.400
+SCF: 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362050   27.44362050   54.88724100   57.00000000   -2.11275900
+  2  La   27.44362050   27.44362050   54.88724100   57.00000000   -2.11275900
+  3  Cu   14.16175902   14.16175902   28.32351805   29.00000000   -0.67648195
+  4  O     4.54922947    4.54922947    9.09845894    8.00000000    1.09845894
+  5  O     4.54922947    4.54922947    9.09845894    8.00000000    1.09845894
+  6  O     4.67626959    4.67626959    9.35253918    8.00000000    1.35253918
+  7  O     4.67626959    4.67626959    9.35253918    8.00000000    1.35253918
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Coulomb-potential: cpu time:           0.04 sec
+ 
+calc_nv_erg: onsit env    :                -31804.51350451
+calc_nv_erg: onsit exc0   :                  -490.92059165
+calc_nv_erg: onsit envxc0 :                  -650.84065724
+calc_nv_erg: onsit e0     :                -15515.60016893
+calc_nv_erg: offsite      :                    -0.56471604
+calc_nv_erg: n*vc-11      :                -15516.16488497
+calc_nv_erg: n*vat        :                   -41.74538605
+calc_nv_erg: offsit exc0  :                   -29.59030659
+calc_nv_erg: offsit envxc0:                   -38.49237007
+calc_nv_erg: n*excat      :                  -520.51089823
+calc_nv_erg: n*vxcat      :                  -689.33302731
+ 
+ CPU   : calc_nv_erg: cpu time:           1.05 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -492.94518943
+molpottogrid: EXC(at)            :                   520.51094092
+molpottogrid: EXC                :                  -492.94514674
+molpottogrid: n*VXC(n)           :                  -653.49437781
+molpottogrid: n*VXC(at)          :                   689.33308275
+molpottogrid: ENVXC              :                  -653.49432236
+molpottogrid: Int(n*v)           :                    74.23325642
+molpottogrid: Int(n*VCoulomb)    :                   -43.10077485
+molpottogrid: Int(Z*VCoulomb)    :                    53.20784566
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.36 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :        -23085.792699
+erg_hart_0: Int(Z*VCoulomb) tot:        -23032.584853
+ 
+ CPU   : make potential: cpu time:           1.45 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(    45,    48,     7,     7) =    0.42336 MByte
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.19 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center integrals: cpu time:           1.25 sec
+ 
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+real site    1
+real site    2
+real site    3
+real site    4
+real site    5
+real site    6
+real site    7
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           0.94 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           2.38 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.01 sec
+ 
+DIAGONALIZATION:   0.16% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+   -18.4962794   -18.4962794   -18.4834080   -18.4834080    -4.1456646
+    -2.6052908    -2.6052908    -2.5807048    -1.2162964    -1.2102564
+    -0.7611875    -0.6939391    -0.6878072    -0.6764738    -0.6106574
+    -0.6106574    -0.6072284    -0.6072284    -0.5923878    -0.5587431
+    -0.2432084    -0.2432084    -0.2225696    -0.1962711    -0.1860796
+    -0.1538967    -0.1538967    -0.1519410    -0.1425338    -0.1425338
+    -0.1338060    -0.1338060    -0.1176956    -0.1175510    -0.1175510
+    -0.1008286    -0.0966714     0.0144643     0.0269676     0.0551956
+     0.0701176     0.0706300     0.0706300     0.0747631     0.0768657
+     0.0794020     0.0794020     0.0808416     0.0808416     0.0817672
+     0.0882273     0.0885471     0.0885471     0.1022489     0.1281098
+     0.1382899     0.1445780     0.1445780     0.1449022     0.1646714
+     0.2234446     0.2234446     0.2543078     0.3985636     0.4384880
+     0.5424561     0.6020356     0.6020356     0.6491866     0.6491866
+     0.7448450     0.7881923     0.8375595     0.8754674     0.8754674
+     0.8848879     0.8948581     0.9101168     0.9101168     0.9648640
+     0.9648640     1.0344408     1.0551344     1.1262548     1.1532619
+     1.1629789     1.1783757     1.1870871     1.2185595     1.2185595
+     1.2247023     1.2293287     1.2293287     1.4257609     1.4339184
+     1.4683658     1.4929074     1.4929074     1.5609713     1.5609713
+     1.6753986     1.8384872     1.8792134     1.8819352     1.8819352
+     1.8921838     1.9073886     1.9073886     1.9599228     1.9880367
+     2.0421847     2.0421847     2.1313226     2.1350120     2.1463697
+     2.2589058     2.2871953     2.2918025     2.3095325     2.3095325
+     2.4770224     2.4770224     2.5275931     2.5962341     2.6123801
+     3.1132182     3.4399396
+DIAGONALIZATION:   9.98% done
+DIAGONALIZATION:  19.97% done
+DIAGONALIZATION:  29.95% done
+DIAGONALIZATION:  39.94% done
+DIAGONALIZATION:  49.92% done
+DIAGONALIZATION:  59.91% done
+DIAGONALIZATION:  69.89% done
+DIAGONALIZATION:  79.88% done
+DIAGONALIZATION:  89.86% done
+DIAGONALIZATION:  99.84% done
+DIAGONALIZATION: 100.00% done
+ EFRANG: ebmin= -18.4962794,  ebmax=   3.4399396
+ EFRANG: e1=  -0.0966714,  e2=   0.0348356
+ BANDWT: ---- Tetrahedron Integration ---- 
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.0407907    -0.0414385  -0.0401234   0.13151D-02     32.222598
+    -0.0408092    -0.0408204  -0.0408072   0.13151D-04     32.398674
+    -0.0408092    -0.0408092  -0.0408091   0.13151D-06     32.385879
+    -0.0408092    -0.0408092  -0.0408092   0.13151D-08     32.385951
+    -0.0408092    -0.0408092  -0.0408092   0.13151D-10     32.359033
+ BANDWT: Density of states at E_f:   N(E_f) =   32.359033 states/Ha
+ TETWTS: Fermi energy: -0.040809; 73.000000 electrons
+         Band energy:  -194.890474129561, including Bloechl correction:-0.000195
+ BANDWT: spin:  1
+ BANDWT: highest fully occupied band :    36
+ BANDWT: lowest fully unoccupied band:    38
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.36 sec
+ 
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   1    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   1    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    5s         5p         6s         7s         5d         6d         6p         4f    
+N_net  La   2    2.05468    6.18683    0.02488    0.00034    0.38215    0.00387    0.00323    0.11305     8.76903
+N_gros La   2    1.99958    5.95842    0.11893   -0.00476    0.89860   -0.00768    0.03636    0.19426     9.19371   -1.80629
+
+                    3s         3p         4s         5s         3d         4d         4p               
+N_net  Cu   3    2.02024    6.01981    0.25199    0.00180    9.50356    0.00483    0.12694               17.92917
+N_gros Cu   3    2.00045    5.99240    0.48385   -0.00751    9.39922    0.06800    0.54552               18.48192   -0.51808
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    4    2.00079    1.94278    0.00645    4.76365    0.03098    0.00140                           8.74604
+N_gros O    4    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    5    2.00079    1.94278    0.00645    4.76365    0.03098    0.00140                           8.74604
+N_gros O    5    2.00002    1.90725   -0.01018    4.99058    0.01679    0.01744                           8.92189    0.92189
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    6    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93256
+N_gros O    6    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14343    1.14343
+
+                    1s         2s         3s         2p         3p         3d                          
+N_net  O    7    2.00011    1.97138    0.00488    4.91557    0.04012    0.00050                           8.93256
+N_gros O    7    2.00001    1.95276    0.00114    5.11935    0.06349    0.00669                           9.14343    1.14343
+
+
+total net   electron number:                                                                             70.82444
+total gross electron number:                                                                             73.00000   -0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           9.56 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.79 sec
+ 
+ 
+ CPU   : Net density: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           4.83 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.66 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  La   27.44362040   27.44362040   54.88724079   57.00000000   -2.11275921
+  2  La   27.44362040   27.44362040   54.88724079   57.00000000   -2.11275921
+  3  Cu   14.16175866   14.16175866   28.32351733   29.00000000   -0.67648267
+  4  O     4.54922969    4.54922969    9.09845938    8.00000000    1.09845938
+  5  O     4.54922969    4.54922969    9.09845938    8.00000000    1.09845938
+  6  O     4.67626965    4.67626965    9.35253931    8.00000000    1.35253931
+  7  O     4.67626965    4.67626965    9.35253931    8.00000000    1.35253931
+------------------------------------------------------------------------------
+sum  :    87.49999814   87.49999814  174.99999628  175.00000000   -0.00000372
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+      175.00   174.9999963      0.0000000    87.4999981     87.4999981
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   La    |   1    |  0.0000000   |     57.00   |
+|   La    |   2    |  0.0000000   |     57.00   |
+|   Cu    |   3    |  0.0000000   |     29.00   |
+|   O     |   4    |  0.0000000   |      8.00   |
+|   O     |   5    |  0.0000000   |      8.00   |
+|   O     |   6    |  0.0000000   |      8.00   |
+|   O     |   7    |  0.0000000   |      8.00   |
+-------------------------------------------------
+(Scalar)Relativistic and no finite nucleus: no r=0 densities.
+ 
+ CPU   : Density calculation: cpu time:           5.58 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:   -11427.01365331
+EBand:   -11621.90412744
+-T*S:          0.00000000
+this is actually E_entropy= -T S
+
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:    -18934.674152898478       20150.12150670     -38591.85051286       -492.94514674
+this is the total energy without -T S
+
+free energy E-T S:    -18934.674152898478
+
+corrected energy (E+E-T S)/2:    -18934.674152898478
+
+free energy should be force consistent,
+except for Bloechl correction (if it applies)
+
+
+------------------------------------------------------------------------
+
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+estack     :      -18934.67415290
+eav  ,deav :      -18934.67415290            0.00000000
+
+Total energy converged!
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:          19.76 sec
+ 
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:          19.78 sec
+ 
+best Tname=.dens_best
+
+------------------------------------------------------------------------
+Writing =.dens_best ...!
+SCF: 
+SCF: iteration  8  dimension  5  last deviation u=  0.47E-07 CONVERGED
+best Fname=.dens
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : total fplo calculation: cpu time:         160.67 sec
+ 
+TERMINATION: Finished : SCF calculation

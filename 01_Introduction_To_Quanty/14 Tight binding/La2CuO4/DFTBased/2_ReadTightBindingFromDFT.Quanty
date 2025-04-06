@@ -1,0 +1,167 @@
+-- This scripts reads the DFT output for La2CuO4 down-folded to the Cu 3d and O2p orbitals
+-- We then create a tight binding Hamiltonian and from this recreate the band-structure
+-- and density of states.
+
+
+
+-- read the output of FPLO
+print("--Read FPLO output--\n")
+FPLOOut = FileReadDresdenFPLO("DFT/out.wan")
+
+-- from the DFT output we can create a tight binding Hamiltonian
+print("--Create the Tight Binding Hamiltonian--\n")
+TB = TightBindingDefFromDresdenFPLO(FPLOOut)
+
+-- We now can look at the different aspects of the tight binding objects.
+
+-- we start with the unit cell
+print("La2CuO4 unit cell used in our FPLO calculation")
+print(TB.Cell)
+print("Positions of the atoms and shells used per atom")
+print(TB.Atoms)
+print("In order to understand these numbers we first of all need to know the units used")
+print(TB.Units)
+print("\n")
+
+print("\n")
+print("Calculate the local density of states")
+GUnitCell = Chop(CalculateG(TB, {{"NK",{64,64,8}},{"Emin",-10},{"Emax",5},{"NE",600}}))
+
+-- The local density of states calculates a matrix per unit cell. This includes "non-local" 
+-- Green's functions between atoms at different positions. Although physical relevant
+-- these are an arbitrary subset of all possible non-local Green's functions
+-- Let's neglect them and rotate the matrix per unit cell to several smaller matrices per
+-- atom position
+-- Note that there are two O atoms in the structure definition, but 4 O atoms per unit cell
+-- two of them are related by symmetry, but we do need all 4 in a unit cell 
+
+
+GCu = Rotate(GUnitCell,{{1,0,0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0},
+                        {0,1,0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0},
+                        {0,0,1,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0},
+                        {0,0,0,1,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0},
+                        {0,0,0,0,1, 0,0,0, 0,0,0, 0,0,0, 0,0,0}})               
+GO1 = Rotate(GUnitCell,{{0,0,0,0,0, 1,0,0, 0,0,0, 0,0,0, 0,0,0},
+                        {0,0,0,0,0, 0,1,0, 0,0,0, 0,0,0, 0,0,0},
+                        {0,0,0,0,0, 0,0,1, 0,0,0, 0,0,0, 0,0,0}})            
+GO2 = Rotate(GUnitCell,{{0,0,0,0,0, 0,0,0, 1,0,0, 0,0,0, 0,0,0},
+                        {0,0,0,0,0, 0,0,0, 0,1,0, 0,0,0, 0,0,0},
+                        {0,0,0,0,0, 0,0,0, 0,0,1, 0,0,0, 0,0,0}})            
+GO3 = Rotate(GUnitCell,{{0,0,0,0,0, 0,0,0, 0,0,0, 1,0,0, 0,0,0},
+                        {0,0,0,0,0, 0,0,0, 0,0,0, 0,1,0, 0,0,0},
+                        {0,0,0,0,0, 0,0,0, 0,0,0, 0,0,1, 0,0,0}})            
+GO4 = Rotate(GUnitCell,{{0,0,0,0,0, 0,0,0, 0,0,0, 0,0,0, 1,0,0},
+                        {0,0,0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,1,0},
+                        {0,0,0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,1}})
+
+
+
+print("plot the local density of states")
+PlotPoints = 240
+Emin=-9
+Emax= 3
+dETick=2
+dYtick=0.5
+YRange=2
+PlG  = Graphics.Plot(GUnitCell, {{"PlotPoints",PlotPoints},
+						         {"LineStyle",{{},
+						                       {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							                   {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						         {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GUnitCell.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+PlG  = Graphics.Plot(GCu, {{"PlotPoints",PlotPoints},
+						         {"LineStyle",{{},
+						                       {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							                   {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						         {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GCu.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+PlG  = Graphics.Plot(GO1, {{"PlotPoints",PlotPoints},
+						         {"LineStyle",{{},
+						                       {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							                   {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						         {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GO1.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+PlG  = Graphics.Plot(GO2, {{"PlotPoints",PlotPoints},
+						         {"LineStyle",{{},
+						                       {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							                   {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						         {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GO2.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+PlG  = Graphics.Plot(GO3, {{"PlotPoints",PlotPoints},
+						         {"LineStyle",{{},
+						                       {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							                   {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						         {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GO3.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+PlG  = Graphics.Plot(GO4, {{"PlotPoints",PlotPoints},
+						         {"LineStyle",{{},
+						                       {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							                   {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						         {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GO4.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+
+
+print("\n")
+print("Calculate the bandstructure")
+function EigenFunctionToCharacterOp(fun)
+  local sum=0
+  for i=6,17 do
+    sum = sum + fun[i]*Conjugate(fun[i])
+  end
+  return Complex.Re( sum )
+end
+function EigenFunctionToCharacterCud(fun)
+  local sum=0
+  for i=1,4 do
+    sum = sum + fun[i]*Conjugate(fun[i])
+  end
+  return Complex.Re( sum )
+end
+function EigenFunctionToCharacterCux2y2(fun)
+  return Complex.Re( fun[5]*Conjugate(fun[5]) )
+end
+
+-- define the k-path
+kpath = { {"Gamma",{0,0,0}} , 100 ,  {"X",{0.8792126/2,0,0}}, 100 ,  {"M",{0.8792126/2,0.8792126/2,0}}, 100 ,  {"Gamma",{0,0,0}} } 
+-- calculate the energies
+BandEnergies, CharacterOp, CharacterCud, CharacterCux2y2 = TightBinding.CalculateBands(TB,kpath,EigenFunctionToCharacterOp,EigenFunctionToCharacterCud,EigenFunctionToCharacterCux2y2)
+-- plot the bands
+pl = Graphics.PlotBands(kpath,BandEnergies,CharacterCux2y2, CharacterOp, CharacterCud,{{"LineWidth",0.005},{"Frame",{{"Ymin",-9},{"Ymax",3},{"dYTick",2},{"FirstYTick",-8},{"YLabel","Energy"}}}});
+-- save plot to disk
+SVGpl = Graphics.ToSVG(pl,{{"RelativeSize",true}})
+file = io.open("Bands.svg",'w')
+file:write(SVGpl)
+file:close()
+
+-- The tight binding object is very large, as we include many long range hoppings in DFT.
+-- These are "small" and might not play a big qualitative role, but the do change the 
+-- system quantitatively.
+-- We can chop the tight binding object by distance to only keep the nearest neighbour 
+-- hopping
+
+TB2 = Chop(TB,4,{{"distance",true}})
+print(TB2)

@@ -1,0 +1,131 @@
+-- Coulomb repulsion is given by the operator HCoul = Sum_{i,j!=i} (1/2) e^2/|r_i - r_j|
+-- It conserves the total orbital and spin angular momenta. Hence it must have the commutation relations:
+-- [HCoul, L^2] == 0 , [HCoul, Lz] == 0 , [HCoul, S^2] == 0 , [HCoul, Sz] == 0 
+
+-- This also means that the eigenstates of HCoul must also be the eigenstates of L^2 and S^2, and vice-versa. 
+-- But, note that for digenerate states, any random linear-combination of the eigenstates of the degenerate sub-space is also an eigenstate!
+
+-- In this example, we shall consider an open p-shell with 2 electrons (p^2 configuration).
+-- Then we create the Coulomb's and angular momenta's operators and study the above considerations.
+-- For more information of the Coulomb operator and of angular momenta, check out the Quanty website:
+-- http://www.quanty.org/documentation/standard_operators/coulomb_repulsion
+
+Verbosity(0)
+
+print("")
+print("=============================================================")
+print("--> This small program will look at the commutation relations and eigenstates of Coulomb and angular momenta operator for a p^2 configuration")
+print("=============================================================")
+print("")
+
+print("\n\n============== Creating Operators ==============\n\n")
+
+NF=6
+NB=0
+IndexDn={0,2,4}
+IndexUp={1,3,5}
+
+-- spin angular momenta
+OppSx   =NewOperator("Sx"   ,NF, IndexUp, IndexDn)
+OppSy   =NewOperator("Sy"   ,NF, IndexUp, IndexDn)
+OppSz   =NewOperator("Sz"   ,NF, IndexUp, IndexDn)
+OppSsqr =NewOperator("Ssqr" ,NF, IndexUp, IndexDn)
+OppSplus=NewOperator("Splus",NF, IndexUp, IndexDn)
+OppSmin =NewOperator("Smin" ,NF, IndexUp, IndexDn)
+
+-- orbital angular momenta
+OppLx   =NewOperator("Lx"   ,NF, IndexUp, IndexDn)
+OppLy   =NewOperator("Ly"   ,NF, IndexUp, IndexDn)
+OppLz   =NewOperator("Lz"   ,NF, IndexUp, IndexDn)
+OppLsqr =NewOperator("Lsqr" ,NF, IndexUp, IndexDn)
+OppLplus=NewOperator("Lplus",NF, IndexUp, IndexDn)
+OppLmin =NewOperator("Lmin" ,NF, IndexUp, IndexDn)
+
+-- Coulomb repulsion within p-electrons (with angular-momentum transfer of k = 0, 2)
+OppF0 =NewOperator("U", NF, IndexUp, IndexDn, {1,0})
+OppF2 =NewOperator("U", NF, IndexUp, IndexDn, {0,1})
+
+-- Coulomb slater-integrals
+F0 = 6
+F2 = 4
+
+-- total Coulomb repulsion within p-electrons
+HCoul = F0*OppF0 + F2*OppF2
+
+
+print("\n\n============== Commutation relations ==============\n\n")
+
+print("[HCoul, L^2]:")
+print(Chop(HCoul*OppLsqr - OppLsqr*HCoul, 1E-14))
+print(Chop(HCoul*OppLsqr - OppLsqr*HCoul, 1E-14) == 0*HCoul)
+print("[HCoul, Lz]:")
+print(Chop(HCoul*OppLz - OppLz*HCoul, 1E-14))
+print(Chop(HCoul*OppLz - OppLz*HCoul, 1E-14) == 0*HCoul)
+print("[HCoul, S^2]:")
+print(Chop(HCoul*OppSsqr - OppSsqr*HCoul, 1E-14))
+print(Chop(HCoul*OppSsqr - OppSsqr*HCoul, 1E-14) == 0*HCoul)
+print("[HCoul, Sz]:")
+print(Chop(HCoul*OppSz - OppSz*HCoul, 1E-14))
+print(Chop(HCoul*OppSz - OppSz*HCoul, 1E-14) == 0*HCoul)
+
+print("\n\n============== Eigenstates of HCoul ==============\n\n")
+
+StartRestriction = {NF, NB, {"111111", 2, 2}}
+
+H = HCoul
+psiListCoul = Eigensystem(H, StartRestriction, 15)
+
+print("Eigenvalues:")
+print(Chop(BraketDiagonal(psiListCoul, H, psiListCoul)))
+
+
+print("\nChecking if the eigenstates are also eigenstates of L^2")
+for i = 1, #psiListCoul do
+    psi = OppLsqr * psiListCoul[i] - (psiListCoul[i]*OppLsqr*psiListCoul[i]) * psiListCoul[i]
+    print("L^2*psi_"..i.." - <psi"..i.."|L^2|psi"..i..">*psi"..i.." == 0:", Chop(psi, 1E-14) == 0*psiListCoul[1])
+end
+
+print("\nChecking if the eigenstates are also eigenstates of S^2")
+for i = 1, #psiListCoul do
+    psi = OppSsqr * psiListCoul[i] - (psiListCoul[i]*OppSsqr*psiListCoul[i]) * psiListCoul[i]
+    print("L^2*psi_"..i.." - <psi"..i.."|S^2|psi"..i..">*psi"..i.." == 0:", Chop(psi, 1E-14) == 0*psiListCoul[1])
+end
+
+print("\n\n============== Eigenstates of -(100*S^2 + L^2) ==============\n\n")
+
+H = -100*OppSsqr - OppLsqr
+psiListS2L2 = Eigensystem(H, StartRestriction, 15)
+
+print("Eigenvalues:")
+print(Chop(BraketDiagonal(psiListS2L2, H, psiListS2L2)))
+
+overlapMatrix = Braket(psiListS2L2, psiListCoul)
+print("\noverlap matrix with the eigenstates of HCoul:")
+print(Chop(overlapMatrix, 1E-13))
+
+
+print("\n\n============== Eigenstates of H1 and H2 ==============\n\n")
+
+H1 = HCoul + 1E-5*OppSz + 1E-7*OppLz
+H2 = -100*OppSsqr - OppLsqr + 1E-5*OppSz + 1E-7*OppLz
+
+psiList1 = Eigensystem(H1, StartRestriction, 15)
+psiList2 = Eigensystem(H2, StartRestriction, 15)
+
+print("Eigenvalues  of H1:")
+print(Chop(BraketDiagonal(psiList1, H, psiList1)))
+print("Eigenvalues  of H2:")
+print(Chop(BraketDiagonal(psiList2, H, psiList2)))
+
+
+overlapMatrix = Braket(psiList1, psiList2)
+print("\noverlap matrix between the two sets of eigenstates:")
+print(Chop(overlapMatrix, 1E-13))
+
+
+
+
+
+
+
+

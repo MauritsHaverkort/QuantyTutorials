@@ -1,0 +1,1338 @@
+------------------------------------------------------------------------
+|                                                                      |
+|    FULL-POTENTIAL LOCAL-ORBITAL MINIMUM BASIS BANDSTRUCTURE CODE     |
+|                      FULL RELATIVISTIC VERSION                       |
+|                                                                      |
+|             by K. Koepernik, A.Ernst and H.Eschrig (2003)            |
+|                  relativistic version by Ingo Opahle                 |
+|                       LSDA+U by Igor Chaplygin                       |
+|                  dHvA module based on contributions by               |
+|                             Vivien Petzold                           |
+|                                                                      |
+------------------------------------------------------------------------
+|                                                                      |
+|   Any publication of results obtained by this program                |
+|   has to include the citation:                                       |
+|                                                                      |
+|        K.Koepernik and H.Eschrig, Phys. Rev. B 59, 1743 (1999)       |
+|                                                                      |
+|   Any publication of CPA results obtained by this program            |
+|   additionally has to include the citation:                          |
+|                                                                      |
+|        K. Koepernik, B. Velicky, R. Hayn and H. Eschrig,             |
+|        Phys. Rev. B 55, 5717 (1997)                                  |
+|                                                                      |
+|                                                                      |
+------------------------------------------------------------------------
+|                                                                      |
+| main version: 21.00                                                  |
+| sub  version: M-CPA                                                  |
+| release     : 61                                                     |
+|                                                                      |
+------------------------------------------------------------------------
+| compiled with ifort 1910                                             |
+| compiled with own LAPACK copy                                        |
+------------------------------------------------------------------------
+|                                                                      |
+------------------------------------------------------------------------
+| date        : Mon Oct  3 17:03:48 2022                               |
+| host        : lin50a                                                 |
+------------------------------------------------------------------------
+
+File =.in exists!
+------------------------------------------------------------------------
+Compound: In
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+Start: content of =.in
+------------------------------------------------------------------------
+########################################################################
+# this file is part of the FPLO bandstructure package
+# it was created automatically
+# please dont delete this file nor
+# edit it directly, unless you really know what you are doing
+# Use FEDIT to change its content
+#
+########################################################################
+section header{
+
+    struct {char[*] mainversion;char[*] subversion;} version
+    ={"21.00","M-CPA"};
+
+
+    struct {char[*] hostname;char[*] date;char[*] by;} last_changes
+    ={"lin50a","Mon Oct  3 17:03:47 2022","fedit (21.00-61-x86_64)"};
+
+    char[*] compound="In ";
+};
+
+
+section structure_information{
+
+    struct {int type;char[*] description;} structure_type
+    ={2,"Molecule"};
+
+
+    struct {char[*] number;char[*] setting;char[*] symbol;} spacegroup
+    ={"225","default","F m -3 m (unique)"};
+
+    int subgroupgenerators[*]={
+    };
+
+    struct {int type;char[*] description;} lengthunit
+    ={2,"Angstroem"};
+
+    real lattice_constants[3]={1.00,1.00,1.00
+    };
+    real axis_angles[3]={90.,90.,90.
+    };
+
+    struct {logical active;real newx[3];real newz[3];} cellrotation
+    ={f,{1,0,0},{0,0,1}};
+
+    int max_L=4;
+    int nsort=1;
+
+    struct {char[2] element;real tau[3];} wyckoff_positions[nsort]
+    ={
+        {"In",{0.,0.,0.}}
+    };
+
+};
+
+
+section structure_dependend{
+
+    struct {char[2] atom;real concentration;} concentrations[nsort]
+    ={
+        {"In",1}
+    };
+
+
+    struct {char[2] element;real split;} initial_spin_split[nsort]
+    ={
+        {"In",2.0}
+    };
+
+
+    struct {int sort;char[2] state;real spinup[7];real spindn[7];} core_occupation[*]
+    ={
+    };
+
+
+    struct {char[20] label;real kpoint[3];} special_sympoints[*]
+    ={
+        {"$~G",{0,0,0}}
+    };
+
+};
+
+
+section mesh{
+
+    struct {int nr;real rmin;real rmax;real rmax_factor;} radial_mesh
+    ={200,1.0e-5,0.0,1.0};
+
+
+    struct {int nr;real rmin;real rmax;} atom_radial_mesh
+    ={2000,1.0e-7,0.0};
+
+};
+
+
+section brillouin{
+
+    struct {logical metal;int nkxyz[3];} bzone_integration
+    ={t,{1,1,1}};
+
+
+    struct {int ne;real range;real width;int norder;} mp_bzone_integration
+    ={1001,5.0,0.005,0};
+
+
+    struct {int type;char[*] description;} bzone_method
+    ={1,"tetrahedron method"};
+
+
+    struct {int type;char[*] description;} bzintmethod
+    ={1,"primitive cell"};
+
+    real bzone_kT=100.0;
+    int nband=-1;
+};
+
+
+section bandstructure_plot{
+
+    struct {logical bandplot;logical read_sympoints;int ndivisions;real emin;real emax;int nptdos;logical plot_idos;logical plot_ndos;logical restrict_bands_to_window;logical coeffout;} bandplot_control
+    ={f,t,50,-20.0,20.0,1000,f,f,f,f};
+
+
+    struct {logical bandweights;logical bweight_rot;real z_axis[3];real x_axis[3];char[*] bwdfilename;
+        struct {int type;char[*] description;} frelprojection;
+    } bandweight_control
+    ={f,f,{0.0,0.0,1.0},{1.0,0.0,0.0},""
+        ,{1,"jmu"}
+    };
+
+};
+
+
+section iteration_control{
+
+    struct {int steps;real tolerance;real mixing;int maxdim;real progress;} iteration_control
+    ={30,1.e-6,0.4,5,0.1};
+
+
+    struct {int scheme;char[*] description;} iteration_version
+    ={2,"Iterat   : Hyperspace interpolation"};
+
+
+    struct {int type;char[*] description;} iteration_convergence_condition
+    ={2,"Density"};
+
+    real etot_tolerance=1.e-8;
+    # ratio of things put into iteration vector compared
+    # to density
+
+    struct {real U;} iterationvector_ratio
+    ={1.0};
+
+};
+
+
+section forces{
+
+    struct {int steps;real tolerance;int maxdim;} force_iteration_control
+    ={100,1.0e-3,0};
+
+
+    struct {int scheme;char[*] description;} force_iteration_version
+    ={6,"MinIterat: Find minimum with iterat"};
+
+    logical force_in_each_step=f;
+    logical approx_nodndL_ewald=f;
+
+    struct {int mode;char[*] description;} force_mode
+    ={1,"No forces"};
+
+    int geomopt_sites[*]={
+    };
+};
+
+
+section options{
+
+    struct {int mspin;logical initial_spin_split;} spin
+    ={1,f};
+
+
+    struct {int type;char[*] description;} xc_potential
+    ={9,"Perdew Wang 92               (LSDA)"};
+
+    real ex_field_strength=1.0;
+
+    struct {int type;char[*] description;} relativistic
+    ={3,"full relativistic"};
+
+
+    struct {int type;char[*] description;} nuclear_model
+    ={2,"Constant density"};
+
+
+    struct {
+        struct {int type;char[*] description;} chargemode;
+        real ionicity;logical make_vca;
+        struct {int sort;real Z;} vca[*];
+    } charges
+    ={
+         {1,"None"}
+        ,0.0,f
+        ,{
+        }
+    };
+
+
+    struct {int type;char[*] description;} spin_pop_type
+    ={3,"exact expression (expensive)"};
+
+    real quantization_axis[3]={0,0,1
+    };
+    flag options[*]={CALC_DOS(-),NOT_USED(-),FULLBZ(-),CALC_PLASMON_FREQ(-)
+    ,EMPTY_LATTICE_TEST(-),NO_DOS(-),PLOT_REALFUNC(-),PLOT_BASIS(+)
+    ,TEST_LOI(-),TEST_DIAGNO(-),TEST_SYMMETRIZATION(-),TEST_HS_SYM(-)
+    ,PROT_PRINT_BASIS(-),PROT_MAKELATTICE(-),PROT_STRUCTURE_PRNT(-),PROT_TCI(-)
+    ,NOT_USED(-),NOT_USED(-),NOT_USED(-),NO_SYMMETRYTEST(+)
+    ,NO_POTENTIAL(-),NOT_USED(-),NO_CORE(-),NOT_USED(-)
+    ,NO_POPANALYSIS(-),NO_LOI(-),NO_BASIS(-),NO_EFCH(-)
+    ,NOT_USED(-),NOT_USED(-),NOT_USED(-)
+    };
+
+    struct {int type;char[*] description;} verbosity_level
+    ={200,"more information"};
+
+
+    struct {real moment;logical fsm;} fsmoment
+    ={1.0,f};
+
+    logical calc_etot=t;
+    logical usedatadirectories=f;
+};
+
+
+section cpa{
+
+    struct {real emin0;real emax0;int nec;int max_se_loops;real eimag;} cpa_control
+    ={-1.60,0.4,30,10,1.0e-5};
+
+
+    struct {real efermi0;real slop_0;real slop_min;int max_ef_loops;} cpa_fermi_control
+    ={0.08,30.0,0.3,10};
+
+
+    struct {int type;char[*] description;} cpa_fermi_method
+    ={1,"secant method"};
+
+
+    struct {int ne;real eimag;} cpa_dos
+    ={1000,1.e-3};
+
+
+    struct {int ne;real eimag;} cpa_bloch_spectral_density
+    ={100,1.e-3};
+
+};
+
+
+section numerics{
+
+    struct {int degree;} interpolation
+    ={8};
+
+
+    struct {int nr;} one_center_integrals
+    ={200};
+
+
+    struct {int nxi;int neta;} coulomb_energy_calc
+    ={26,46};
+
+
+    struct {int nr;int neta;} overlap_density_calc
+    ={50,20};
+
+
+    struct {real dens;real pot;real orbital;} cutoff_tolerances
+    ={1.e-9,1.e-12,1.e-8};
+
+    #WARNING: cutoff is obsolete now
+
+    struct {real cutoff;real eps_r;real eps_g;} ewald_parameter
+    ={2.0,1.0e-5,1.0e-5};
+
+
+    struct {real tol;} symtest
+    ={5.0e-13};
+
+    # WARNING: nfft_ewp_per_site is obsolete now
+    int nfft_ewp_per_site=-500;
+};
+
+
+section LSDA_U{
+    logical make_lsdau=f;
+
+    struct {int type;char[*] description;} lsdau_projection
+    ={1,"orthogonal"};
+
+
+    struct {int type;char[*] description;} lsdau_functional
+    ={1,"LSDA+U Around mean field (AMF/OP)"};
+
+
+    struct {int type;char[*] description;} lsdau_dmat_mode
+    ={1,"self consistent"};
+
+    real lsdau_dmat_deviation=1.e-2;
+
+    struct {int sort;char[2] state;real f_slater[4];} lsdau_defs[*]
+    ={
+    };
+
+};
+
+
+section OPC{
+    logical make_opc=f;
+
+    struct {int type;char[*] description;} opc_projection
+    ={1,"orthogonal"};
+
+
+    struct {int type;char[*] description;} opc_functional
+    ={1,"Spin dependend (Nordstroem, Brooks, Johansson, JPhysC 4, 3261 (1992))"};
+
+
+    struct {int sort;char[2] state;} opc_defs[*]
+    ={
+    };
+
+};
+
+
+section Advanced_output{
+    int ldossites[*]={
+    };
+    logical grids_active=f;
+    logical grids_stop_after=f;
+
+    struct {
+        struct {int type;char[*] description;} basis;
+        real direction1[3];real direction2[3];real direction3[3];real origin[3];int subdivision[3];char[*] file;logical InclPeriodicPoints;logical createOpenDX;
+        struct {int type;char[*] description;} quantities[*];
+        struct {int type;char[*] description;} outputdata[*];
+        real scfwavefnctwindow[2];
+        struct {char[*] name;
+            struct {real emin;real emax;real de;
+                struct {int type;char[*] description;} spin;
+            } sections[*];
+        } energywindows[*];
+        struct {char[*] name;real kpoint[3];int bandindices[*];real energywindow[2];} kresolved[*];
+    } grids[*]
+    ={
+    };
+
+
+    struct {logical active;logical forceusewanniercenters;int homooffset;
+        struct {int nint;int nky;} wanniercenters;
+    } topological_insulator
+    ={f,f,4
+        ,{40,100}
+    };
+
+
+    struct {logical active;logical jointdos;logical bandoutput;logical stopafter;
+        struct {int ne;real emin;real emax;} energy;
+    } optics
+    ={f,f,f,f
+        ,{1000,0,10}
+    };
+
+};
+
+
+section dHvA{
+
+    struct {logical active;int bandsup[*];int bandsdown[*];real isovalue;int subdiv[3];int bisections;char[*] wandata;logical deleteoldfiles;logical needbandweights;char[*] statefile;
+        struct {int weightindex;real coef;} energyshift[*];
+    } isosurface
+    ={f,{},{},0.,{12,12,12},0,"",t,f,""
+        ,{
+        }
+    };
+
+
+    struct {
+        struct {char[*] label;real field[3];} fields[*];
+        int bands[*];int parts[*];
+        struct {int type;char[*] description;} spin;
+        int nphi;int phifrom;int phito;int nplane;int planefrom;int planeto;real areachainthreshold;real orbitcomparisonsearchoffset;real orbitsampleportion;real arearadiusfactor;real smoothnessthreshold;flag outputoptions[*];flag debugoptions[*];
+    } dhva
+    ={
+         {
+            {"[010]",{0.,1.,0.}}
+            ,{"[001]",{0.,0.,1.}}
+        }
+        ,{},{}
+        ,{0,"both"}
+        ,30,-1,-2,100,-1,-2,0.1,0.2,0.1,1.,1.,{show_non_closed(-),output_orbits(-),output_extremal_orbits(+)},{determine_area_chain_extrema(-),sort_area_chains(-),sort_extrema_chains(-),extend_periodic_area_chains(-)
+        ,collect_orbits(-),calc_orbit(-),run(+)}
+    };
+
+};
+
+
+------------------------------------------------------------------------
+End  : content of =.in
+------------------------------------------------------------------------
+========================================================================
+                      CALCULATION OF CRYSTALL STRUCTURE
+
+------------------------------------------------------------------------
+                                INPUT DATA
+
+------------------------------------------------------------------------
+Unit of length    : Angstroem
+Spacegroup        : 225 - F m -3 m
+Lattice constants : 1.00       1.00       1.00
+Axis angles       : 90.        90.        90.
+
+               Wyckoff positions
+
+Number of Wyckoff positions :    1
+No.   Element   X          Y          Z
+   1    In      0.         0.         0.
+
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+                            SYMMETRY CREATION
+
+------------------------------------------------------------------------
+
+                   SYMMETRYGROUP
+
+Point group      : Oh
+Inversion        : yes
+
+                   OPERATIONS
+
+
+(The XYZ-operation symbols "(A,B,C)+(t1,t2,t3)" mean:
+ if a vector is given relative to the lattice basis vectors
+ r=X*a1+Y*a2+Z*a3 then it is transformed into
+ r'=(A+t1)*a1+(B+t2)*a2+(C+t3)*a2.
+
+
+Full Group Operations : 48
+Index   rotation        : symbol
+ 0:   (+X  ,+Y  ,+Z  )  :   E
+ 1:   (-X  ,+Y  ,-Z  )  :   C2(y)
+ 2:   (+X  ,-Y  ,-Z  )  :   C2(x)
+ 3:   (-X  ,-Y  ,+Z  )  :   C2(z)
+ 4:   (-Y  ,+Z  ,-X  )  :   C3-(1-1-1)
+ 5:   (-Y  ,-Z  ,+X  )  :   C3-(-11-1)
+ 6:   (+Y  ,-Z  ,-X  )  :   C3-(-1-11)
+ 7:   (+Y  ,+Z  ,+X  )  :   C3-(111)
+ 8:   (-Z  ,-X  ,+Y  )  :   C3(1-1-1)
+ 9:   (+Z  ,+X  ,+Y  )  :   C3(111)
+10:   (+Z  ,-X  ,-Y  )  :   C3(-11-1)
+11:   (-Z  ,+X  ,-Y  )  :   C3(-1-11)
+12:   (+Y  ,+X  ,-Z  )  :   C2(xy)
+13:   (+Y  ,-X  ,+Z  )  :   C4-(z)
+14:   (-Y  ,+X  ,+Z  )  :   C4(z)
+15:   (-Y  ,-X  ,-Z  )  :   C2(x-y)
+16:   (+Z  ,-Y  ,+X  )  :   C2(xz)
+17:   (-Z  ,-Y  ,-X  )  :   C2(-xz)
+18:   (-Z  ,+Y  ,+X  )  :   C4-(y)
+19:   (+Z  ,+Y  ,-X  )  :   C4(y)
+20:   (-X  ,-Z  ,-Y  )  :   C2(y-z)
+21:   (+X  ,+Z  ,-Y  )  :   C4-(x)
+22:   (-X  ,+Z  ,+Y  )  :   C2(yz)
+23:   (+X  ,-Z  ,+Y  )  :   C4(x)
+32:   (-X  ,-Y  ,-Z  )  :   I
+33:   (+X  ,-Y  ,+Z  )  :   m(y)
+34:   (-X  ,+Y  ,+Z  )  :   m(x)
+35:   (+X  ,+Y  ,-Z  )  :   m(z)
+36:   (+Y  ,-Z  ,+X  )  :   -3-(1-1-1)
+37:   (+Y  ,+Z  ,-X  )  :   -3-(-11-1)
+38:   (-Y  ,+Z  ,+X  )  :   -3-(-1-11)
+39:   (-Y  ,-Z  ,-X  )  :   -3-(111)
+40:   (+Z  ,+X  ,-Y  )  :   -3(1-1-1)
+41:   (-Z  ,-X  ,-Y  )  :   -3(111)
+42:   (-Z  ,+X  ,+Y  )  :   -3(-11-1)
+43:   (+Z  ,-X  ,+Y  )  :   -3(-1-11)
+44:   (-Y  ,-X  ,+Z  )  :   m(xy)
+45:   (-Y  ,+X  ,-Z  )  :   -4-(z)
+46:   (+Y  ,-X  ,-Z  )  :   -4(z)
+47:   (+Y  ,+X  ,+Z  )  :   m(x-y)
+48:   (-Z  ,+Y  ,-X  )  :   m(xz)
+49:   (+Z  ,+Y  ,+X  )  :   m(-xz)
+50:   (+Z  ,-Y  ,-X  )  :   -4-(y)
+51:   (-Z  ,-Y  ,+X  )  :   -4(y)
+52:   (+X  ,+Z  ,+Y  )  :   m(y-z)
+53:   (-X  ,-Z  ,+Y  )  :   -4-(x)
+54:   (+X  ,-Z  ,-Y  )  :   m(yz)
+55:   (-X  ,+Z  ,-Y  )  :   -4(x)
+
+                   CELL ROTATION
+
+Length units throughout calculations are Bohr radii.
+
+coordinate rotation: frame=R
+      R=       1.000000000000000      0.000000000000000      0.000000000000000
+               0.000000000000000      1.000000000000000      0.000000000000000
+               0.000000000000000      0.000000000000000      1.000000000000000
+
+
+------------------------------------------------------------------------
+                              UNIT CELL CREATION
+
+------------------------------------------------------------------------
+
+               Wyckoff positions
+Number of Wyckoff positions :    1
+No.   Element    X                      Y                      Z                      Concentration
+   1    In       0.000000000000000      0.000000000000000      0.000000000000000      1.000000000000000
+
+
+                 Atom sites
+
+Number of sites :    1
+Number of real sites :    1
+Number of nonempty real sites :    1
+No.  Element WPS CPA-Block    X                      Y                      Z
+   1   In     1      1        0.000000000000000      0.000000000000000      0.000000000000000
+
+Structure type: Molecule
+
+
+------------------------------------------------------------------------
+
+========================================================================
+------------------------------------------------------------------------
+Number of diferent sites (Naps) :     1
+maximum atoms at one site       :     1
+pointer ---    tau(1..3,1..nsite)    --- atoms
+   1           0.0000  0.0000  0.0000        1      isrt :    1
+                                                    isa  :    1
+------------------------------------------------------------------------
+
+ ------- mapping of sort onto site ------------
+sort    1 site    1
+ ----------------------------------------------
+ ------- classification of sorts   ------------
+number of inequivalent sites    1
+icis     1 representing sort    1
+
+number of inequivalent atoms    1
+sort    1 representing sort    1
+ ----------------------------------------------
+
+========================================================================
+                     RADIAL BASIS FUNCTION MESH
+------------------------------------------------------------------------
+  Mesh type        =Root
+------------------------------------------------------------
+ El. sort        nr      rmin     default_rmax   factor     rmax 
+ In     1       200    0.100E-08   29.166767   1.000000  29.166767
+
+========================================================================
+
+Nuclear charges
+site sort real-site El  nuclear-charge averaged-charge
+   1    1    1      In      49.00000    49.00000
+------------------------------------------------------------------------
+Start: content of =.basdef
+------------------------------------------------------------------------
+    1 P=(0.677); N=(14); 1s2s2p3s3p3d: /  S4s Q=(0) P=(0.8);  S4p Q=(0) P=(0.8);  S4d Q=(0) P=(0.9);  D5s Q=(0,2.118) P=(0.926,0.9);  S5d Q=(3.183) P=(0.9);  D5p Q=(0,2.427) P=(1,0.92);
+------------------------------------------------------------------------
+End  : content of =.basdef
+------------------------------------------------------------------------
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+         Vatom-classes and ionicities
+--------------------------------------------------------------------------
+   sort     state           vat-class   Q      S     N       p        px
+--------------------------------------------------------------------------
+    1 In     1 1s 1/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     2 2s 1/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     3 2p 1/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     4 2p 3/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     5 3s 1/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     6 3p 1/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     7 3p 3/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     8 3d 3/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     9 3d 5/2  core     1   0.0000   0.0000  0.00   0.0000   0.0000
+    1 In     1 4s 1/2  val      1   0.0000   0.0000 14.00   0.6770   0.8000
+    1 In     2 4p 1/2  val      1   0.0000   0.0000 14.00   0.6770   0.8000
+    1 In     3 4p 3/2  val      1   0.0000   0.0000 14.00   0.6770   0.8000
+    1 In     4 4d 3/2  val      1   0.0000   0.0000 14.00   0.6770   0.9000
+    1 In     5 4d 5/2  val      1   0.0000   0.0000 14.00   0.6770   0.9000
+    1 In     6 5s 1/2  val      1   0.0000   0.0000 14.00   0.6770   0.9260
+    1 In     7 6s 1/2  val      2   2.1180   0.0000 14.00   0.6770   0.9000
+    1 In     8 5d 3/2  val      3   3.1830   0.0000 14.00   0.6770   0.9000
+    1 In     9 5d 5/2  val      3   3.1830   0.0000 14.00   0.6770   0.9000
+    1 In    10 5p 1/2  val      1   0.0000   0.0000 14.00   0.6770   1.0000
+    1 In    11 5p 3/2  val      1   0.0000   0.0000 14.00   0.6770   1.0000
+    1 In    12 6p 1/2  val      4   2.4270   0.0000 14.00   0.6770   0.9200
+    1 In    13 6p 3/2  val      4   2.4270   0.0000 14.00   0.6770   0.9200
+--------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+|   OCCUPATION NUMBERS OF CORE STATES FOR CRYSTAL CALCULATION          |
+------------------------------------------------------------------------
+Sort:   1 Element: In
+------------------------------------------------------------------------
+ State   J     Occu   J_z=  -7/2   -5/2   -3/2   -1/2   1/2    3/2    5/2    7/2
+  1:1s  1/2     2.00   :                        1.00   1.00
+  2:2s  1/2     2.00   :                        1.00   1.00
+  3:2p  1/2     2.00   :                        1.00   1.00
+  4:2p  3/2     4.00   :                 1.00   1.00   1.00   1.00
+  5:3s  1/2     2.00   :                        1.00   1.00
+  6:3p  1/2     2.00   :                        1.00   1.00
+  7:3p  3/2     4.00   :                 1.00   1.00   1.00   1.00
+  8:3d  3/2     4.00   :                 1.00   1.00   1.00   1.00
+  9:3d  5/2     6.00   :          1.00   1.00   1.00   1.00   1.00   1.00
+------------------------------------------------------------------------
+
+Number of occupied valence bands (averaged):     21.00000
+
+
+
+ BZMESH:     1 irreducible k-points from      1 (    1    1    1 )
+------------------------------------------------------------------------
+
+
+ LOCAL SITE POTENTIAL IS NONSPHERICAL
+
+AUTOMATIC MODE: TOLERANCE DETERMINED NUMBER OF FOURIER COMPONENTS
+TOLERANCE FOR REAL    SPACE CUTOFF:  0.10E-004
+TOLERANCE FOR FOURIER SPACE CUTOFF:  0.10E-004
+EWALD PARAMETER                   :    0.17251
+MAXIMUM RECIPROCAL VECTOR NORM    :    0.00000
+ NUMBER OF FT. COMPONENTS FOR EWALD POTENIAL:      1
+
+DIMENSIONS OF MATRICES
+valence matrix dimension                        44
+core    matrix dimension                        28
+max number of valence states per atom           44
+max number of core    states per atom           28
+max number of bands                             44
+    number of k-points                           1
+size of v-v coefficient matrix                3872
+size of c-v coefficient matrix                2464
+------------------------------------------------------------------------
+                        matrix index structure
+------------------------------------------------------------------------
+               core block
+ site  El start_index  end_index  length 
+    1  In      1          28        28
+              valence block
+ site  El start_index  end_index  length 
+    1  In      1          44        44
+------------------------------------------------------------------------
+
+The following file has been created:
+./+points
+full relativistic calculation!
+
+Quantization axis (magnetic field) along: (   0.00000,   0.00000,   1.00000)
+Euler angles: alpha=   0.00000 beta=   0.00000 gamma=   0.00000
+Quan.-axis becomes:                     : (   0.00000,   0.00000,   1.00000)
+new x-axis is old :                     : (   1.00000,   0.00000,   0.00000)
+new y-axis is old :                     : (   0.00000,   1.00000,   0.00000)
+new z-axis is old :                     : (   0.00000,   0.00000,   1.00000)
+
+
+s=1/2 Wigner D-function:                : (   1.00000,   0.00000) (   0.00000,   0.00000) 
+                                        : (   0.00000,   0.00000) (   1.00000,   0.00000) 
+
+
+
+XC version :    9 - Perdew Wang 92               (LSDA)  
+
+ISO: active: off
+ISO: deleteoldfiles: on
+ISO: bandsup  : 
+ISO: bandsdown: 
+ISO: isoE: 0
+ISO: initial subdiv: 12 12 12
+ISO: bisections: 0
+ISO: wandata: 
+ISO: needbandweights: off
+ISO: statefile: 
+ISO: energyshift: 
+ISO:
+ISO: Reciprocal iso cell vectors/(2*pi):
+ISO: g1:     -0.00000     -0.15915     -0.00000,  |g1|:      0.15915
+ISO: g2:      0.15915      0.00000      0.00000,  |g2|:      0.15915
+ISO: g3:      0.00000      0.00000      0.15915,  |g3|:      0.15915
+ISO:
+ISO: Most homogenous initial subdivision would be: 12 12 12 or multiples of these.
+ISO:
+
+========================================================================
+                     RADIAL BASIS FUNCTION MESH
+------------------------------------------------------------------------
+  Mesh type        =Root
+------------------------------------------------------------
+ El. sort        nr      rmin     default_rmax   factor     rmax 
+ In     1       200    0.100E-08   29.166767   1.000000  29.166767
+
+========================================================================
+
+========================================================================
+LOADING DENSITY from file =.dens
+
+ 
+ CPU   : densin: cpu time:           0.00 sec
+ 
+
+END DENSITY LOADING
+========================================================================
+Maximum radial mesh radius :             29.166766689671807
+Maximum LOI Cut-off radius :             58.333533379343613
+Maximum of       pairs:   0
+
+-----------------------------------------------------------------------------
+==========                      STRUCTURE DATA                     ==========
+-----------------------------------------------------------------------------
+| ATOM SITE  R_NN/2    nonempty          SHELLS             NEIGHBOURS      |
+-----------------------------------------------------------------------------
+|  In    1    100.0000   100.0000          0                  0             |
+-----------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+==========             TABLE OF NEIGHBOURS                           ==========
+-------------------------------------------------------------------------------
+| EL SITE  EL SITE       PAIRS                  SHELLS         RMIN     RMAX  |
+-------------------------------------------------------------------------------
+| In   1   In   1         0                      0             0.0000   0.0000|
+-------------------------------------------------------------------------------
+
+
+============================== START molinit============================== 
+isa=   1
+Total number of irreducible points:    677
+Total number of skipped     points:      1
+============================== END   molinit============================== 
+
+
+Preparing basis potentials ...
+(Wanna see details ... set verbosity level to second highest.)
+... Done
+
+------------------------------------------------------------------------
+==========         RELATIVISTIC ATOMIC ENERGIES               ==========
+------------------------------------------------------------------------
+| ATOM  ELECTRON           ENERGY      COMPRESSION     TYPE    SORT    |
+------------------------------------------------------------------------
+|  In     1s1 1/2       -1018.02051017      none        core    1      |
+------------------------------------------------------------------------
+|  In     2s1 1/2        -152.41489248      none        core    1      |
+------------------------------------------------------------------------
+|  In     2p1 1/2        -142.22180350      none        core    1      |
+------------------------------------------------------------------------
+|  In     2p1 3/2        -134.48368020      none        core    1      |
+------------------------------------------------------------------------
+|  In     3s1 1/2         -28.89895143      none        core    1      |
+------------------------------------------------------------------------
+|  In     3p1 1/2         -24.77837689      none        core    1      |
+------------------------------------------------------------------------
+|  In     3p1 3/2         -23.38081385      none        core    1      |
+------------------------------------------------------------------------
+|  In     3d1 3/2         -16.06205539      none        core    1      |
+------------------------------------------------------------------------
+|  In     3d1 5/2         -15.77538947      none        core    1      |
+------------------------------------------------------------------------
+|  In     4s 1/2           -4.38079209 15.797  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     4p 1/2           -3.03140989 15.797  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     4p 3/2           -2.78405660 15.797  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     4d 3/2           -0.70057182 17.771  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     4d 5/2           -0.66874854 17.771  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     5s 1/2           -0.30726325 18.285  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     6s 1/2           -0.35179019 17.771  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     5d 3/2           -0.60137628 17.771  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     5d 5/2           -0.59753222 17.771  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     5p 1/2           -0.10395320 19.746  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     5p 3/2           -0.09242617 19.746  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     6p 1/2           -0.32756395 18.166  14.000 valence   1      |
+------------------------------------------------------------------------
+|  In     6p 3/2           -0.32024677 18.166  14.000 valence   1      |
+------------------------------------------------------------------------
+--------------------------------------------------
+------------------------------------------------------------------------
+  ATOM  ELECTRON     J_z   <Sigma_z>
+------------------------------------------------------------------------
+|  In     1s1 1/2   -1/2         -0.978483                             |
+------------------------------------------------------------------------
+|  In     1s1 1/2    1/2          0.978483                             |
+------------------------------------------------------------------------
+|  In     2s1 1/2   -1/2         -0.995463                             |
+------------------------------------------------------------------------
+|  In     2s1 1/2    1/2          0.995463                             |
+------------------------------------------------------------------------
+|  In     2p1 1/2   -1/2          0.337889                             |
+------------------------------------------------------------------------
+|  In     2p1 1/2    1/2         -0.337889                             |
+------------------------------------------------------------------------
+|  In     2p1 3/2   -3/2         -0.997386                             |
+------------------------------------------------------------------------
+|  In     2p1 3/2   -1/2         -0.332462                             |
+------------------------------------------------------------------------
+|  In     2p1 3/2    1/2          0.332462                             |
+------------------------------------------------------------------------
+|  In     2p1 3/2    3/2          0.997386                             |
+------------------------------------------------------------------------
+|  In     3s1 1/2   -1/2         -0.998701                             |
+------------------------------------------------------------------------
+|  In     3s1 1/2    1/2          0.998701                             |
+------------------------------------------------------------------------
+|  In     3p1 1/2   -1/2          0.334597                             |
+------------------------------------------------------------------------
+|  In     3p1 1/2    1/2         -0.334597                             |
+------------------------------------------------------------------------
+|  In     3p1 3/2   -3/2         -0.999274                             |
+------------------------------------------------------------------------
+|  In     3p1 3/2   -1/2         -0.333091                             |
+------------------------------------------------------------------------
+|  In     3p1 3/2    1/2          0.333091                             |
+------------------------------------------------------------------------
+|  In     3p1 3/2    3/2          0.999274                             |
+------------------------------------------------------------------------
+|  In     3d1 3/2   -3/2          0.600680                             |
+------------------------------------------------------------------------
+|  In     3d1 3/2   -1/2          0.200227                             |
+------------------------------------------------------------------------
+|  In     3d1 3/2    1/2         -0.200227                             |
+------------------------------------------------------------------------
+|  In     3d1 3/2    3/2         -0.600680                             |
+------------------------------------------------------------------------
+|  In     3d1 5/2   -5/2         -0.999521                             |
+------------------------------------------------------------------------
+|  In     3d1 5/2   -3/2         -0.599713                             |
+------------------------------------------------------------------------
+|  In     3d1 5/2   -1/2         -0.199904                             |
+------------------------------------------------------------------------
+|  In     3d1 5/2    1/2          0.199904                             |
+------------------------------------------------------------------------
+|  In     3d1 5/2    3/2          0.599713                             |
+------------------------------------------------------------------------
+|  In     3d1 5/2    5/2          0.999521                             |
+------------------------------------------------------------------------
+|  In     4s 1/2    -1/2         -0.999307                             |
+------------------------------------------------------------------------
+|  In     4s 1/2     1/2          0.999307                             |
+------------------------------------------------------------------------
+|  In     4p 1/2    -1/2          0.332720                             |
+------------------------------------------------------------------------
+|  In     4p 1/2     1/2         -0.332720                             |
+------------------------------------------------------------------------
+|  In     4p 3/2    -3/2         -0.999305                             |
+------------------------------------------------------------------------
+|  In     4p 3/2    -1/2         -0.333102                             |
+------------------------------------------------------------------------
+|  In     4p 3/2     1/2          0.333102                             |
+------------------------------------------------------------------------
+|  In     4p 3/2     3/2          0.999305                             |
+------------------------------------------------------------------------
+|  In     4d 3/2    -3/2          0.599547                             |
+------------------------------------------------------------------------
+|  In     4d 3/2    -1/2          0.199849                             |
+------------------------------------------------------------------------
+|  In     4d 3/2     1/2         -0.199849                             |
+------------------------------------------------------------------------
+|  In     4d 3/2     3/2         -0.599547                             |
+------------------------------------------------------------------------
+|  In     4d 5/2    -5/2         -0.999527                             |
+------------------------------------------------------------------------
+|  In     4d 5/2    -3/2         -0.599716                             |
+------------------------------------------------------------------------
+|  In     4d 5/2    -1/2         -0.199905                             |
+------------------------------------------------------------------------
+|  In     4d 5/2     1/2          0.199905                             |
+------------------------------------------------------------------------
+|  In     4d 5/2     3/2          0.599716                             |
+------------------------------------------------------------------------
+|  In     4d 5/2     5/2          0.999527                             |
+------------------------------------------------------------------------
+|  In     5s 1/2    -1/2         -0.999921                             |
+------------------------------------------------------------------------
+|  In     5s 1/2     1/2          0.999921                             |
+------------------------------------------------------------------------
+|  In     6s 1/2    -1/2         -0.999948                             |
+------------------------------------------------------------------------
+|  In     6s 1/2     1/2          0.999948                             |
+------------------------------------------------------------------------
+|  In     5d 3/2    -3/2          0.599907                             |
+------------------------------------------------------------------------
+|  In     5d 3/2    -1/2          0.199969                             |
+------------------------------------------------------------------------
+|  In     5d 3/2     1/2         -0.199969                             |
+------------------------------------------------------------------------
+|  In     5d 3/2     3/2         -0.599907                             |
+------------------------------------------------------------------------
+|  In     5d 5/2    -5/2         -0.999900                             |
+------------------------------------------------------------------------
+|  In     5d 5/2    -3/2         -0.599940                             |
+------------------------------------------------------------------------
+|  In     5d 5/2    -1/2         -0.199980                             |
+------------------------------------------------------------------------
+|  In     5d 5/2     1/2          0.199980                             |
+------------------------------------------------------------------------
+|  In     5d 5/2     3/2          0.599940                             |
+------------------------------------------------------------------------
+|  In     5d 5/2     5/2          0.999900                             |
+------------------------------------------------------------------------
+|  In     5p 1/2    -1/2          0.333293                             |
+------------------------------------------------------------------------
+|  In     5p 1/2     1/2         -0.333293                             |
+------------------------------------------------------------------------
+|  In     5p 3/2    -3/2         -0.999957                             |
+------------------------------------------------------------------------
+|  In     5p 3/2    -1/2         -0.333319                             |
+------------------------------------------------------------------------
+|  In     5p 3/2     1/2          0.333319                             |
+------------------------------------------------------------------------
+|  In     5p 3/2     3/2          0.999957                             |
+------------------------------------------------------------------------
+|  In     6p 1/2    -1/2          0.333266                             |
+------------------------------------------------------------------------
+|  In     6p 1/2     1/2         -0.333266                             |
+------------------------------------------------------------------------
+|  In     6p 3/2    -3/2         -0.999919                             |
+------------------------------------------------------------------------
+|  In     6p 3/2    -1/2         -0.333306                             |
+------------------------------------------------------------------------
+|  In     6p 3/2     1/2          0.333306                             |
+------------------------------------------------------------------------
+|  In     6p 3/2     3/2          0.999919                             |
+------------------------------------------------------------------------
+bascheck: core    states are o.k.
+bascheck: valence states are o.k.
+
+------------------------------------------------------------------------
+|                  MINIMAL RADIUS FOR THE LOCAL BASIS FUNCTIONS        |
+------------------------------------------------------------------------
+| ATOM   ELECTRON   RMIN(LARGE COMP.)  RMIN(SMALL COMP.)    TYPE  SORT |
+------------------------------------------------------------------------
+|  In  1s1 1/2       0.5335=   1.83%    0.4926=   1.69%     Core     1 |
+|  In  2s1 1/2       1.3395=   4.59%    1.1928=   4.09%     Core     1 |
+|  In  2p1 1/2       1.3564=   4.65%    1.1930=   4.09%     Core     1 |
+|  In  2p1 3/2       1.3885=   4.76%    1.2307=   4.22%     Core     1 |
+|  In  3s1 1/2       2.9378=  10.07%    2.4886=   8.53%     Core     1 |
+|  In  3p1 1/2       3.1037=  10.64%    2.5893=   8.88%     Core     1 |
+|  In  3p1 3/2       3.1861=  10.92%    2.6802=   9.19%     Core     1 |
+|  In  3d1 3/2       3.6198=  12.41%    2.9470=  10.10%     Core     1 |
+|  In  3d1 5/2       3.6415=  12.49%    3.0163=  10.34%     Core     1 |
+------------------------------------------------------------------------
+|  In                3.6415=  12.49%    3.0163=  10.34%     Core     1 |
+------------------------------------------------------------------------
+|  In  4s 1/2        6.9151=  23.71%    5.4758=  18.77%   Valence    1 |
+|  In  4p 1/2        8.0114=  27.47%    6.1639=  21.13%   Valence    1 |
+|  In  4p 3/2        8.3105=  28.49%    6.4497=  22.11%   Valence    1 |
+|  In  4d 3/2       14.4613=  49.58%   10.1016=  34.63%   Valence    1 |
+|  In  4d 5/2       14.7288=  50.50%   10.5923=  36.32%   Valence    1 |
+|  In  5s 1/2       19.3253=  66.26%   15.7657=  54.05%   Valence    1 |
+|  In  6s 1/2       20.2564=  69.45%   18.4907=  63.40%   Valence    1 |
+|  In  5d 3/2       19.0197=  65.21%   15.9771=  54.78%   Valence    1 |
+|  In  5d 5/2       19.0589=  65.34%   16.2343=  55.66%   Valence    1 |
+|  In  5p 1/2       22.0614=  75.64%   19.9515=  68.41%   Valence    1 |
+|  In  5p 3/2       22.2344=  76.23%   20.2645=  69.48%   Valence    1 |
+|  In  6p 1/2       21.8298=  74.84%   18.6158=  63.83%   Valence    1 |
+|  In  6p 3/2       21.9332=  75.20%   18.4176=  63.15%   Valence    1 |
+------------------------------------------------------------------------
+|  In               22.2344=  76.23%   20.2645=  69.48%   Valence    1 |
+------------------------------------------------------------------------
+------------------------------------------------------------------------
+| max extension of core    states=     3.64154317                      |
+| max extension of valence states=    22.23442305                      |
+| max extension of state         =    22.23442305                      |
+------------------------------------------------------------------------
+ 
+ CPU   : radial equation: cpu time:           0.09 sec
+ 
+ 
+ CPU   : Total One-center integrals: cpu time:           0.01 sec
+ 
+ 
+ CPU   : Total Two-center integrals: cpu time:           0.00 sec
+ 
+SCF: Iteration version (   2) : Iterat   : Hyperspace interpolation             
+SCF: Tolerance         =    0.10E-05
+SCF: Vector dimension  =         600
+SCF: Max hyperspace dim=     5
+SCF: Max mixing        =    0.40E+00
+SCF: Max steps         =    30
+SCF: 
+SCF: iteration  0  dimension  0  last deviation u=  0.00E+00
+SCF:               interpolated  new deviation  u=  0.00E+00  step p= 0.400
+SCF: 
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  In   24.50000000   24.50000000   49.00000000   49.00000000   -0.00000000
+------------------------------------------------------------------------------
+sum  :    24.50000000   24.50000000   49.00000000   49.00000000   -0.00000000
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+       49.00    49.0000000      0.0000000    24.5000000     24.5000000
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   In    |   1    |  0.0000000   |     49.00   |
+-------------------------------------------------
+
+
+
+DENSITY AT ORIGIN: In(001)         173495.479334246425424
+
+
+
+ 
+ CPU   : Coulomb-potential: cpu time:           0.00 sec
+ 
+calc_nv_erg: onsit env    :                 -9730.97330433
+calc_nv_erg: onsit exc0   :                  -154.65974721
+calc_nv_erg: onsit envxc0 :                  -205.09189883
+calc_nv_erg: onsit e0     :                 -4762.94139659
+calc_nv_erg: offsite      :                     0.00000000
+calc_nv_erg: n*vc-11      :                 -4762.94139659
+calc_nv_erg: n*vat        :                     0.00000000
+calc_nv_erg: offsit exc0  :                     0.00000000
+calc_nv_erg: offsit envxc0:                     0.00000000
+calc_nv_erg: n*excat      :                  -154.65974721
+calc_nv_erg: n*vxcat      :                  -205.09189883
+ 
+ CPU   : calc_nv_erg: cpu time:           0.00 sec
+ 
+
+
+============================== START molpottogrid============================== 
+molpottogrid: EXC(n)             :                  -154.66146269
+molpottogrid: EXC(at)            :                   154.65974695
+molpottogrid: EXC                :                  -154.66146295
+molpottogrid: n*VXC(n)           :                  -205.09413540
+molpottogrid: n*VXC(at)          :                   205.09189848
+molpottogrid: ENVXC              :                  -205.09413575
+molpottogrid: Int(n*v)           :                    -0.00362477
+molpottogrid: Int(n*VCoulomb)    :                    -0.00000002
+molpottogrid: Int(Z*VCoulomb)    :                     0.00000002
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.5759E+007
+ 
+ CPU   : MOLPOTpot -> grid: cpu time:           0.00 sec
+ 
+============================== END   molpottogrid============================== 
+
+
+erg_hart_0:secnd term  onsite  :         -7134.740829
+erg_hart_0: Int(Z*VCoulomb) tot:         -7134.740829
+ 
+ CPU   : make potential: cpu time:           0.00 sec
+ 
+
+
+============================== START loi_int============================== 
+Allocated p_gdiff(     1,    48,     1,     1) =    0.00019 MByte
+real site    1
+ 
+ CPU   : LOICore one-center integrals: cpu time:           0.00 sec
+ 
+real site    1
+real site    1
+ 
+ CPU   : LOIThree-center integrals: cpu time:           0.00 sec
+ 
+real site    1
+real site    1
+ 
+ CPU   : LOIThree-center vc-integrals: cpu time:           0.00 sec
+ 
+============================== END   loi_int============================== 
+
+
+ 
+ CPU   : LO integrals: cpu time:           0.00 sec
+ 
+ 
+ CPU   : Total core transformation of S/Hcv: cpu time:           0.00 sec
+ 
+DIAGONALIZATION: 100.00% done
+ 
+K-vector     1 :     0.0000    0.0000    0.0000
+Band energies at spin   1
+    -4.3807774    -4.3807774    -3.0313941    -3.0313941    -2.7840407
+    -2.7840407    -2.7840407    -2.7840407    -0.7005559    -0.7005559
+    -0.7005559    -0.7005559    -0.6687326    -0.6687326    -0.6687326
+    -0.6687326    -0.6687326    -0.6687326    -0.3072493    -0.3072493
+    -0.1039437    -0.1039437    -0.0924187    -0.0924187    -0.0924187
+    -0.0924187     0.0609218     0.0609218     0.1347146     0.1347146
+     0.1387418     0.1387418     0.1387418     0.1387418     0.2139738
+     0.2139738     0.2139738     0.2139738     0.2140982     0.2140982
+     0.2140982     0.2140982     0.2140982     0.2140982
+ EFRANG: ebmin=  -4.3807774,  ebmax=   0.2140982
+ EFRANG: e1=  -4.3807774,  e2=   0.2140982
+              Estimating Fermi energy ...
+      Estimate             Window            Tolerance     N(E_f)
+     ------------------------------------------------------------------
+    -0.1051690    -0.1144354  -0.0588374   0.55598D-01    107.917560
+    -0.1039549    -0.1044277  -0.1038718   0.55598D-03   1360.989319
+    -0.1039437    -0.1039440  -0.1039385   0.55598D-05   1578.838923
+    -0.1039437    -0.1039438  -0.1039437   0.55598D-07   1578.873100
+    -0.1039437    -0.1039437  -0.1039437   0.55598D-09   1578.873107
+ BANDWT: Density of states at E_f:   N(E_f) = 1578.873107 states/Ha
+gamwts: kT          :  0.008617 eV =      100.000000 K
+gamwts: Fermi energy: -0.103944; 21.000000 electrons
+         Band energy:   -33.49356750
+ BANDWT: highest fully occupied band :    22
+ BANDWT: lowest fully unoccupied band:    21
+ BANDWT: WARNING: Gap information is not reliable! Check DOS.
+ BANDWT: total     gap :    0.00000 eV
+ 
+ CPU   : det_bandweights: cpu time:           0.00 sec
+ 
+====================================================================
+Eigen state       1 at           -116.378565978314498 eV f=   1.00000 In(1) 4s1/2+1/2 [100%]
+Eigen state       2 at           -116.378565978314327 eV f=   1.00000 In(1) 4s1/2-1/2 [100%]
+Eigen state       3 at            -79.659977069907214 eV f=   1.00000 In(1) 4p1/2+1/2 [ 62%] In(1) 4p1/2-1/2 [ 38%]
+Eigen state       4 at            -79.659977069907171 eV f=   1.00000 In(1) 4p1/2-1/2 [ 62%] In(1) 4p1/2+1/2 [ 38%]
+Eigen state       5 at            -72.929150263989769 eV f=   1.00000 In(1) 4p3/2-3/2 [100%]
+Eigen state       6 at            -72.929150263989726 eV f=   1.00000 In(1) 4p3/2+1/2 [ 95%] In(1) 4p3/2-1/2 [  5%]
+Eigen state       7 at            -72.929150263989712 eV f=   1.00000 In(1) 4p3/2-1/2 [ 95%] In(1) 4p3/2+1/2 [  5%]
+Eigen state       8 at            -72.929150263989669 eV f=   1.00000 In(1) 4p3/2+3/2 [100%]
+Eigen state       9 at            -16.234642812482488 eV f=   1.00000 In(1) 4d3/2-3/2 [ 67%] In(1) 4d3/2+1/2 [ 24%] In(1) 4d3/2+3/2 [  7%]
+Eigen state      10 at            -16.234642812482466 eV f=   1.00000 In(1) 4d3/2+1/2 [ 74%] In(1) 4d3/2-3/2 [ 23%]
+Eigen state      11 at            -16.234642812482463 eV f=   1.00000 In(1) 4d3/2-1/2 [ 52%] In(1) 4d3/2+3/2 [ 39%] In(1) 4d3/2-3/2 [  8%]
+Eigen state      12 at            -16.234642812482452 eV f=   1.00000 In(1) 4d3/2+3/2 [ 53%] In(1) 4d3/2-1/2 [ 44%]
+Eigen state      13 at            -15.368687238076175 eV f=   1.00000 In(1) 4d5/2+5/2 [ 46%] In(1) 4d5/2+1/2 [ 26%] In(1) 4d5/2-1/2 [ 12%] In(1) 4d5/2+3/2 [  9%]
+Eigen state      14 at            -15.368687238076122 eV f=   1.00000 In(1) 4d5/2-1/2 [ 72%] In(1) 4d5/2+1/2 [ 17%] In(1) 4d5/2+3/2 [  9%]
+Eigen state      15 at            -15.368687238076113 eV f=   1.00000 In(1) 4d5/2-3/2 [ 41%] In(1) 4d5/2+1/2 [ 28%] In(1) 4d5/2+3/2 [ 16%] In(1) 4d5/2-5/2 [ 10%]
+Eigen state      16 at            -15.368687238076101 eV f=   1.00000 In(1) 4d5/2-5/2 [ 76%] In(1) 4d5/2+1/2 [ 12%] In(1) 4d5/2+3/2 [  7%]
+Eigen state      17 at            -15.368687238076083 eV f=   1.00000 In(1) 4d5/2-3/2 [ 50%] In(1) 4d5/2+3/2 [ 29%] In(1) 4d5/2-5/2 [ 11%] In(1) 4d5/2+1/2 [  6%]
+Eigen state      18 at            -15.368687238076070 eV f=   1.00000 In(1) 4d5/2+5/2 [ 44%] In(1) 4d5/2+3/2 [ 30%] In(1) 4d5/2-1/2 [ 13%] In(1) 4d5/2+1/2 [ 10%]
+Eigen state      19 at             -5.532227368301973 eV f=   1.00000 In(1) 5s1/2+1/2 [100%]
+Eigen state      20 at             -5.532227368301959 eV f=   1.00000 In(1) 5s1/2-1/2 [100%]
+Eigen state      21 at             -0.000000000000007 eV f=   0.50000 In(1) 5p1/2-1/2 [ 98%]
+         --------------------Chemical potential --------------------
+Eigen state      22 at              0.000000000000007 eV f=   0.50000 In(1) 5p1/2+1/2 [ 98%]
+Eigen state      23 at              0.313612574686189 eV f=   0.00000 In(1) 5p3/2-1/2 [ 83%] In(1) 5p3/2+1/2 [ 16%]
+Eigen state      24 at              0.313612574686223 eV f=   0.00000 In(1) 5p3/2+3/2 [100%]
+Eigen state      25 at              0.313612574686241 eV f=   0.00000 In(1) 5p3/2+1/2 [ 49%] In(1) 5p3/2-3/2 [ 43%] In(1) 5p3/2-1/2 [  8%]
+Eigen state      26 at              0.313612574686262 eV f=   0.00000 In(1) 5p3/2-3/2 [ 57%] In(1) 5p3/2+1/2 [ 35%] In(1) 5p3/2-1/2 [  8%]
+Eigen state      27 at              4.486218048479537 eV f=   0.00000 In(1) 6s1/2-1/2 [100%]
+Eigen state      28 at              4.486218048479605 eV f=   0.00000 In(1) 6s1/2+1/2 [100%]
+Eigen state      29 at              6.494222853874049 eV f=   0.00000 In(1) 6p1/2-1/2 [ 82%] In(1) 6p1/2+1/2 [ 18%]
+Eigen state      30 at              6.494222853874083 eV f=   0.00000 In(1) 6p1/2+1/2 [ 82%] In(1) 6p1/2-1/2 [ 18%]
+Eigen state      31 at              6.603808640202412 eV f=   0.00000 In(1) 6p3/2+1/2 [ 54%] In(1) 6p3/2-3/2 [ 29%] In(1) 6p3/2-1/2 [ 18%]
+Eigen state      32 at              6.603808640202455 eV f=   0.00000 In(1) 6p3/2+1/2 [ 46%] In(1) 6p3/2-3/2 [ 38%] In(1) 6p3/2-1/2 [ 17%]
+Eigen state      33 at              6.603808640202466 eV f=   0.00000 In(1) 6p3/2+3/2 [100%]
+Eigen state      34 at              6.603808640202468 eV f=   0.00000 In(1) 6p3/2-1/2 [ 66%] In(1) 6p3/2-3/2 [ 34%]
+Eigen state      35 at              8.650976309689113 eV f=   0.00000 In(1) 5d3/2+1/2 [ 97%]
+Eigen state      36 at              8.650976309689160 eV f=   0.00000 In(1) 5d3/2+3/2 [ 45%] In(1) 5d3/2-3/2 [ 45%] In(1) 5d3/2-1/2 [  9%]
+Eigen state      37 at              8.650976309689215 eV f=   0.00000 In(1) 5d3/2-1/2 [ 54%] In(1) 5d3/2+3/2 [ 34%] In(1) 5d3/2-3/2 [ 12%]
+Eigen state      38 at              8.650976309689224 eV f=   0.00000 In(1) 5d3/2-3/2 [ 42%] In(1) 5d3/2-1/2 [ 36%] In(1) 5d3/2+3/2 [ 21%]
+Eigen state      39 at              8.654361850774599 eV f=   0.00000 In(1) 5d5/2+5/2 [ 53%] In(1) 5d5/2+1/2 [ 18%] In(1) 5d5/2+3/2 [ 15%] In(1) 5d5/2-1/2 [ 13%]
+Eigen state      40 at              8.654361850774631 eV f=   0.00000 In(1) 5d5/2+1/2 [ 38%] In(1) 5d5/2-3/2 [ 24%] In(1) 5d5/2-1/2 [ 18%] In(1) 5d5/2+5/2 [ 13%] In(1) 5d5/2+3/2 [  7%]
+Eigen state      41 at              8.654361850774636 eV f=   0.00000 In(1) 5d5/2+3/2 [ 39%] In(1) 5d5/2+5/2 [ 28%] In(1) 5d5/2+1/2 [ 14%] In(1) 5d5/2-3/2 [ 13%] In(1) 5d5/2-1/2 [  6%]
+Eigen state      42 at              8.654361850774659 eV f=   0.00000 In(1) 5d5/2-1/2 [ 57%] In(1) 5d5/2+3/2 [ 30%] In(1) 5d5/2+1/2 [  5%]
+Eigen state      43 at              8.654361850774704 eV f=   0.00000 In(1) 5d5/2-3/2 [ 58%] In(1) 5d5/2+1/2 [ 24%] In(1) 5d5/2+3/2 [  8%] In(1) 5d5/2-1/2 [  6%]
+Eigen state      44 at              8.654361850774768 eV f=   0.00000 In(1) 5d5/2-5/2 [ 98%]
+ 
+ CPU   : Total KS-DOS: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------
+                              Population Analysis 
+                           (valence electron numbers) 
+
+
+       El Site                                                                                             SUM       Excess electrons
+                    4s         4p         4d         5s         6s         5d         5p         6p    
+N_net  In   1    2.00000    6.00000   10.00000    2.00000    0.00000    0.00000    1.00000    0.00000    21.00000
+N_gros In   1    2.00000    6.00000   10.00000    2.00000    0.00000    0.00000    1.00000    0.00000    21.00000    0.00000
+
+
+total net   electron number:                                                                             21.00000
+total gross electron number:                                                                             21.00000    0.00000
+
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : Kohn-Sham equation: cpu time:           0.01 sec
+ 
+ 
+ CPU   : Net Occupation Numbers: cpu time:           0.00 sec
+ 
+|----------------------------------|
+|      ONSITE ORBITAL MOMENTS      |
+| atom   site    orbital moment    |
+|----------------------------------|
+| In       1         0.00000       |
+|----------------------------------|
+ 
+ CPU   : Net density: cpu time:           0.00 sec
+ 
+ 
+ CPU   : Occupation numbers: cpu time:           0.00 sec
+ 
+ 
+ CPU   : Overlap density: cpu time:           0.00 sec
+ 
+------------------------------------------------------------------------------
+                                Density Analysis
+site elem. Spin up       Spin down    Sum           Nuclear        Excess
+           (electrons)   (electrons)  (electrons)   (protons)      electrons
+------------------------------------------------------------------------------
+  1  In   24.50000000   24.50000000   49.00000000   49.00000000   -0.00000000
+------------------------------------------------------------------------------
+sum  :    24.50000000   24.50000000   49.00000000   49.00000000   -0.00000000
+------------------------------------------------------------------------------
+ 
+------------------------------------------------------------------------
+==========                      CHARGE                        ==========
+------------------------------------------------------------------------
+  nu. charge    el. charge    mag. moment     spin up       spin down
+       49.00    49.0000000      0.0000000    24.5000000     24.5000000
+ 
+-------------------------------------------------
+|  ATOM   |  SITE  |  MAG.MOMENT  |  NU.CHARGE  |
+-------------------------------------------------
+|   In    |   1    |  0.0000000   |     49.00   |
+-------------------------------------------------
+
+
+
+DENSITY AT ORIGIN: In(001)         173495.459912128106225
+
+
+
+ 
+ CPU   : Density calculation: cpu time:           0.00 sec
+ 
+ 
+------------------------------------------------------------------------
+==========                   TOTAL ENERGY                     ==========
+------------------------------------------------------------------------
+Ecore:    -3523.02774874
+EBand:    -3556.52131625
+T*S:         -0.00043901
+            total energy         kinetic energy    potential energy    ex.-corr. energy
+EE:       -5877.8885144590        6174.45561285     -11897.68222535       -154.66146295
+
+------------------------------------------------------------------------
+
+estack     :       -5877.88851446
+eav  ,deav :       -5877.88851446            0.00000000
+
+------------------------------------------------------------------------
+
+ 
+ CPU   : fplo step: cpu time:           0.01 sec
+ 
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : fplo cycle: cpu time:           0.01 sec
+ 
+SCF: 
+SCF: iteration  1  dimension  0  last deviation u=  0.69E-06 CONVERGED
+
+------------------------------------------------------------------------
+Writing =.dens ...!
+ 
+ CPU   : total fplo calculation: cpu time:           0.01 sec
+ 
+TERMINATION: Finished : SCF calculation

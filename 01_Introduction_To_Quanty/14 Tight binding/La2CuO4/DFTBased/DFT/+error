@@ -1,0 +1,15 @@
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  4s1 of atom La sort    1 at R_NN/2=    2.2232
+ seem to be rather big:      0.5303E-01
+ I suggest to treat it as semi core !
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  4p1 of atom La sort    1 at R_NN/2=    2.2232
+ seem to be rather big:      0.1207E+00
+ I suggest to treat it as semi core !
+WARNING in MODULE ORBITALBASIS(calc_basis):
+ The core states  4d1 of atom La sort    1 at R_NN/2=    2.2232
+ seem to be rather big:      0.4413E+00
+ I suggest to treat it as semi core !
+WARNING in MODULE WANNIER(make_wannier_fit):
+  There are unclear issues for hoppings of multiband Wannier functions, be carefull!
+

@@ -1,0 +1,26 @@
+function PlotSingleState(rho1, rho2, FileName)
+  local RadiusScale = 0.1
+  if #rho1~=#rho2 then return error("Length of psi1 and psi2 different") end
+  -- create new graphics image
+  -- canvas size in mm when exported to bitmap or svg we take ~28.346 pixels per mm (nice number in pixels per inch)
+  pl = Graphics.New({{"Canvas.Size.X",2+10*#rho1},{"Canvas.Size.Y",33}})
+  for i=1,#rho1 do
+    pl.Add( {"Arc", {(1+10*i)/(2+10*#rho1),22/33}, sqrt(Chop(rho2[i]))*RadiusScale }, {{"Close",true},{"Fill Color", 0x0000FF}})
+    pl.Add( {"Arc", {(1+10*i)/(2+10*#rho1),11/33}, sqrt(Chop(rho1[i]))*RadiusScale }, {{"Close",true},{"Fill Color", 0xFF0000}})
+  end
+  local SVGpl = Graphics.ToSVG(pl,{{"RelativeSize",false}})
+  local file = io.open(FileName,'w')
+  file:write(SVGpl)
+  file:close()
+end
+
+function PlotTimeDependentState(rho1, rho2, DirectoryName)
+  os.execute( "mkdir -p "..DirectoryName )
+  if #rho1~=#rho2 then return error("Length of rho1 and rho2 different") end
+  for i=1,#rho1 do
+    PlotSingleState(rho1[i],rho2[i],DirectoryName.."/pl_"..tostring(9999+i):sub(2)..".svg")
+  end
+end
+
+
+

@@ -1,0 +1,182 @@
+print("In many cases d^7 configurations in Oh symmetry (Co^{2+}) are different. "..
+      "This is partly due to the competition between Coulomb interactions and crystal field splitting. "..
+      "For most configurations the Hund's rule ground-state is a simultanoues eigenstate of the Coulomb "..
+      "and crystal field operator. For d^7 configurations this is not the case. Here we investigate this. "..
+      "For this we generate the eigenstates of the Coulomb operator and look at the interaction or the "..
+      "Crystal field operator on the basis of the Coulomb eigenstates.\n")
+
+print("The next part of the code defines operators on a d-shell.\n")
+NF=10
+NB=0
+IndexDn={0,2,4,6,8}
+IndexUp={1,3,5,7,9}
+ 
+-- Define spin and angular momentum operators.
+OppSx   =NewOperator("Sx"   ,NF,IndexUp,IndexDn)
+OppSy   =NewOperator("Sy"   ,NF,IndexUp,IndexDn)
+OppSz   =NewOperator("Sz"   ,NF,IndexUp,IndexDn)
+OppSsqr =NewOperator("Ssqr" ,NF,IndexUp,IndexDn)
+OppSplus=NewOperator("Splus",NF,IndexUp,IndexDn)
+OppSmin =NewOperator("Smin" ,NF,IndexUp,IndexDn)
+ 
+OppLx   =NewOperator("Lx"   ,NF,IndexUp,IndexDn)
+OppLy   =NewOperator("Ly"   ,NF,IndexUp,IndexDn)
+OppLz   =NewOperator("Lz"   ,NF,IndexUp,IndexDn)
+OppLsqr =NewOperator("Lsqr" ,NF,IndexUp,IndexDn)
+OppLplus=NewOperator("Lplus",NF,IndexUp,IndexDn)
+OppLmin =NewOperator("Lmin" ,NF,IndexUp,IndexDn)
+ 
+OppJx   =NewOperator("Jx"   ,NF,IndexUp,IndexDn)
+OppJy   =NewOperator("Jy"   ,NF,IndexUp,IndexDn)
+OppJz   =NewOperator("Jz"   ,NF,IndexUp,IndexDn)
+OppJsqr =NewOperator("Jsqr" ,NF,IndexUp,IndexDn)
+OppJplus=NewOperator("Jplus",NF,IndexUp,IndexDn)
+OppJmin =NewOperator("Jmin" ,NF,IndexUp,IndexDn)
+ 
+Oppldots=NewOperator("ldots",NF,IndexUp,IndexDn)
+
+OppIdentity = NewOperator(NF,NB,{{1}})
+
+print("The next part of the code defines the \"crystal field\" operators. These operators "..
+      "count the number of electrons in the orbitals on a basis of Kubic Harmonics (https://www.quanty.org/physics_chemistry/orbitals/k) "..
+      "The function NewOperator counts the electrons in basis state 2*i and 2*i+1 (start counting at 0) "..
+      "On a basis of Kubic harmonics this is the operator we want. The rest of the code is on a basis of "..
+      "the complex spherical harmonics. We thus rotate the operator from K to Y.\n")
+
+OppNK = {}
+OppNKName = {"Nx2y2","Nz2","Nyz","Nxz","Nxy"}
+for i=1,5 do
+  OppNK[i] = Chop(Rotate(NewOperator(10,0,{{2*(i-1),-2*(i-1),1},{2*(i-1)+1,-(2*(i-1)+1),1}}),Matrix.ConjugateTranspose(YtoKMatrix(2,{{"addSpin",true}}))))
+  OppNK[i].Name = OppNKName[i]
+end
+
+OppNeg = OppNK[1] + OppNK[2]
+OppNeg.Name = "Neg"
+OppNt2g = OppNK[3] + OppNK[4] + OppNK[5]
+OppNt2g.Name = "Nt2g"
+ 
+print("Next we define the Coulomb operator. We don't need this operator as we use that the eigenstates "..
+      "of Coulomb are the eigenstates of angular momentum operators\n")
+
+OppF0 = NewOperator("U",NF,IndexUp,IndexDn,{1,0,0})
+OppF0.Name="F0"
+OppF2 = NewOperator("U",NF,IndexUp,IndexDn,{0,1,0})
+OppF2.Name="F2"
+OppF4 = NewOperator("U",NF,IndexUp,IndexDn,{0,0,1})
+OppF4.Name="F4"
+
+print("We now define the states of the 4F multiplet with Sz=-3/2. We can do this by starting with the state "..
+      "with Lz=-3 and then acting with the L+ operator on this state.\n")
+
+
+psi0=NewWavefunction(NF,NB,{{"11 11 10 10 10",1}})
+psi0.Name = "psi(L=3 S=3/2 Lz=-3 Sz=-3/2)"
+
+psi1 = OppLplus * psi0
+psi1.Normalize()
+psi1.Name = "psi(L=3 S=3/2 Lz=-2 Sz=-3/2)"
+
+psi2 = OppLplus * psi1
+psi2.Normalize()
+psi2.Name = "psi(L=3 S=3/2 Lz=-1 Sz=-3/2)"
+
+psi3 = OppLplus * psi2
+psi3.Normalize()
+psi3.Name = "psi(L=3 S=3/2 Lz= 0 Sz=-3/2)"
+
+psi4 = OppLplus * psi3
+psi4.Normalize()
+psi4.Name = "psi(L=3 S=3/2 Lz= 1 Sz=-3/2)"
+
+psi5 = OppLplus * psi4
+psi5.Normalize()
+psi5.Name = "psi(L=3 S=3/2 Lz= 2 Sz=-3/2)"
+
+psi6 = OppLplus * psi5
+psi6.Normalize()
+psi6.Name = "psi(L=3 S=3/2 Lz= 3 Sz=-3/2)"
+
+psi4F={psi0,psi1,psi2,psi3,psi4,psi5,psi6}
+
+print("The 4F eigenstates are:\n",psi4F,"\n")
+
+print("We now can do the same for the 4P states. We just need a starting point, i.e. the 4P state with Lz=1. "..
+      "We can look at the 4F state with Lz=1 and realize that this is a linear combination of two determinants "..
+      "We now need a state that contains these two determinants and is orthogonal to the 4F state with Lz=1.\n")
+
+psi7=NewWavefunction(NF,NB,{{"10 11 11 10 10",sqrt(3/5)},{"11 10 10 11 10",-sqrt(2/5)}})
+psi7.Name = "psi(L=1 S=3/2 Lz=-1 Sz=-3/2)"
+
+psi8 = OppLplus * psi7
+psi8.Normalize()
+psi8.Name = "psi(L=1 S=3/2 Lz= 0 Sz=-3/2)"
+
+psi9 = OppLplus * psi8
+psi9.Normalize()
+psi9.Name = "psi(L=1 S=3/2 Lz= 1 Sz=-3/2)"
+
+psi4P = {psi7,psi8,psi9}
+
+print("The 4P eigenstates are:\n",psi4P,"\n")
+
+print("We can create a list of the 4F and 4P states\n")
+
+psiS32 = {psi0,psi1,psi2,psi3,psi4,psi5,psi6,psi7,psi8,psi9}
+
+print("And calcualte the overlap matrix (should be identity matrix)\n")
+
+print(Chop(Braket(psiS32,psiS32)))
+
+print("We now can calculate several expectation values for the 4F and 4P states\n")
+
+OppList = {OppLsqr,OppSsqr,OppLz,OppSz,OppNK[1],OppNK[2],OppNK[3],OppNK[4],OppNK[5],OppNeg,OppNt2g}
+
+PrintExpectationValues(psiS32,OppList)
+
+print("We see that the LSLzSz states are not eigenstates of the crystal field operator. "..
+      "The occupation of the kubic harmonic orbitals is non-integer. We now can calcualte the "..
+      "Crystal-field hamiltonian on the basis of the coulomb eignenstates. We here take a symmetry "..
+      "whereby all kubic harmonics have a different energy, but are the eigenstates. "..
+      "We then calcualte the eigenstates of this operator.\n")
+
+
+HCF = Braket(psiS32,16*OppNK[1] + 8*OppNK[2] + 4*OppNK[3] + 2*OppNK[4] + 1*OppNK[5],psiS32)
+HCF = (HCF+ConjugateTranspose(HCF))/2
+
+valCF,funCF = Eigensystem(HCF)
+funCF = Chop(funCF)
+print(funCF)
+
+psiCF={}
+for i=1,10 do
+  psiCF[i] = 0 * psiS32[1]
+  for j=1,10 do
+    psiCF[i] = psiCF[i] + funCF[i][j] * psiS32[j]
+  end
+  psiCF[i] = Chop(psiCF[i])
+end
+
+print("The expectation values on a basis of the crystal field eigenstates are:\n")
+
+PrintExpectationValues(psiCF,OppList)
+
+print("The overlap of the crystalfield and Coulomb eigenstates is\n")
+
+print(Braket(psiCF,psiS32))
+
+print("We can look at the total projection into the 4F and 4P state\n")
+
+O4F={}
+O4P={}
+for i=1,10 do
+  O4F[i]=0
+  O4P[i]=0
+  for j=1,7 do
+    O4F[i] = O4F[i] + (psiCF[i] * psi4F[j]) * (psi4F[j] * psiCF[i])
+  end
+  for j=1,3 do
+    O4P[i] = O4P[i] + (psiCF[i] * psi4P[j]) * (psi4P[j] * psiCF[i])
+  end
+end
+
+PrintExpectationValues(psiCF,OppList,{{"4F",O4F},{"4P",O4P}})

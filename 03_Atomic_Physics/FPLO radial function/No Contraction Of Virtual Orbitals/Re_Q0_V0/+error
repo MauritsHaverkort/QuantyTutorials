@@ -1,0 +1,30 @@
+WARNING in MODULE DIRACSOLVER(solver2):
+ final node number incorrect, sorry! found  11 need   1
+WARNING in MODULE DIRACSOLVER(solver2):
+ final node number incorrect, sorry! found  10 need   1
+WARNING in MODULE DIRACSOLVER(solver2):
+ final node number incorrect, sorry! found   5 need   2
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.1361E-001
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.3510E-002
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.2014E-003
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.2195E-003
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.2117E+009
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.1929E-003
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.3901E-004
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.2949E+007

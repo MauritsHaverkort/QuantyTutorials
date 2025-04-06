@@ -1,0 +1,9 @@
+WARNING in MODULE DIRACSOLVER(solver2):
+  Sorry, no solutions found after   80 iterations 
+ Cost function        -0.587797540615100        
+
+WARNING in MODULE DIRACSOLVER(solver2):
+ final node number incorrect, sorry! found   2 need   1
+WARNING in MODULE MOLPOT(molpottogrid):
+ Numerical inaccuracy in vxc/exc calculation! 
+ maxerror= 0.3008E+009

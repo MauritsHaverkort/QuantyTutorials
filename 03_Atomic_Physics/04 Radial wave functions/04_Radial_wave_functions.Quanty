@@ -1,0 +1,72 @@
+-- The subdirectory in this folder contains some scripts that use FPLO to get the
+-- atomic radial wave functions. These are calculated on a DFT level. FPLO can do much
+-- more (also solids and molecules), but all calculations start with the atomic eigenstates
+-- In later tutorials we will focus on the FPLO part, here we will just use the results
+-- For your convenience we already performed the calculations for all atoms. Either in
+-- the non-relativistic approximation or in the full relativistic approximation. (i.e.
+-- solving the Schroedinger equation or solving the Dirac equation.) Within a mean-field
+-- approximation.
+
+-- this scripts reads these functions into Quanty. In Quanty you then have an 
+-- interpolationFunction object. These are functions or tables that you can evaluate
+-- or do arithmetic on.
+-- See https://www.quanty.org/documentation/language_reference/objects/interpolatingfunction/start
+-- for documentation
+
+
+dofile("04_Utility_Functions.Quanty")
+
+
+print("========== Example 1 ============")
+
+
+dir="../FPLO radial function/Standard FPLO Basis Non Relativistic/Ni/"
+PnlNiNonRel = ReadFPLOBasisFunctions({"3d","4s"},dir.."+fval.001.1")
+
+pdfplot({PnlNiNonRel[1],PnlNiNonRel[2]}, 0, 5, "r", "Pnl", {"3d","4s"}, "Ni3d4s")
+
+
+print("The norm of the functions\n")
+
+print("Ni 3d")
+print(InterpolatingFunction.Integrate(PnlNiNonRel[1]*PnlNiNonRel[1]))
+print("Ni 4s")
+print(InterpolatingFunction.Integrate(PnlNiNonRel[2]*PnlNiNonRel[2]))
+print("overlap Ni 3d with Ni 4s")
+print(InterpolatingFunction.Integrate(PnlNiNonRel[1]*PnlNiNonRel[2]))
+
+
+print("========== Example 2 ============")
+print("comparison of the 2p radial wave funciton of Au in the non-relativistic")
+print("and full relativistic approximation")
+
+-- We first read the wave functions into Quanty
+
+dir="../FPLO radial function/Standard FPLO Basis Non Relativistic/Au/"
+PnlAuNonRel = ReadFPLOBasisFunctions({"2p"},dir.."+fcor.001.1")
+
+dir="../FPLO radial function/Standard FPLO Basis Full Relativistic/Au/"
+PnlAuFullRelG, PnlAuFullRelF = ReadFPLOBasisFunctions({"2p1/2","2p3/2"},dir.."+fcor.001.1",dir.."+fcor.001.2")
+
+-- The function ReadFPLOBasisFunctions returns a list of all radial wave functions 
+-- The order of the functions returned relates to the list of orbital indices given
+-- as input. 
+
+pdfplot({PnlAuNonRel[1],PnlAuFullRelG[1],PnlAuFullRelG[2],PnlAuFullRelF[1],PnlAuFullRelF[2]}, 0, 0.4, "r", "Pnl", {"2p","2p_{1/2} - large","2p_{3/2} - large","2p_{1/2} - small","2p_{3/2} - small"}, "Au2p")
+
+print("The norm of the functions\n")
+
+print("2p in the non-relativistic approximation")
+print(InterpolatingFunction.Integrate(PnlAuNonRel[1]*PnlAuNonRel[1]))
+print("2p_{1/2} large part")
+print(InterpolatingFunction.Integrate(PnlAuFullRelG[1]*PnlAuFullRelG[1]))
+print("2p_{1/2} small part")
+print(InterpolatingFunction.Integrate(PnlAuFullRelF[1]*PnlAuFullRelF[1]))
+print("2p_{1/2} sum of small and large part")
+print(InterpolatingFunction.Integrate(PnlAuFullRelG[1]*PnlAuFullRelG[1]) + InterpolatingFunction.Integrate(PnlAuFullRelF[1]*PnlAuFullRelF[1]))
+print("2p_{3/2} large part")
+print(InterpolatingFunction.Integrate(PnlAuFullRelG[2]*PnlAuFullRelG[2]))
+print("2p_{3/2} small part")
+print(InterpolatingFunction.Integrate(PnlAuFullRelF[2]*PnlAuFullRelF[2]))
+print("2p_{3/2} sum of small and large part")
+print(InterpolatingFunction.Integrate(PnlAuFullRelG[2]*PnlAuFullRelG[2]) + InterpolatingFunction.Integrate(PnlAuFullRelF[2]*PnlAuFullRelF[2]))

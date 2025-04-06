@@ -1,0 +1,106 @@
+-- In the next example we look at the PES, IPES, CPES and XAS spectra
+-- of an Anderson Impurity model. We include a ligand bath that
+-- can both accept and donate electrons and is metallic
+
+-- Function Create Bath Discretisation for a constant DOS and hopping
+function CreateDiscreteAndersonImpurityModelGreensfunction(Energies,NumberOfPointsPerInterval,tBathperSqrteV,epsilonImp)
+  local EBath={0,epsilonImp}
+  local tBath={1}
+  for i=1,(#Energies)-1 do
+    local dE = (Energies[i+1]-Energies[i]) / (NumberOfPointsPerInterval[i])
+    for j=1,NumberOfPointsPerInterval[i] do
+      EBath[#EBath+1] = Energies[i] + (j-0.5)*dE
+      tBath[#tBath+1] = tBathperSqrteV * sqrt(dE)
+    end
+  end
+  return ResponseFunction.New({EBath,tBath,mu=0,type="And", name="GAnd"})
+end
+
+-- The parameters we use in this calculation
+
+t = 0.1
+epsilonImp = 0
+U = 2
+Q = 2
+
+G = CreateDiscreteAndersonImpurityModelGreensfunction({-1,1},{201},t,epsilonImp)
+
+GN = ResponseFunction.ChangeType(G,"Nat")
+
+H0, BitMask = ResponseFunction.ToOperator(GN,{{"AddSpin",true},{"FermionShift",2}})
+
+
+H1    = NewOperator(BitMask.NF, 0, {{2,-2,3,-3,U},{2,-2,-U/2},{3,-3,-U/2}})
+Hcore = Q * ( ( NewOperator(BitMask.NF,0, {{0,-0,1},{1,-1,1}}) - 2) * NewOperator(BitMask.NF,0, {{2,-2,1},{3,-3,1}}) - NewOperator(BitMask.NF,0, {{0,-0,1},{1,-1,1}}) )
+
+H = H0 + H1 + Hcore
+
+Nfluct = 1
+StartRestrictions = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal,BitMask.NBathVal},{BitMask.BathCon,0,0},{BitMask.ImpurityExtUp,1,1},{BitMask.ImpurityExtDn,1,1},{BitMask.Core,2,2}}
+RestrictionsGS    = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-Nfluct,BitMask.NBathVal},{BitMask.BathCon,0,Nfluct}}
+RestrictionsPES   = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-Nfluct-1,BitMask.NBathVal},{BitMask.BathCon,0,Nfluct}}
+RestrictionsIPES  = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-Nfluct,BitMask.NBathVal},{BitMask.BathCon,0,Nfluct+1}}
+RestrictionscPES  = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-Nfluct,BitMask.NBathVal},{BitMask.BathCon,0,Nfluct}}
+RestrictionsXAS   = {BitMask.NF,0,{BitMask.BathVal,BitMask.NBathVal-Nfluct,BitMask.NBathVal},{BitMask.BathCon,0,Nfluct}}
+
+psi = Eigensystem(H,StartRestrictions,1,{{"Restrictions",RestrictionsGS}})
+
+E0 = Braket(psi,H,psi)
+print("Ground state energy ",E0)
+rho = DensityMatrix(psi)
+print("Ground state density matrix")
+print(rho)
+
+
+TPES  = NewOperator("An",BitMask.NF,2)
+TIPES = NewOperator("Cr",BitMask.NF,2)
+TcPES = NewOperator("An",BitMask.NF,0)
+TXAS  = NewOperator("Cr",BitMask.NF,2) * NewOperator("An",BitMask.NF,0) + NewOperator("Cr",BitMask.NF,3) * NewOperator("An",BitMask.NF,1)
+
+Emin=-10
+Emax= 10
+Gamma=0.1
+NE=1000
+NTri = 30 -- this is a low number to make the tutorial fast. Once the calculations are working increase this to get better spectra
+
+
+SPES,  GPES  = CreateSpectra(H, TPES,  psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsPES} })
+SIPES, GIPES = CreateSpectra(H, TIPES, psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsIPES}})
+ScPES, GcPES = CreateSpectra(H, TcPES, psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionscPES}})
+SXAS,  GXAS  = CreateSpectra(H, TXAS,  psi, {{"NE",NE},{"Emin",Emin},{"Emax",Emax},{"Gamma",Gamma},{"NTri",NTri},{"Restrictions",RestrictionsXAS}})
+
+G = Chop( GIPES[1]  + ResponseFunction.InvertEnergy(GPES[1]) )
+
+GammaL=0
+GammaG=0.05
+
+Pl  = Graphics.Plot(G, GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"Frame",{{"Ymin",0},{"Ymax",30},{"Xmin",-4},{"Xmax",4},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("G.svg",'w')
+file:write(PlSVG)
+file:close()
+
+GammaL=0
+GammaG=0.05
+Pl  = Graphics.Plot(GXAS[1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"Frame",{{"Ymin",0},{"Ymax",30},{"Xmin",-4},{"Xmax",4},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("XAS.svg",'w')
+file:write(PlSVG)
+file:close()
+
+GammaL=0
+GammaG=0.05
+Pl  = Graphics.Plot(GcPES[1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"Frame",{{"Ymin",0},{"Ymax",30},{"Xmin",-4},{"Xmax",4},{"dYTick",5},{"dXTick",0.5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl)
+file,err = io.open("cPES.svg",'w')
+file:write(PlSVG)
+file:close()
+
+-- One warning. If you increase the number of bath sites the hopping matrix elements
+-- become small. We normally converge to an energy variance of sqrt(DBL_EPSILON) or roughly 10^-6.
+-- This might not be enough and you can get states that are not well converged. In this case
+-- you need to increase the accuracy. Add {"zero",1E-10} to the options of eigensystem.
+
+
+
+

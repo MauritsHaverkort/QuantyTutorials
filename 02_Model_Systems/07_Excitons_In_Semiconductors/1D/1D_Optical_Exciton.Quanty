@@ -1,0 +1,462 @@
+dofile("Aditional_Functions.Quanty")
+
+
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+-- parameters used within the calculation
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+
+
+ValenceBandWidth    = 2
+ConductionBandWidth = 6
+Gap                 = 2
+                 
+Valence_sssigma    = -ValenceBandWidth/4
+Conduction_ppsigma =  ConductionBandWidth/4
+Valence_epsilon    = -ValenceBandWidth/2 - Gap/2
+Conduction_epsilon =  ConductionBandWidth/2 + Gap/2
+
+U                  = 0
+URange             = 1
+NSite              = 100
+NKrylov            = 200
+
+kExcitonWavePacket     = pi/2
+WidthExcitonWavePacket = 2
+
+tMax = 80        -- units such that hbar = 1
+dt   = 0.2
+
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+-- Below follows the script
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+
+
+print("Start without interactions")
+TimeStart("Without Interactions")
+------------------------------------------------------------------------------------------
+-- Without interactions
+------------------------------------------------------------------------------------------
+
+-- create tight binding model ------------------------------------------------------------
+
+HTB = NewTightBinding()
+HTB.Name = "Model semi-conductor"
+HTB.Cell = {{1,0,0},
+            {0,1,0},
+            {0,0,1}}
+            
+-- The atom positions are 
+                 
+HTB.Atoms = { {"V", {      0,0,0},       {{"s", {"0"}}}},
+              {"C", {sqrt(3),1,0},       {{"p", {"0"}}}} }
+
+
+
+              
+HTB.Hopping  = {{"V.s","V.s",{ 0,0,0},{{Valence_epsilon}}},
+				{"C.p","C.p",{ 0,0,0},{{Conduction_epsilon}}},
+				{"V.s","V.s",{ 1,0,0},{{Valence_sssigma}}},
+				{"V.s","V.s",{-1,0,0},{{Valence_sssigma}}},
+				{"C.p","C.p",{ 1,0,0},{{Conduction_ppsigma}}},
+				{"C.p","C.p",{-1,0,0},{{Conduction_ppsigma}}},
+				
+			   }
+		
+-- Calculate the local Green's function (density of states) ------------------------------
+G0 = Chop(CalculateG(HTB, {{"NK",{500,1,1}},{"Emin",-10},{"Emax",10},{"NE",400}}))
+
+-- make a plot of the local Green's function
+PlotPoints = 200
+Emin=-10
+Emax= 10
+dETick=10
+dYtick=0.5
+YRange=2
+PlG  = Graphics.Plot(G0, {{"PlotPoints",PlotPoints},
+						  {"LineStyle",{{},
+						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("G0local.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+-- Calculate the Band-structure (poles of Gkk) -------------------------------------------
+function EigenFunctionToCharacter_Valence(fun)
+  return Complex.Re( fun[1]*Conjugate(fun[1]) )
+end
+function EigenFunctionToCharacter_Conduction(fun)
+  return Complex.Re( fun[2]*Conjugate(fun[2]) )
+end
+
+-- define the k-path
+
+kpath = { {"X",{-pi,0,0}} , 100 , {"Gamma",{0,0,0}} , 100 ,  {"X",{pi,0,0}} } 
+
+-- calculate the energies
+
+BandEnergies, Character_Valence, Character_Conduction = TightBinding.CalculateBands(HTB,kpath,EigenFunctionToCharacter_Valence,EigenFunctionToCharacter_Conduction)
+
+-- plot the bands
+
+pl = Graphics.PlotBands(kpath,BandEnergies, Character_Valence, 0*Character_Conduction, Character_Conduction, {{"LineWidth",0.001},{"Frame",{{"Ymin",-10},{"Ymax",10},{"dYTick",2},{"YLabel","Energy"}}}});
+
+-- save plot to disk
+
+SVGpl = Graphics.ToSVG(pl,{{"RelativeSize",true}})
+file = io.open("Bands.svg",'w')
+file:write(SVGpl)
+file:close()		
+
+-- Time propagation of electron and hole -------------------------------------------------
+-- we start at t=0 in the state psi0
+-- we need to calculate psi(t) = e^{-I H t * 2 * pi} . psi0
+-- we can do this by transforming H to its eigenbasis using a Fourier transform
+-- UFT^* . H . UFT^T is diagonal
+-- We thus have
+-- psi(t) = e^{-I H t} . psi0
+--        = UFT^T . UFT^* . e^{-I H t} . UFT^T . UFT^* . psi0
+--        = UFT^T . e^{-I (UFT^* . H . UFT^T) t} . UFT^* . psi0
+
+  -- As we need a real-space representation we use a finite size supercell of length NSite
+  -- we separate the valence and conduction bands
+Hval, AtomPos, Kvec = CreateClusterHamiltonian(Rotate(HTB,{{1,0}},{ {"V", {0,0,0} } }), {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},{{"AddSpin",false}, {"ReturnTBCellPositions",true}, {"ReturnTBKVectors",true}})
+Hcon, AtomPos, Kvec = CreateClusterHamiltonian(Rotate(HTB,{{0,1}},{ {"C", {0,0,0} } }), {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},{{"AddSpin",false}, {"ReturnTBCellPositions",true}, {"ReturnTBKVectors",true}})
+
+Hval = OperatorToMatrix(Hval)
+Hcon = OperatorToMatrix(Hcon)
+
+  -- Here we look at a particle / wave-packet created at x=0 propagating through the lattice
+  -- The wave packet has carrying frequency kExcitonWavePacket
+  -- The wave packet has width WidthExcitonWavePacket
+  
+psi0 = {}
+for j=1,#AtomPos do
+  psi0[j]=0
+end
+norm = 0
+for j=-floor(3*WidthExcitonWavePacket),ceil(3*WidthExcitonWavePacket) do
+  jj = j+1+floor(3*WidthExcitonWavePacket)
+  psi0[jj] = exp(I * kExcitonWavePacket * AtomPos[jj][1]) * exp(-log(2) * ((AtomPos[jj][1]-AtomPos[1+floor(3*WidthExcitonWavePacket)][1])/WidthExcitonWavePacket)^2)
+  norm = norm + Complex.Re(psi0[jj] * Conjugate(psi0[jj]))
+end
+norm = sqrt(1/norm)
+for j=-floor(3*WidthExcitonWavePacket),ceil(3*WidthExcitonWavePacket) do
+  jj = j+1+floor(3*WidthExcitonWavePacket)
+  psi0[jj] = Chop(psi0[jj] * norm,1E-10)
+end
+
+  -- rotate to eigenbasis by using a Fourier transform
+
+UFT = {}
+for k=1,#Kvec do
+  UFT[k]={}
+  for j=1,#AtomPos do
+    UFT[k][j] = Chop( sqrt(1/NSite) * exp(I*(Kvec[k][1]*AtomPos[j][1]+Kvec[k][2]*AtomPos[j][2]+Kvec[k][3]*AtomPos[j][3])) , 1E-10)
+  end
+end
+
+psi0k = Matrix.Conjugate(UFT) * Matrix.Transpose({psi0})
+tempval =  Chop( Matrix.Conjugate(UFT)*Hval*Matrix.Transpose(UFT), 1E-10)
+tempcon =  Chop( Matrix.Conjugate(UFT)*Hcon*Matrix.Transpose(UFT), 1E-10)
+epsilonkval = {}
+epsilonkcon = {}
+for i=1,NSite do
+  epsilonkval[i] = tempval[i][i]
+  epsilonkcon[i] = tempcon[i][i]
+end
+
+  -- calculate the time dependent wave function and local density
+psitListval={}
+rhotListval={}
+psitListcon={}
+rhotListcon={}
+UFTtrans = Matrix.Transpose(UFT)
+i=1
+psitk = {}
+for t=0,tMax,dt do
+  -- vak
+  for j=1,#psi0k do
+    psitk[j] = exp( -I * t * epsilonkval[j]) * psi0k[j][1]
+  end
+  psitListval[i] = UFTtrans * Matrix.Transpose({psitk})
+  rhotListval[i]={}
+  for j=1,#psi0k do
+    rhotListval[i][j] = psitListval[i][j][1] * Conjugate( psitListval[i][j][1] )
+  end
+  -- con
+  for j=1,#psi0k do
+    psitk[j] = exp( -I * t * epsilonkcon[j]) * psi0k[j][1]
+  end
+  psitListcon[i] = UFTtrans * Matrix.Transpose({psitk})
+  rhotListcon[i]={}
+  for j=1,#psi0k do
+    rhotListcon[i][j] = psitListcon[i][j][1] * Conjugate( psitListcon[i][j][1] )
+  end
+  i = i + 1
+end
+
+PlotTimeDependentState(rhotListval, rhotListcon, "NonInteracting")
+
+TimeEnd("Without Interactions")
+TimeStart("With Interactions")
+print("Start with interactions")
+------------------------------------------------------------------------------------------
+-- With interactions
+------------------------------------------------------------------------------------------
+
+-- add Coulomb interaction between holes in valence band and electrons in conduction band
+
+NFloc = 2
+NBloc = 0
+--Hloc = NewOperator(NFloc, NBloc, {{0,-0,1,-1,   U},{1,-1,-U}})
+--H, AtomPos, Kvec = CreateClusterHamiltonian(HTB, {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},Hloc,{{"AddSpin",false}, {"ReturnTBCellPositions",true}, {"ReturnTBKVectors",true}})
+
+
+H0, AtomPos, Kvec = CreateClusterHamiltonian(HTB, {"periodic", {{NSite,0,0},{0,1,0},{0,0,1}}},{{"AddSpin",false}, {"ReturnTBCellPositions",true}, {"ReturnTBKVectors",true}})
+OppVec = {}
+k=1
+for i=0,NSite-1 do
+  for j=i-URange,i+URange do
+    OppVec[k] = {(2*i),-(2*i),((2*(j%NSite))+1),-((2*(j%NSite))+1), U}
+    k = k + 1
+  end
+  OppVec[k] = {(2*i+1),-(2*i+1),-U*(2*URange+1)}
+  k = k + 1
+end
+H1 = NewOperator(2*NSite,0,OppVec)
+H = H0 + H1
+
+
+
+-- For simplicity it is nice to talk about holes in the valence band and electrons in the conduction band. 
+-- We here transform the operators acting on the valence band to holes
+
+Index_Valence={}
+for i=1,NSite do
+  Index_Valence[i] = 2*(i-1)
+end
+H = OperatorToHoles(H, Index_Valence)
+H = Chop(H - H.Offset)
+
+-- local density of states 
+-- hole and electron creation operators
+Tval = {}
+Tcon = {}
+for i=1,NSite do
+  Tval[i] = NewOperator(2*NSite, 0, {{2*(i-1),  1}})
+  Tcon[i] = NewOperator(2*NSite, 0, {{2*(i-1)+1,1}})
+end
+
+vacstr=""
+for i=1,NSite do
+  vacstr=vacstr.."00"
+end
+psivac=NewWavefunction(2*NSite, 0, { {vacstr,1} } )
+
+Spec, G = CreateSpectra(H,{Tval[1],Tcon[1]},psivac,{{"Tensor",true}})
+
+-- make a plot of the local Green's function
+PlotPoints = 200
+Emin=-10
+Emax= 10
+dETick=5
+dYtick=0.5
+YRange=2
+PlG  = Graphics.Plot(G , {{"PlotPoints",PlotPoints},
+						  {"LineStyle",{{},
+						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("Glocal.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+
+-- optics A
+
+  -- Here we look at a particle hole / wave-packet created at x=0 propagating through the lattice
+  -- The wave packet has carrying frequency kExcitonWavePacket
+  -- The wave packet has width WidthExcitonWavePacket
+
+TWPval = 0
+TWPcon = 0
+for i=1,NSite do
+  if(Chop(psi0[i])~=0) then
+    TWPval = TWPval + psi0[i] * Tval[i] 
+    TWPcon = TWPcon + psi0[i] * Tcon[i] 
+  end
+end
+TOpt = Chop(TWPval * TWPcon)
+psivc0 = TOpt * psivac
+
+TimeStart("CreateSpectra")
+print("CreateSpectra")
+SpecOpt, GOpt, psiKrylov = CreateSpectra(H,TOpt,psivac,{{"KrylovBasis",true},{"NTri",NKrylov},{"DenseBorder",0}})
+TimeEnd("CreateSpectra")
+
+-- make a plot of the local Green's function
+PlotPoints = 200
+Emin=-5
+Emax= 15
+dETick=5
+dYtick=0.5
+YRange=2
+PlG  = Graphics.Plot(GOpt , {{"PlotPoints",PlotPoints},
+						     {"LineStyle",{{},
+						                   {{"LineWidth",0.004},{"LineColor",0xFF000080}},
+							               {{"LineWidth",0.004},{"LineColor",0xFF800000}}}},
+						     {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GOptA.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+-- Calculate the time dependent wave packet on the Krylov basis
+TimeStart("Time Dependent A")
+
+HKrylov = ResponseFunction.ToMatrix(GOpt[1])
+
+
+  -- rotate to eigenbasis by usingEigensystem
+
+Energy, psiEigenKrylov = Eigensystem(HKrylov)
+
+  -- calculate the time dependent wave function and local density
+psitListKrylov={}
+rhoListvalcon={{},{}}
+psi0Krylov = {1}
+for i=2,#psiEigenKrylov do
+  psi0Krylov[i]=0
+end
+
+psi0EigenKrylov = Matrix.Conjugate(psiEigenKrylov) * Matrix.Transpose({psi0Krylov})
+
+psiEigenKrylovtrans = Matrix.Transpose(psiEigenKrylov)
+i=1
+psitListEigenKrylov = {}
+io.write("Begin time ")
+for t=0,tMax,dt do
+  io.write(tostring(i).." ")
+  io.flush()
+  for j=1,#psi0EigenKrylov do
+    psitListEigenKrylov[j] = exp( -I * t * Energy[j]) * psi0EigenKrylov[j][1]
+  end
+  psitListKrylov[i] = psiEigenKrylovtrans * Matrix.Transpose({psitListEigenKrylov})
+  psitemp = Chop(psitListKrylov[i][1][1]) * psiKrylov[1]
+  for j=2,#psitListKrylov[i] do
+    psitemp = psitemp + Chop(psitListKrylov[i][j][1] * psiKrylov[j] ,1E-10)
+  end
+  rhotemp = DensityMatrix(psitemp)
+  rhoListvalcon[1][i]={}
+  rhoListvalcon[2][i]={}
+  for j=1,NSite do
+    rhoListvalcon[1][i][j] = rhotemp[2*j-1][2*j-1]
+    rhoListvalcon[2][i][j] = rhotemp[2*j  ][2*j  ]
+  end
+  i = i + 1
+end
+print("\n")
+
+PlotTimeDependentState(rhoListvalcon[1], rhoListvalcon[2], "InteractingA")
+
+
+TimeEnd("Time Dependent A")
+
+-- optics B
+
+  -- Here we look at a particle hole / wave-packet created at x=0 propagating through the lattice
+  -- The wave packet has carrying frequency kExcitonWavePacket
+  -- The wave packet has width WidthExcitonWavePacket
+
+TOpt = 0
+for i=1,NSite do
+  if(Chop(psi0[i])~=0) then
+    TOpt = TOpt + psi0[i] * Tval[i] * Tcon[i] 
+  end
+end
+TOpt = Chop(TOpt)
+psivc0 = TOpt * psivac
+
+TimeStart("CreateSpectra")
+print("CreateSpectra")
+SpecOpt, GOpt, psiKrylov = CreateSpectra(H,TOpt,psivac,{{"KrylovBasis",true},{"NTri",NKrylov},{"DenseBorder",0}})
+TimeEnd("CreateSpectra")
+
+-- make a plot of the local Green's function
+PlotPoints = 200
+Emin=-5
+Emax= 15
+dETick=5
+dYtick=0.5
+YRange=2
+PlG  = Graphics.Plot(GOpt , {{"PlotPoints",PlotPoints},
+						     {"LineStyle",{{},
+						                   {{"LineWidth",0.004},{"LineColor",0xFF000080}},
+							               {{"LineWidth",0.004},{"LineColor",0xFF800000}}}},
+						     {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("GOptB.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+-- Calculate the time dependent wave packet on the Krylov basis
+TimeStart("Time Dependent B")
+
+HKrylov = ResponseFunction.ToMatrix(GOpt[1])
+
+
+  -- rotate to eigenbasis by usingEigensystem
+
+Energy, psiEigenKrylov = Eigensystem(HKrylov)
+
+  -- calculate the time dependent wave function and local density
+psitListKrylov={}
+rhoListvalcon={{},{}}
+psi0Krylov = {1}
+for i=2,#psiEigenKrylov do
+  psi0Krylov[i]=0
+end
+
+psi0EigenKrylov = Matrix.Conjugate(psiEigenKrylov) * Matrix.Transpose({psi0Krylov})
+
+psiEigenKrylovtrans = Matrix.Transpose(psiEigenKrylov)
+i=1
+psitListEigenKrylov = {}
+io.write("Begin time ")
+for t=0,tMax,dt do
+  io.write(tostring(i).." ")
+  io.flush()
+  for j=1,#psi0EigenKrylov do
+    psitListEigenKrylov[j] = exp( -I * t * Energy[j]) * psi0EigenKrylov[j][1]
+  end
+  psitListKrylov[i] = psiEigenKrylovtrans * Matrix.Transpose({psitListEigenKrylov})
+  psitemp = Chop(psitListKrylov[i][1][1]) * psiKrylov[1]
+  for j=2,#psitListKrylov[i] do
+    psitemp = psitemp + Chop(psitListKrylov[i][j][1] * psiKrylov[j] ,1E-10)
+  end
+  rhotemp = DensityMatrix(psitemp)
+  rhoListvalcon[1][i]={}
+  rhoListvalcon[2][i]={}
+  for j=1,NSite do
+    rhoListvalcon[1][i][j] = rhotemp[2*j-1][2*j-1]
+    rhoListvalcon[2][i][j] = rhotemp[2*j  ][2*j  ]
+  end
+  i = i + 1
+end
+print("\n")
+
+PlotTimeDependentState(rhoListvalcon[1], rhoListvalcon[2], "InteractingB")
+
+TimeEnd("Time Dependent B")
+
+
+
+TimeEnd("With Interactions")
+TimePrint()

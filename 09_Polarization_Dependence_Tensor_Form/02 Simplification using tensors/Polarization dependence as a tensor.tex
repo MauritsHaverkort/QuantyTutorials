@@ -1,0 +1,96 @@
+\documentclass[aps,prc,twocolumn,superscriptaddress]{revtex4-1}
+
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage[caption=false]{subfig}
+\usepackage{amssymb}
+\usepackage{color}
+\usepackage{bbold}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{tikz}
+\usepackage{blkarray}
+
+\hypersetup{
+    colorlinks,
+    citecolor=black,
+    filecolor=black,
+    linkcolor=black,
+    urlcolor=black}
+
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\braket}[1]{\left\langle #1 \right\rangle}
+\newcommand{\bpsi}[1]{\left\langle \psi_0 \left| #1 \right| \psi_0 \right\rangle}
+
+
+\begin{document}
+
+\title{Linear and circular dichroism, trichroism, tetrachroism, pentachroism, hexachroism, heptachroism, octochroism, and enneachroism represented by a single tensor.}
+
+
+\author{M. W. Haverkort}
+\affiliation{Institute for Theoretical Physics, Heidelberg University, Philosophenweg 19, 69120 Heidelberg, Germany}
+
+
+\date{\today}
+
+\begin{abstract}
+
+
+
+
+\end{abstract}
+
+\pacs{}
+
+\maketitle
+
+In the previous example we've seen that the XAS spectra of NiO change according to the polarisation used. For a system with low enough symmetry the obtained absorption spectra will be different for each possible direction of the polarisation of the light, seemingly leading to infinichroism. (Infinite many different possible colors of the sample accrdoing to the direction one looks at the sample)
+
+There are relations between the spectra measured in different directions. One could assume that the spectrum with polarisation parallel or perpendicular to the magnetisation in cubic symmetry would be different and all other spectra could be given as a linear combination of these two. In spherical symmetry (plus a magnetisation) that would definitely be true. As our previous example showed, it is not that simple if the crystal has cubic symmetry. (And even worse if the point-group symmetry is lower). 
+
+We can find the relations between the different polarisation directions by representing the absorption as a tensor (The conductivity tensor).
+
+For an arbitrary polarisation direction $\vec{\varepsilon} = \alpha \hat{x} + \beta \hat{y} + \gamma \hat{z}$ we can define the absorption as:
+\begin{equation}
+I_{XAS}(\omega) = -\frac{1}{\pi} \mathrm{Im} \bpsi{T_{\vec{\varepsilon}}^{\dag} G(\omega) T_{\vec{\varepsilon}}^{\phantom{\dag}} },
+\end{equation}
+with $T_{\vec{\varepsilon}}^{\phantom{\dag}}$ the polarisation dependent dipole operator, 
+\begin{equation}
+G(\omega)=\frac{1}{\omega-H+\mathrm{i}\Gamma/2}
+\end{equation}
+the Green's operator, $H$ the Hamiltonian and $\Gamma$ the lifetime of the excited states. The dipole operator for a polarization $\vec{\varepsilon} = \alpha \hat{x} + \beta \hat{y} + \gamma \hat{z}$ can be written as:
+\begin{equation}
+T_{\vec{\varepsilon}}^{\phantom{\dag}} = \alpha T_{\hat{x}}^{\phantom{\dag}} + \beta T_{\hat{y}}^{\phantom{\dag}} + \gamma T_{\hat{z}}^{\phantom{\dag}}
+\end{equation}
+resulting in the absorption given as:
+\begin{widetext}
+\begin{alignat*}{5}
+I_{XAS}(\omega) = -\frac{1}{\pi} \mathrm{Im} \big[ &     & \alpha^* \alpha \bpsi{T_{\hat{x}}^{\dag} G(\omega) T_{\hat{x}}^{\phantom{\dag}} } & \,+\, \alpha^* \beta \bpsi{T_{\hat{x}}^{\dag} G(\omega) T_{\hat{y}}^{\phantom{\dag}} } & \,+\, \alpha^* \gamma \bpsi{T_{\hat{x}}^{\dag} G(\omega) T_{\hat{z}}^{\phantom{\dag}} } &\\
+\nonumber                                          & +\, &  \beta^* \alpha \bpsi{T_{\hat{y}}^{\dag} G(\omega) T_{\hat{x}}^{\phantom{\dag}} } & \,+\,  \beta^* \beta \bpsi{T_{\hat{y}}^{\dag} G(\omega) T_{\hat{y}}^{\phantom{\dag}} } & \,+\,  \beta^* \gamma \bpsi{T_{\hat{y}}^{\dag} G(\omega) T_{\hat{z}}^{\phantom{\dag}} } &\\
+\nonumber                                          & +\, & \gamma^* \alpha \bpsi{T_{\hat{z}}^{\dag} G(\omega) T_{\hat{x}}^{\phantom{\dag}} } & \,+\, \gamma^* \beta \bpsi{T_{\hat{z}}^{\dag} G(\omega) T_{\hat{y}}^{\phantom{\dag}} } & \,+\, \gamma^* \gamma \bpsi{T_{\hat{z}}^{\dag} G(\omega) T_{\hat{z}}^{\phantom{\dag}} } &\big ]
+\end{alignat*}
+\end{widetext}
+or
+\begin{equation}
+I_{XAS}(\omega) = -\frac{1}{\pi} \mathrm{Im} \left[  \begin{pmatrix} \alpha \\ \beta \\ \gamma \end{pmatrix}^{\dag} \cdot \begin{pmatrix} G_{xx} & G_{xy} & G_{xz} \\G_{yx} & G_{yy} & G_{yz} \\G_{zx} & G_{zy} & G_{zz}  \end{pmatrix} \cdot \begin{pmatrix} \alpha \\ \beta \\ \gamma \end{pmatrix}  \right]
+\end{equation}
+with
+\begin{equation}
+G_{i,j} = \bpsi{T_{\hat{i}}^{\dag} G(\omega) T_{\hat{j}}^{\phantom{\dag}} }
+\end{equation}
+the x-ray absorption Green's function. 
+
+Any absorption spectra for any given polarisation can thus be given as a linear combination of nine different spectra. For different symmetries one finds that many of these components are zero or equivalent. 
+
+Quanty has two options to calculate this tensor. One can either calculate the absorption for $x$, $y$ $x+y$ and $x+\mathrm{i}y$ polarised light and use linear combinations to recombine the old spectra, or use the option tensor=true in the input to get a full tensor output at once. The later is the numerical more stable and faster method.
+
+
+\begin{thebibliography}{29}%
+
+\end{thebibliography}%
+
+\end{document}
+

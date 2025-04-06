@@ -1,0 +1,245 @@
+Pipe mode initialized
+Pipemode input line 1:
+ Report
+
+
+File =.in does not exist ... created it
+Pipemode input line 1:
+ 
+
+Pipemode input line 2:
+  Entering/executing menu entry '(+) Symmetry' in screen 'MAIN MENU'
+
+Pipemode input line 3:
+ 
+
+Pipemode input line 5:
+  item '(C)ompound' new value 'Lu ' in screen 'SYMMETRY MENU'
+
+Pipemode input line 5:
+ 
+
+Pipemode input line 6:
+  Entering select box 'Spacegroup/Layergr.' in screen 'SYMMETRY MENU'
+
+Pipemode input line 7:
+  Selecting select item 'F m -3 m' in screen 'SPACEGROUP/LAYERGR.'
+
+Pipemode input line 8:
+  Entering/executing menu entry 'e(X)it' in screen 'SPACEGROUP/LAYERGR.'
+
+Pipemode input line 9:
+ 
+
+Pipemode input line 10:
+  Entering select box 'structure type' in screen 'SYMMETRY MENU'
+
+Pipemode input line 11:
+  Selecting select item 'Molecule' in screen 'STRUCTURE TYPE'
+
+Pipemode input line 12:
+  Entering/executing menu entry 'e(X)it' in screen 'STRUCTURE TYPE'
+
+Pipemode input line 13:
+ 
+
+Pipemode input line 14:
+  Entering select box 'Unit of length' in screen 'SYMMETRY MENU'
+
+Pipemode input line 15:
+  Selecting select item 'Angstroem' in screen 'UNIT OF LENGTH'
+
+Pipemode input line 16:
+  Entering/executing menu entry 'e(X)it' in screen 'UNIT OF LENGTH'
+
+Pipemode input line 17:
+ 
+
+Pipemode input line 19:
+  item '(L)attice constants' new value '1.00 1.00 1.00' in screen 'SYMMETRY MENU'
+
+Pipemode input line 19:
+ 
+
+Pipemode input line 21:
+  item '(A)xis angles' new value '90. 90. 90.' in screen 'SYMMETRY MENU'
+
+Pipemode input line 21:
+ 
+
+Pipemode input line 23:
+  item '(N)umber of atoms' new value '1' in screen 'SYMMETRY MENU'
+
+Pipemode input line 23:
+ 
+
+Pipemode input line 24:
+  item '(1) -th atom sort' new value 'Lu' in screen 'SYMMETRY MENU'
+
+Pipemode input line 25:
+  item 'tau' new value '0. 0. 0.' in screen 'SYMMETRY MENU'
+
+Pipemode input line 25:
+ 
+
+Pipemode input line 26:
+ 
+
+Pipemode input line 27:
+ 
+
+Pipemode input line 28:
+  Entering/executing menu entry '(+) Update' in screen 'SYMMETRY MENU'
+
+Pipemode input line 28:
+ Symmetry update
+
+
+WARNING:
+ Lattice type or lattice constants changed!
+ Will take default values for bandplot special symmetry points!
+WARNING:
+ Element at some Wyckoff position changed!
+ Will take default concentration and initial_spin_split!
+
+Pipemode input line 29:
+ 
+
+Pipemode input line 30:
+  Entering/executing menu entry 'e(X)it' in screen 'SYMMETRY MENU'
+
+Pipemode input line 31:
+ 
+
+Pipemode input line 32:
+ 
+
+Pipemode input line 33:
+ 
+
+Pipemode input line 34:
+ 
+
+Pipemode input line 36:
+  Entering/executing menu entry 'R(E)create' in screen 'MAIN MENU'
+
+Pipemode input line 36:
+  Function 'rebuild/recreate' called in screen 'MAIN MENU'
+
+Pipemode input line 36:
+ Report
+
+
+Non-symmetry part of file =.in has been reset to default values.
+Pipemode input line 36:
+ 
+
+Pipemode input line 38:
+ 
+
+Pipemode input line 40:
+  item '(K)-mesh subdivision' new value '1 1 1' in screen 'MAIN MENU'
+
+Pipemode input line 40:
+ 
+
+Pipemode input line 41:
+ 
+
+Pipemode input line 42:
+  Entering select box 'Vxc-version' in screen 'MAIN MENU'
+
+Pipemode input line 43:
+ 
+
+Pipemode input line 44:
+  Selecting select item 'Perdew Wang 92               (LSDA)' in screen 'VXC-VERSION'
+
+Pipemode input line 45:
+ 
+
+Pipemode input line 46:
+  Entering/executing menu entry 'e(X)it' in screen 'VXC-VERSION'
+
+Pipemode input line 48:
+ 
+
+Pipemode input line 49:
+  Entering select box 'Relativistic' in screen 'MAIN MENU'
+
+Pipemode input line 50:
+ 
+
+Pipemode input line 51:
+ 
+
+Pipemode input line 52:
+ 
+
+Pipemode input line 53:
+  Selecting select item 'full relativistic' in screen 'RELATIVISTIC'
+
+Pipemode input line 54:
+ 
+
+Pipemode input line 55:
+  Entering/executing menu entry 'e(X)it' in screen 'RELATIVISTIC'
+
+Pipemode input line 57:
+ 
+
+Pipemode input line 58:
+  Entering select box 'Finite nucleus' in screen 'MAIN MENU'
+
+Pipemode input line 59:
+  Selecting select item 'Constant density' in screen 'FINITE NUCLEUS'
+
+Pipemode input line 60:
+ 
+
+Pipemode input line 61:
+  Entering/executing menu entry 'e(X)it' in screen 'FINITE NUCLEUS'
+
+Pipemode input line 63:
+ 
+
+Pipemode input line 64:
+  Entering check box 'Options' in screen 'MAIN MENU'
+
+Pipemode input line 65:
+ 
+
+Pipemode input line 67:
+  item '(7) PLOT_BASIS' new value '+' in screen 'OPTIONS'
+
+Pipemode input line 67:
+ 
+
+Pipemode input line 68:
+  Entering/executing menu entry 'e(X)it' in screen 'OPTIONS'
+
+Pipemode input line 70:
+ 
+
+Pipemode input line 71:
+ 
+
+Pipemode input line 72:
+ 
+
+Pipemode input line 73:
+ 
+
+Pipemode input line 74:
+ 
+
+Pipemode input line 75:
+ 
+
+Pipemode input line 77:
+ 
+
+Pipemode input line 78:
+  Entering/executing menu entry '(Q)uit/save' in screen 'MAIN MENU'
+
+SUCCESS

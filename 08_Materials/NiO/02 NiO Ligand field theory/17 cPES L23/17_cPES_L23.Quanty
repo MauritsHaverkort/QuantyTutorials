@@ -1,0 +1,364 @@
+-- This tutorial calculates the 2p x-ray photo emission spectra of Ni in NiO using
+-- ligand field theory
+
+-- An electron from the 2p shell is excited by a photon to a free electron. We can think
+-- of these as plane-waves, but equally well as spherical harmonics times Bessel functions
+-- For the later it becomes clear that the angular momentum of the free electron is either
+-- 0 (s orbital) or 2 (d orbital). The ratio between these two channels depends 
+-- on the photon energy
+-- There is furthermore an angular dependence. i.e. depending on the polarisation and 
+-- direction of the detector one finds a different intensity  
+-- Here we define the transition operator, depending on the polarisation and detector position
+
+function YlmClmYlm (l1,m1,l2,m2,l3,m3)
+  return (-1)^m1 * sqrt((2*l1+1)*(2*l3+1)) * ThreeJSymbol({l1,0},{l2,0},{l3,0}) * ThreeJSymbol({l1,-m1},{l2,m2},{l3,m3})
+end
+
+function sqr(x)
+  return x*x
+end
+
+function TransitionOperator (l3, IndexDn, IndexUp, NF, epsilon_x, epsilon_y, epsilon_z, detector_theta, detector_phi)
+  local T = 0
+  local epsilon={}
+  epsilon[-1] = sqrt(1/2)*( epsilon_x - I*epsilon_y) / sqrt(sqr(epsilon_x) + sqr(epsilon_y) + sqr(epsilon_z))
+  epsilon[ 0] =   epsilon_z                          / sqrt(sqr(epsilon_x) + sqr(epsilon_y) + sqr(epsilon_z))
+  epsilon[ 1] = sqrt(1/2)*(-epsilon_x - I*epsilon_y) / sqrt(sqr(epsilon_x) + sqr(epsilon_y) + sqr(epsilon_z))
+  -- T = sum_{m,m',m''} a_m <m|C_epsilon_m'|s> Y(lm'',theta,phi)
+  for m1=-1,1 do -- loop over angular momentum of the p electron
+    for m2=-1,1 do -- loop over angular momentum of the dipole operator
+      for m3=-l3,l3 do -- loop over angular momentum of the free electron
+        T = T + NewOperator("An", NF, {IndexDn[m1+2]}, {epsilon[m2] * YlmClmYlm(1,m1,1,m2,l3,m3) * SphericalHarmonicY(l3,m3,detector_theta,detector_phi)})
+              + NewOperator("An", NF, {IndexUp[m1+2]}, {epsilon[m2] * YlmClmYlm(1,m1,1,m2,l3,m3) * SphericalHarmonicY(l3,m3,detector_theta,detector_phi)})
+      end
+    end
+  end
+  return Chop(T)
+end
+
+-- Within ligand-field theory the solid is approximated by a single atom interacting with
+-- neighbouring ligands. Although an extremely crude approximation in that it neglects
+-- band-structure effects it does capture quite a lot of physics, especially of correlated
+-- Mott-Hubbard insulators
+
+-- In order to do ligand-field theory for NiO we need to define a Ni d-shell.
+-- A d-shell has 10 elements and we label again the even spin-orbitals to be spin down
+-- and the odd spin-orbitals to be spin up. In order to calculate 2p to 3d excitations we
+-- also need a Ni 2p shell. Finally we need a ligand shell. This shell represents linear 
+-- combinations of the O atoms around that have the same behaviour under symmetry operations
+-- as the original d orbitals. There are thus 10 Ligand orbitals.
+
+
+NF=26
+NB=0
+IndexDn_2p={ 0, 2, 4}
+IndexUp_2p={ 1, 3, 5}
+IndexDn_3d={ 6, 8,10,12,14}
+IndexUp_3d={ 7, 9,11,13,15}
+IndexDn_Ld={16,18,20,22,24}
+IndexUp_Ld={17,19,21,23,25}
+ 
+-- angular momentum operators on the d-shell
+ 
+OppSx_3d   =NewOperator("Sx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSy_3d   =NewOperator("Sy"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSz_3d   =NewOperator("Sz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppSsqr_3d =NewOperator("Ssqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppSplus_3d=NewOperator("Splus",NF, IndexUp_3d, IndexDn_3d)
+OppSmin_3d =NewOperator("Smin" ,NF, IndexUp_3d, IndexDn_3d)
+ 
+OppLx_3d   =NewOperator("Lx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLy_3d   =NewOperator("Ly"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLz_3d   =NewOperator("Lz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppLsqr_3d =NewOperator("Lsqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppLplus_3d=NewOperator("Lplus",NF, IndexUp_3d, IndexDn_3d)
+OppLmin_3d =NewOperator("Lmin" ,NF, IndexUp_3d, IndexDn_3d)
+ 
+OppJx_3d   =NewOperator("Jx"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJy_3d   =NewOperator("Jy"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJz_3d   =NewOperator("Jz"   ,NF, IndexUp_3d, IndexDn_3d)
+OppJsqr_3d =NewOperator("Jsqr" ,NF, IndexUp_3d, IndexDn_3d)
+OppJplus_3d=NewOperator("Jplus",NF, IndexUp_3d, IndexDn_3d)
+OppJmin_3d =NewOperator("Jmin" ,NF, IndexUp_3d, IndexDn_3d)
+ 
+Oppldots_3d=NewOperator("ldots",NF, IndexUp_3d, IndexDn_3d)
+ 
+-- Angular momentum operators on the Ligand shell
+ 
+OppSx_Ld   =NewOperator("Sx"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppSy_Ld   =NewOperator("Sy"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppSz_Ld   =NewOperator("Sz"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppSsqr_Ld =NewOperator("Ssqr" ,NF, IndexUp_Ld, IndexDn_Ld)
+OppSplus_Ld=NewOperator("Splus",NF, IndexUp_Ld, IndexDn_Ld)
+OppSmin_Ld =NewOperator("Smin" ,NF, IndexUp_Ld, IndexDn_Ld)
+ 
+OppLx_Ld   =NewOperator("Lx"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppLy_Ld   =NewOperator("Ly"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppLz_Ld   =NewOperator("Lz"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppLsqr_Ld =NewOperator("Lsqr" ,NF, IndexUp_Ld, IndexDn_Ld)
+OppLplus_Ld=NewOperator("Lplus",NF, IndexUp_Ld, IndexDn_Ld)
+OppLmin_Ld =NewOperator("Lmin" ,NF, IndexUp_Ld, IndexDn_Ld)
+ 
+OppJx_Ld   =NewOperator("Jx"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppJy_Ld   =NewOperator("Jy"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppJz_Ld   =NewOperator("Jz"   ,NF, IndexUp_Ld, IndexDn_Ld)
+OppJsqr_Ld =NewOperator("Jsqr" ,NF, IndexUp_Ld, IndexDn_Ld)
+OppJplus_Ld=NewOperator("Jplus",NF, IndexUp_Ld, IndexDn_Ld)
+OppJmin_Ld =NewOperator("Jmin" ,NF, IndexUp_Ld, IndexDn_Ld)
+ 
+-- total angular momentum
+OppSx = OppSx_3d + OppSx_Ld
+OppSy = OppSy_3d + OppSy_Ld
+OppSz = OppSz_3d + OppSz_Ld
+OppSsqr = OppSx * OppSx + OppSy * OppSy + OppSz * OppSz
+OppLx = OppLx_3d + OppLx_Ld
+OppLy = OppLy_3d + OppLy_Ld
+OppLz = OppLz_3d + OppLz_Ld
+OppLsqr = OppLx * OppLx + OppLy * OppLy + OppLz * OppLz
+OppJx = OppJx_3d + OppJx_Ld
+OppJy = OppJy_3d + OppJy_Ld
+OppJz = OppJz_3d + OppJz_Ld
+OppJsqr = OppJx * OppJx + OppJy * OppJy + OppJz * OppJz
+ 
+-- define the coulomb operator
+-- we here define the part depending on F0 seperately from the part depending on F2
+-- when summing we can put in the numerical values of the slater integrals
+ 
+OppF0_3d =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {1,0,0})
+OppF2_3d =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {0,1,0})
+OppF4_3d =NewOperator("U", NF, IndexUp_3d, IndexDn_3d, {0,0,1})
+ 
+-- define onsite energies - crystal field
+-- Akm = {{k1,m1,Akm1},{k2,m2,Akm2}, ... }
+ 
+Akm = PotentialExpandedOnClm("Oh", 2, {0.6,-0.4})
+OpptenDq_3d = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akm)
+OpptenDq_Ld = NewOperator("CF", NF, IndexUp_Ld, IndexDn_Ld, Akm)
+ 
+Akm = PotentialExpandedOnClm("Oh", 2, {1,0})
+OppNeg_3d = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akm)
+OppNeg_Ld = NewOperator("CF", NF, IndexUp_Ld, IndexDn_Ld, Akm)
+Akm = PotentialExpandedOnClm("Oh", 2, {0,1})
+OppNt2g_3d = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, Akm)
+OppNt2g_Ld = NewOperator("CF", NF, IndexUp_Ld, IndexDn_Ld, Akm)
+ 
+OppNUp_2p = NewOperator("Number", NF, IndexUp_2p, IndexUp_2p, {1,1,1})
+OppNDn_2p = NewOperator("Number", NF, IndexDn_2p, IndexDn_2p, {1,1,1})
+OppN_2p = OppNUp_2p + OppNDn_2p
+OppNUp_3d = NewOperator("Number", NF, IndexUp_3d, IndexUp_3d, {1,1,1,1,1})
+OppNDn_3d = NewOperator("Number", NF, IndexDn_3d, IndexDn_3d, {1,1,1,1,1})
+OppN_3d = OppNUp_3d + OppNDn_3d
+OppNUp_Ld = NewOperator("Number", NF, IndexUp_Ld, IndexUp_Ld, {1,1,1,1,1})
+OppNDn_Ld = NewOperator("Number", NF, IndexDn_Ld, IndexDn_Ld, {1,1,1,1,1})
+OppN_Ld = OppNUp_Ld + OppNDn_Ld
+ 
+-- define L-d interaction
+ 
+Akm = PotentialExpandedOnClm("Oh", 2, {1,0})
+OppVeg  = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_Ld, IndexDn_Ld,Akm) +  NewOperator("CF", NF, IndexUp_Ld, IndexDn_Ld, IndexUp_3d, IndexDn_3d, Akm)
+Akm = PotentialExpandedOnClm("Oh", 2, {0,1})
+OppVt2g = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_Ld, IndexDn_Ld,Akm) +  NewOperator("CF", NF, IndexUp_Ld, IndexDn_Ld, IndexUp_3d, IndexDn_3d, Akm)
+ 
+-- core valence interaction
+ 
+Oppcldots= NewOperator("ldots", NF, IndexUp_2p, IndexDn_2p)
+OppUpdF0 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {1,0}, {0,0})
+OppUpdF2 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {0,1}, {0,0})
+OppUpdG1 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {0,0}, {1,0})
+OppUpdG3 = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {0,0}, {0,1})
+ 
+-- dipole transition
+ 
+t=math.sqrt(1/2)
+ 
+Akm = {{1,-1,t},{1, 1,-t}}
+TXASx = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+Akm = {{1,-1,t*I},{1, 1,t*I}}
+TXASy = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+Akm = {{1,0,1}}
+TXASz = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+ 
+TXASr = t*(TXASx - I * TXASy)
+TXASl =-t*(TXASx + I * TXASy)
+ 
+-- We follow the energy definitions as introduced in the group of G.A. Sawatzky (Groningen)
+-- J. Zaanen, G.A. Sawatzky, and J.W. Allen PRL 55, 418 (1985)
+-- for parameters of specific materials see
+-- A.E. Bockquet et al. PRB 55, 1161 (1996)
+-- After some initial discussion the energies U and Delta refer to the center of a configuration
+-- The L^10 d^n   configuration has an energy 0
+-- The L^9  d^n+1 configuration has an energy Delta
+-- The L^8  d^n+2 configuration has an energy 2*Delta+Udd
+--
+-- If we relate this to the onsite energy of the L and d orbitals we find
+-- 10 eL +  n    ed + n(n-1)     U/2 == 0
+--  9 eL + (n+1) ed + (n+1)n     U/2 == Delta
+--  8 eL + (n+2) ed + (n+1)(n+2) U/2 == 2*Delta+U
+-- 3 equations with 2 unknowns, but with interdependence yield:
+-- ed = (10*Delta-nd*(19+nd)*U/2)/(10+nd)
+-- eL = nd*((1+nd)*Udd/2-Delta)/(10+nd)
+--
+-- For the final state we/they defined
+-- The 2p^5 L^10 d^n+1 configuration has an energy 0
+-- The 2p^5 L^9  d^n+2 configuration has an energy Delta + Udd - Upd
+-- The 2p^5 L^8  d^n+3 configuration has an energy 2*Delta + 3*Udd - 2*Upd
+--
+-- If we relate this to the onsite energy of the p and d orbitals we find
+-- 6 ep + 10 eL +  n    ed + n(n-1)     Udd/2 + 6 n     Upd == 0
+-- 6 ep +  9 eL + (n+1) ed + (n+1)n     Udd/2 + 6 (n+1) Upd == Delta
+-- 6 ep +  8 eL + (n+2) ed + (n+1)(n+2) Udd/2 + 6 (n+2) Upd == 2*Delta+Udd
+-- 5 ep + 10 eL + (n+1) ed + (n+1)(n)   Udd/2 + 5 (n+1) Upd == 0
+-- 5 ep +  9 eL + (n+2) ed + (n+2)(n+1) Udd/2 + 5 (n+2) Upd == Delta+Udd-Upd
+-- 5 ep +  8 eL + (n+3) ed + (n+3)(n+2) Udd/2 + 5 (n+3) Upd == 2*Delta+3*Udd-2*Upd
+-- 6 equations with 3 unknowns, but with interdependence yield:
+-- epfinal = (10*Delta + (1+nd)*(nd*Udd/2-(10+nd)*Upd) / (16+nd)
+-- edfinal = (10*Delta - nd*(31+nd)*Udd/2-90*Upd) / (16+nd)
+-- eLfinal = ((1+nd)*(nd*Udd/2+6*Upd)-(6+nd)*Delta) / (16+nd)
+--
+-- 
+-- 
+-- note that ed-ep = Delta - nd * U and not Delta
+-- note furthermore that ep and ed here are defined for the onsite energy if the system had
+-- locally nd electrons in the d-shell. In DFT or Hartree Fock the d occupation is in the end not
+-- nd and thus the onsite energy of the Kohn-Sham orbitals is not equal to ep and ed in model
+-- calculations.
+--
+-- note furthermore that ep and eL actually should be different for most systems. We happily ignore this fact
+-- 
+-- We normally take U and Delta as experimentally determined parameters
+ 
+-- number of electrons (formal valence)
+nd = 8
+-- parameters from experiment (core level PES)
+Udd     =  7.3
+Upd     =  8.5
+Delta   =  4.7
+-- parameters obtained from DFT (PRB 85, 165113 (2012))
+F2dd    = 11.14 
+F4dd    =  6.87
+F2pd    =  6.67
+G1pd    =  4.92
+G3pd    =  2.80
+tenDq   =  0.56
+tenDqL  =  1.44
+Veg     =  2.06
+Vt2g    =  1.21
+zeta_3d =  0.081
+zeta_2p = 11.51
+Bz      =  0.000001
+Hz      =  0.120
+ 
+ed      = (10*Delta-nd*(19+nd)*Udd/2)/(10+nd)
+eL      = nd*((1+nd)*Udd/2-Delta)/(10+nd)
+ 
+epfinal = (10*Delta + (1+nd)*(nd*Udd/2-(10+nd)*Upd)) / (16+nd)
+edfinal = (10*Delta - nd*(31+nd)*Udd/2-90*Upd) / (16+nd)
+eLfinal = ((1+nd)*(nd*Udd/2+6*Upd) - (6+nd)*Delta) / (16+nd)
+ 
+F0dd    = Udd + (F2dd+F4dd) * 2/63
+F0pd    = Upd + (1/15)*G1pd + (3/70)*G3pd
+ 
+Hamiltonian     =  F0dd*OppF0_3d + F2dd*OppF2_3d + F4dd*OppF4_3d + zeta_3d*Oppldots_3d + Bz*(2*OppSz_3d + OppLz_3d) + Hz * OppSz_3d + tenDq*OpptenDq_3d + tenDqL*OpptenDq_Ld + Veg * OppVeg + Vt2g * OppVt2g + ed * OppN_3d + eL * OppN_Ld
+ 
+cPESHamiltonian =  F0dd*OppF0_3d + F2dd*OppF2_3d + F4dd*OppF4_3d + zeta_3d*Oppldots_3d + Bz*(2*OppSz_3d + OppLz_3d) + Hz * OppSz_3d + tenDq*OpptenDq_3d + tenDqL*OpptenDq_Ld + Veg * OppVeg + Vt2g * OppVt2g + edfinal * OppN_3d + eLfinal * OppN_Ld + epfinal * OppN_2p + zeta_2p * Oppcldots + F0pd * OppUpdF0 + F2pd * OppUpdF2 + G1pd * OppUpdG1 + G3pd * OppUpdG3  
+ 
+-- we now can create the lowest Npsi eigenstates:
+Npsi=3
+-- in order to make sure we have a filling of 8 electrons we need to define some restrictions
+StartRestrictions = {NF, NB, {"000000 1111111111 0000000000",8,8}, {"111111 0000000000 1111111111",16,16}}
+ 
+psiList = Eigensystem(Hamiltonian, StartRestrictions, Npsi)
+oppList={Hamiltonian, OppSsqr, OppLsqr, OppJsqr, OppSz_3d, OppLz_3d, Oppldots_3d, OppF2_3d, OppF4_3d, OppNeg_3d, OppNt2g_3d, OppNeg_Ld, OppNt2g_Ld, OppN_3d}
+ 
+-- print of some expectation values
+ 
+print("  #    <E>      <S^2>    <L^2>    <J^2>    <S_z^3d> <L_z^3d> <l.s>    <F[2]>   <F[4]>   <Neg^3d> <Nt2g^3d><Neg^Ld> <Nt2g^Ld><N^3d>");
+for i = 1,#psiList do
+  io.write(string.format("%3i ",i))
+  for j = 1,#oppList do
+    expectationvalue = Chop(psiList[i]*oppList[j]*psiList[i])
+    io.write(string.format("%8.3f ",expectationvalue))
+  end
+  io.write("\n")
+end
+
+epsilon = {1,0,0}
+detector_theta = pi/4
+detector_phi = 0
+TPES_s = TransitionOperator (0, IndexDn_2p, IndexUp_2p, NF, epsilon[1], epsilon[2], epsilon[3], detector_theta, detector_phi)
+TPES_d = TransitionOperator (2, IndexDn_2p, IndexUp_2p, NF, epsilon[1], epsilon[2], epsilon[3], detector_theta, detector_phi)
+TPES = TPES_s + TPES_d
+
+-- calculating the spectra is simple and single line once all operators and wave-functions
+-- are defined.
+cPESSpectra = CreateSpectra(cPESHamiltonian, {TPES_s,TPES_d,TPES}, psiList, {{"Emin",-40}, {"Emax",10}, {"NE",5000}, {"Gamma",0.1}})
+-- cPESSpectra will contain 9 spectra in the end. We have 3 functions in psiList and 3 
+-- transition operators. We furthermore define the energy range to be from -40 to +0
+-- using 4000 energy points (delta E = 10 meV) and an internal lifetime during the calculation
+-- of 100 meV (Full width Half maximum)
+
+-- broaden the spectra, note that a method changes the spectrum object, here we broaden by
+-- a Gaussian of FWHM 0.4 and Lorenzian of FWHM 1.0
+cPESSpectra.Broaden(0.4,1.0)
+
+-- in order to plot the spectra we write them to file in ASCII format
+-- note that the calculated object, i.e. <psi | T^dag 1/(w-H+IG/2) T | psi>
+-- is complex. Minus the imaginary part is the photo-emission intensity.
+cPESSpectra.Print({{"file","cPESSpectra.dat"}})
+
+-- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
+-- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
+gnuplotInput = [[
+set autoscale 
+set xtic auto 
+set ytic auto 
+set style line  1 lt 1 lw 3 lc rgb "#000000"
+set style line  2 lt 1 lw 3 lc rgb "#FF0000"
+set style line  3 lt 1 lw 3 lc rgb "#000000"
+
+set xlabel "E (eV)" font "Times,12"
+set ylabel "Intensity (arb. units)" font "Times,12"
+
+set out 'cPESSpectra.ps'
+set size 0.7, 1.0
+set terminal postscript enhanced color  "Times" 12
+
+set xrange [850:890]
+
+BindingEnergy=865.8
+Shift=23.3
+Scale=-900
+ofsetA=5.8
+ofsetB=5.8
+
+plot "../../NiO Experiment/L23_PES_Impurity" using (850+930-$3):($4) with lines title "Exp. Ni in MgO" ls 1,\
+     "cPESSpectra.dat" using (BindingEnergy+Shift+$1):(Scale*$3+ofsetB) with lines title "Theory" ls 2
+     
+     
+unset xrange
+   
+set multiplot layout 3, 3
+
+plot "cPESSpectra.dat"  u 1:(-$3 ) title '  s Sz=-1' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$5 ) title '  s Sz= 0' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$7 ) title '  s Sz= 1' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$9 ) title '  d Sz=-1' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$11) title '  d Sz= 0' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$13) title '  d Sz= 1' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$15) title 's+d Sz=-1' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$17) title 's+d Sz= 0' with lines ls  1
+plot "cPESSpectra.dat"  u 1:(-$19) title 's+d Sz= 1' with lines ls  1
+
+unset multiplot
+
+]]
+
+-- next we save this string to a file
+file = io.open("cPESSpectra.gnuplot", "w")
+file:write(gnuplotInput)
+file:close()
+
+-- and finally call gnuplot to execute the script
+os.execute("gnuplot cPESSpectra.gnuplot")
+-- as I like pdf to view I transform the format
+os.execute(" ps2pdf cPESSpectra.ps ; ps2pdf cPESSpectra.ps")

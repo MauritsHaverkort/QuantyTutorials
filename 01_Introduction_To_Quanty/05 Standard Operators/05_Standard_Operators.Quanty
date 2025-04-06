@@ -61,7 +61,7 @@ OppNill = OppSx * OppSy - OppSy * OppSx - I * OppSz;
 print(OppNill)
 
  
--- Printing indeed showed only zero's, but the are 
+-- Printing indeed showed only zero's, but they are 
 -- still stored. The above equation should return
 -- an operator of lenght zero. in order to remove
 -- small values from the operator one can chop these

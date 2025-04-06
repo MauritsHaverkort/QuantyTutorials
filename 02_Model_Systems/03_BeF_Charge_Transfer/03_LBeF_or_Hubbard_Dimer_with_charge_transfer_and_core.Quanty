@@ -1,0 +1,181 @@
+-- This example several spectroscopies and the ground-state
+-- of a BeF molecule in the Hubbard model approximation.
+-- We take the Be 2s shell to be correlated and the F 2p_z orbital
+-- acts as a ligand shell
+-- This is a minimal model to explain charge transfer and the
+-- Zaanen Sawatzky Allen phases of correlated matter.
+-- https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.55.418
+-- 
+-- In the previous example we showed that the gap between the PES and IPES
+-- excitations is of the order of U. For U=0 the gap becomes 2t.
+-- In solids there are not two valence states, but a band and the gap closes
+-- In real materials the gap is often much smaller than U. This is
+-- due to the O or ligand bands. It is often cheaper to remove an electron
+-- from the ligand shells then from the transition metal d orbitals
+-- 
+-- 
+-- The example calculates PES and IPES
+-- It furthermore calculates the core level PES (cPES), and the "XAS"
+-- Both the core and the valece in Be are s-shells, so the model is not
+-- fully material realistic, but it does capture a lot of the essential 
+-- physics. 
+
+
+-- we have two s-shells one centered around atom A, one around atom B
+-- in total there are thus 4 spin-orbitals for the valence
+-- We furthermore have one s-shell for atom A. We do not include the 
+-- core shell for atom B. (one could but it is not needed)
+
+-- We loop over U and generate a set of plots for different values of U
+-- We also loop over Q and generate a set of plots for different Q values
+
+-- U is the Coulomb interaction between the electrons in the valence shell
+-- Q is the Coulomb interaction between the core and the valence electrons
+-- Delta is the energy it costs to transfer one electron from the F - p shell
+-- We start by setting the energies of the following configurations
+-- Configuration | Energy | Energy also
+-- Be^1 F^2      | 0      | eBe + 2*eF
+-- Be^2 F^1      | 0      | 2*eBe + eF + U
+--
+-- It follows that 
+-- eBe = (2/3) * (Delta-U)
+-- eF  = (1/3) * (U-Delta)
+--
+-- For core level spectroscopy this is fine, for valence band spectroscopy
+-- it is not. We want the configuration with 3 electrons to be the ground state
+-- and for these parameters having 2 or 4 electrons in the system will be cheaper.
+-- As a solution we start from the parameters above and calculate the ground-state
+-- energy for the configuration with 2 and 4 electrons. We then shift eBe and Ef
+-- by the same number such that the energies of the configuration with 2 and 4 electrons
+-- are equivalent we find
+-- eBe = (2/3) * (Delta-U) - depsilon
+-- eF  = (1/3) * (U-Delta) - depsilon
+-- and
+-- depsilon = (E_4 - E_2)/2
+-- and E_4 and E_2 are the ground-state energies of the corresponding configurations
+
+NF=6
+NB=0
+
+IndexAcoreDn = {0}
+IndexAcoreUp = {1}
+IndexADn={2}
+IndexAUp={3}
+IndexBDn={4}
+IndexBUp={5}
+
+-- The Hamiltonian is given by a hopping from site A to B that conserves spin
+-- A Coulomb repulsion if the two electrons are on the same site
+-- A chemical potential that gives an onsite energy of -U/2
+
+OppNAcdn = NewOperator("Number", NF, 0, 0)
+OppNAcup = NewOperator("Number", NF, 1, 1)
+OppNAdn  = NewOperator("Number", NF, 2, 2)
+OppNAup  = NewOperator("Number", NF, 3, 3)
+OppNBdn  = NewOperator("Number", NF, 4, 4)
+OppNBup  = NewOperator("Number", NF, 5, 5)
+
+OppNA = OppNAup + OppNAdn
+OppNB = OppNBup + OppNBdn
+
+Oppt = NewOperator("Number", NF, {2,3,4,5}, {4,5,2,3}, {1,1,1,1})
+OppU = OppNAup * OppNAdn
+
+-- The coulomb interaction between the core and the valence electrons.
+-- We subtract 2*Nval. For the ground-state the core is double occupied and 
+-- this way the ground-state energy of the orbitals at site A do not change
+-- when you change Q.
+OppQ = ( OppNAcdn + OppNAcup ) * (OppNAdn + OppNAup) - 2 * (OppNAdn + OppNAup) - (OppNAcdn+OppNAcup)
+
+-- note that the Li 1s binding energy is around 55 eV. If you want this to be 
+-- correct in the calculation you need to set the onsite energy of the core orbitals
+-- there is however no need to do this. Actually the calculations are numerically
+-- more stable if all spectra are centered around zero. So normally we do not set
+-- the core orbital binding energies.
+
+
+-- PES and IPES are electron annihilation and creation operators
+
+TcPes = NewOperator("An", NF, 0)
+TXAS  = NewOperator("An", NF, 0)*NewOperator("Cr", NF, 2) + NewOperator("An", NF, 1)*NewOperator("Cr", NF, 3)
+
+TPes   = NewOperator("An", NF, 2)
+TIPes  = NewOperator("Cr", NF, 2)
+TPesF  = NewOperator("An", NF, 4)
+TIPesF = NewOperator("Cr", NF, 4)
+
+-- a loop creates U and Delta dependent spectra
+
+G={}
+GF={}
+Gc={}
+Pc={}
+for i=0, 10 do
+  U = 1.0*i
+  Q=U
+  for j=0, 10 do
+    Delta = 1.0*j
+     epsilonBe = (2/3) * (Delta-U) 
+     epsilonF  = (1/3) * (U-Delta)
+     Hamiltonian=Oppt + U * OppU + Q * OppQ + epsilonBe * OppNA + epsilonF * OppNB
+
+     StartRestrictions = {NF, NB, {"001111",2,2},{"110000",2,2}};
+     psi2 = Eigensystem(Hamiltonian, StartRestrictions, 1);
+
+    StartRestrictions = {NF, NB, {"001111",4,4},{"110000",2,2}};
+    psi4 = Eigensystem(Hamiltonian, StartRestrictions, 1);
+
+    depsilon = (psi4*Hamiltonian*psi4 - psi2*Hamiltonian*psi2)/2
+
+    epsilonBe = (2/3) * (Delta-U) - depsilon
+    epsilonF  = (1/3) * (U-Delta) - depsilon
+    Hamiltonian=Oppt + U * OppU + Q * OppQ + epsilonBe * OppNA + epsilonF * OppNB
+
+    StartRestrictions = {NF, NB, {"001111",3,3},{"110000",2,2}};
+    psiList = Eigensystem(Hamiltonian, StartRestrictions, 4);
+    
+    SpecListA, GListA = CreateSpectra(Hamiltonian, {TPes, TIPes, TPesF, TIPesF, TcPes, TXAS}, psiList[1], {{"Emin",-1}, {"Emax",9}, {"NE",1000}, {"Gamma",0.25}})
+    SpecListB, GListB = CreateSpectra(Hamiltonian, {TPes, TIPes, TPesF, TIPesF, TcPes, TXAS}, psiList[2], {{"Emin",-1}, {"Emax",9}, {"NE",1000}, {"Gamma",0.25}})
+    SpecListA.Print({{"file", string.format("PESIPESA_%i_%i.dat",i,j)}})
+    SpecListB.Print({{"file", string.format("PESIPESB_%i_%i.dat",i,j)}})
+    G[#G+1]   = ( Chop( GListA[2]  + ResponseFunction.InvertEnergy(GListA[1]) ) + Chop( GListB[2]  + ResponseFunction.InvertEnergy(GListB[1]) ) )/2
+    GF[#GF+1] = ( Chop( GListA[4]  + ResponseFunction.InvertEnergy(GListA[3]) ) + Chop( GListB[4]  + ResponseFunction.InvertEnergy(GListB[3]) ) )/2
+    Gc[#Gc+1] = ( Chop(GListA[5] + GListB[5]) )/2
+    Pc[#Pc+1] = ( Chop(GListA[6] + GListB[6]) )/2
+  end
+end
+
+-- plot the spectra using internal functions
+
+GammaG=0.5
+GammaL=0
+for i=0,10 do
+  U = 1.0*i
+  for j=0, 10 do
+    D = 1.0*j
+    -- valence band PES / IPES
+    Pl1 = Graphics.Plot(GF[11*i+j+1], GammaL, GammaG, {{"LineStyle",{ [0]={{"LineColor",0xFF0040FF}} } },{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Pl2 = Graphics.Plot(G[11*i+j+1],  GammaL, GammaG, {{"LineStyle",{ [0]={{"LineColor",0xFFFF0000}} } },{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Pl = Pl1+Pl2
+    Graphics.Add(Pl, "U="..U.." D="..D, 0.75, 0.9)
+    PlSVG = Graphics.ToSVG(Pl)
+    file,err = io.open("G"..i.."_"..j..".svg",'w')
+    file:write(PlSVG)
+    file:close()
+    -- core level PES
+    Pl = Graphics.Plot(Gc[11*i+j+1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",5.0},{"Xmin",-15},{"Xmax",15},{"dYTick",1},{"dXTick",5},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Graphics.Add(Pl, "U="..U.." D="..D, 0.75, 0.9)
+    PlSVG = Graphics.ToSVG(Pl)
+    file,err = io.open("Gc"..i.."_"..j..".svg",'w')
+    file:write(PlSVG)
+    file:close()
+    -- core level XAS
+    Pl = Graphics.Plot(Pc[11*i+j+1], GammaL, GammaG, {{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",5.0},{"Xmin",-15},{"Xmax",15},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Graphics.Add(Pl, "U="..U.." D="..D, 0.75, 0.9)
+    PlSVG = Graphics.ToSVG(Pl)
+    file,err = io.open("Pc"..i.."_"..j..".svg",'w')
+    file:write(PlSVG)
+    file:close()
+  end
+end
+

@@ -1,0 +1,26 @@
+Pipe mode initialized
+Pipemode input line 2:
+  Entering/executing menu entry '(B)andplot' in screen 'MAIN MENU'
+
+Pipemode input line 3:
+  item '(B)andstructure plot' new value '+' in screen 'BANDPLOT'
+
+Pipemode input line 4:
+  item 'Number of e(-)pts (non-CPA)' new value '5000' in screen 'BANDPLOT'
+
+Pipemode input line 5:
+  item '(U)pper energy bound [eV] relative to E_f' new value '30' in screen 'BANDPLOT'
+
+Pipemode input line 6:
+  item 'Local (D)OS sites' new value '1' in screen 'BANDPLOT'
+
+Pipemode input line 7:
+  item '(W)eights' new value '+' in screen 'BANDPLOT'
+
+Pipemode input line 7:
+  Entering/executing menu entry 'e(X)it' in screen 'BANDPLOT'
+
+Pipemode input line 8:
+  Entering/executing menu entry '(Q)uit/save' in screen 'MAIN MENU'
+
+SUCCESS

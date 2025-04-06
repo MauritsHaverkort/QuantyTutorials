@@ -1,0 +1,63 @@
+# go to symmetry menu
+@+@
+# title
+@c@FeF4
+# enter spacegroup select box - 215
+@s@
+@215@
+@x@
+# structure type - molecule
+@t@
+@m@
+@x@
+# lenth units - angstroem
+@u@
+@a@
+@x@
+# setup Wyckoff positions
+@n@2
+# Now, give list of all Wyckoff positions.
+@1@ Cr @ 0. 0. 0.
+@2@ F @ 1. 1. 1.
+#
+# NOW CALL UPDATE, NEVER FORGET THIS!!!
+#
+@+@
+# leave symmetry menu
+@x@
+# back in main menu
+# This was the symmetry setup, and now we follow our advise to create
+# the default =.in input by using the REBUILD-action.
+# (The space before the 'e' opens the alternative menu bar.)
+@ e@
+# now we have the default input, and are still in the main menu
+
+# Set the number of k-points
+@k@ 10 10 10
+# Set the xc-potential version
+# first enter select box
+@v@
+# select via search
+!Perdew Wang 92!
+# leave select box, go back to main menu
+@x@
+
+# Set maximum number of iterations to 200
+@n@200
+
+# Set convergence criterion to Density OR energy
+@g@
+@1@
+@x@
+
+# activate structure optimization
+# (The space before the 'f' opens the alternative menu bar.)
+@ f@
+@f@
+@2@
+@x@
+# leave forces menu
+@x@
+
+# last action must be
+@q@
