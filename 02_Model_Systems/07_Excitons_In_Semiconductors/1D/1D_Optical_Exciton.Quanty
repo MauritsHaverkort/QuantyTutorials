@@ -69,11 +69,17 @@ HTB.Hopping  = {{"V.s","V.s",{ 0,0,0},{{Valence_epsilon}}},
 -- Calculate the local Green's function (density of states) ------------------------------
 G0 = Chop(CalculateG(HTB, {{"NK",{500,1,1}},{"Emin",-10},{"Emax",10},{"NE",400}}))
 
+-- Calculate G0(x,xp) for 10 sites
+_ , HTBSupercell = CreateClusterHamiltonian(Rotate(HTB,{{0,1}},{ {"C", {0,0,0} } }), {"periodic", {{10,0,0},{0,1,0},{0,0,1}}},{{"AddSpin",false}, {"ReturnTBSuperCell",true}})
+
+G0xxp = Chop(CalculateG(HTBSupercell, {{"NK",{500,1,1}},{"Emin",-10},{"Emax",10},{"NE",400}}))
+
+
 -- make a plot of the local Green's function
 PlotPoints = 200
 Emin=-10
 Emax= 10
-dETick=10
+dETick=5
 dYtick=0.5
 YRange=2
 PlG  = Graphics.Plot(G0, {{"PlotPoints",PlotPoints},
@@ -85,6 +91,26 @@ SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
 file = io.open("G0local.svg",'w')
 file:write(SVGPlG)
 file:close()
+
+PlotPoints = 160
+Emin=0
+Emax= 8
+dETick=2
+dYtick=0.5
+YRange=2
+
+PlG  = Graphics.Plot(G0xxp, {{"PlotPoints",PlotPoints},
+						  {"LineStyle",{{},
+						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.01},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open("G0xxp.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+
+os.exit()
 
 -- Calculate the Band-structure (poles of Gkk) -------------------------------------------
 function EigenFunctionToCharacter_Valence(fun)
