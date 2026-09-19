@@ -26,16 +26,13 @@ dofile(directory.."LatticeTightBinding.Quanty")
 -- chain, square, triangular, sc, bcc or fcc
 LatticeName = "sc"
 
--- The energy unit is whatever t is.  For tprime = 0 the band width is
--- 4|t| on the chain, 8|t| square, 9|t| triangular, 12|t| sc, 16|t| bcc and
--- 16|t| fcc, so t = -1/12 would give the simple cubic lattice a band of
--- width one.  The comparison figure at the end of this script does that for
--- all six.
-t       = -1
-tprime  =  0
+-- The energy unit is whatever t is.  For tp = 0 the band width is 4|t| on the
+-- chain, 8|t| square, 9|t| triangular, 12|t| sc, 16|t| bcc and 16|t| fcc, so
+-- t = -1/12 would give the simple cubic lattice a band of width one.  The
+-- comparison figure at the end of this script does that for all six.
 epsilon =  0
-
-Orbitals = {"dn","up"}   -- spin order the density density interaction expects
+t       = -1
+tp      =  0
 
 -- Brillouin zone sampling and energy mesh for the local Green function.
 --
@@ -61,32 +58,38 @@ ColourPurple = 0xFF800080
 --  The model
 -- ---------------------------------------------------------------------------
 
-HTB, info = Lattice.New({lattice  = LatticeName,
-                         t        = t,
-                         tprime   = tprime,
-                         epsilon  = epsilon,
-                         orbitals = Orbitals})
+H = HTB[LatticeName](epsilon, t, tp)   -- HTB is the table of six constructors
+L = Lattice[LatticeName]               -- Dim, EBand and the k path
 
 print("--------------------------------------------------------")
 print("--  the non interacting model                         --")
 print("--------------------------------------------------------")
-Lattice.Print(info)
+-- print(H) dumps the whole model, cell, atoms and every hopping entry
+print(string.format("lattice       : %s", LatticeName))
+print(string.format("dimension     : %d", L.Dim))
+print(string.format("epsilon, t, tp: %.6f, %.6f, %.6f", epsilon, t, tp))
+if tp == 0 then
+  print(string.format("band          : %.6f .. %.6f, width %.6f",
+                      epsilon + Min(t*L.EBand[1], t*L.EBand[2]),
+                      epsilon + Max(t*L.EBand[1], t*L.EBand[2]),
+                      Abs(t)*(L.EBand[2]-L.EBand[1])))
+end
 
 -- The k mesh.  Directions along which the lattice does not disperse need a
 -- single k point only.
-Nk    = NkDim[info.Dim]
+Nk    = NkDim[L.Dim]
 NkVec = {Nk,
-         (info.Dim >= 2) and Nk or 1,
-         (info.Dim >= 3) and Nk or 1}
+         (L.Dim >= 2) and Nk or 1,
+         (L.Dim >= 3) and Nk or 1}
 
--- Quanty's band edges, from diagonalising H(k) on a mesh.  For tprime = 0
--- they should agree with the ones Lattice.Print took from the table of
+-- Quanty's band edges, from diagonalising H(k) on a mesh.  For tp = 0 they
+-- should agree with the ones printed above, which come from the table of
 -- analytic band widths; disagreement means the hopping list does not describe
--- the lattice that was asked for.  With tprime these are the only edges we
--- have, and they set the plot range below.
-mu0, EminTB, EmaxTB, gap = TightBinding.CalculateMu(HTB,
-                             {{"Nk",{60,60,60}},{"n",0.5*#Orbitals}})
-print(string.format("cross check: H(k) on a 60x60x60 mesh gives  %.6f .. %.6f",
+-- the lattice that was asked for.  With tp these are the only edges we have,
+-- and they set the plot range below.
+mu0, EminTB, EmaxTB, gap = TightBinding.CalculateMu(H,
+                             {{"Nk",{60,60,60}},{"n",0.5}})
+print(string.format("cross check   : H(k) on a 60x60x60 mesh gives %.6f .. %.6f",
                     EminTB, EmaxTB))
 print(string.format("half filled chemical potential mu = %.6f", mu0))
 
@@ -104,8 +107,8 @@ GammaE = Gamma*W
 print("")
 print("calculating the band structure")
 
-kpath        = Lattice.KPath(info, 150)
-BandEnergies = TightBinding.CalculateBands(HTB, kpath)
+kpath        = KPath(H, LatticeName, 150)
+BandEnergies = TightBinding.CalculateBands(H, kpath)
 
 -- Do not set NPixelX or NPixelY here.  Quanty draws the bands into a bitmap
 -- that is embedded in the svg, and giving those two options produces a
@@ -131,27 +134,23 @@ print("calculating the local Green function")
 print(string.format("  %d x %d x %d k points", NkVec[1], NkVec[2], NkVec[3]))
 
 TimeStart("CalculateG")
-G0 = CalculateG(HTB, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+G0 = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
 TimeEnd("CalculateG")
 
--- Re G0 and Im G0 of every matrix element, as a table of numbers
+-- Re G0 and Im G0, as a table of numbers
 SG0 = ResponseFunction.ToSpectra(G0, {{"Emin",Emin},{"Emax",Emax},
                                       {"NE",NE},{"GammaL",GammaE}})
 SG0.Print({{"file", directory.."OutputPlots/G0_"..LatticeName..".dat"}})
 
 -- The density of states is -Im G0 / Pi.  Dividing the response function by Pi
 -- and asking for the negated imaginary part only plots exactly that; it
--- integrates to one per orbital.  Passing {G0/Pi, GammaL = GammaE} rather
--- than G0/Pi is what gives Graphics.Plot the broadening to use.
+-- integrates to one.  Passing {G0/Pi, GammaL = GammaE} rather than G0/Pi is
+-- what gives Graphics.Plot the broadening to use.
 PlG0 = Graphics.Plot({G0/Pi, GammaL = GammaE},
             {{"PlotPoints",1000},{"plotRe",false},{"Negate",true},
              -- with plotRe switched off the style list is indexed by the
-             -- curves that are actually drawn, here the four matrix elements
-             -- of the two by two spin block
-             {"LineStyle",{{{"LineWidth",0.006},{"LineColor",ColourBlue}},
-                           {{"LineWidth",0.004},{"LineColor",ColourGreen}},
-                           {{"LineWidth",0.004},{"LineColor",ColourGreen}},
-                           {{"LineWidth",0.006},{"LineColor",ColourRed}}}},
+             -- curves that are actually drawn, here the single band
+             {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
              {"Frame",{{"Ymin",0},{"Ymax",2.5/W},
                        {"FirstYTick",0},{"dYTick",0.5/W},{"YFormat","%.2f"},
                        {"Xmin",Emin},{"Xmax",Emax},
@@ -177,23 +176,23 @@ file:close()
 print("")
 print("comparing the six lattices at equal band width")
 
-Compare = {"chain","square","triangular","sc","bcc","fcc"}
-Colour  = {ColourBlue, ColourGreen, ColourRed,
-           ColourOrange, ColourCyan, ColourPurple}
+Colour = {ColourBlue, ColourGreen, ColourRed,
+          ColourOrange, ColourCyan, ColourPurple}
 
 PlAll = nil
-for i, name in ipairs(Compare) do
-  local L  = Lattice.Lattices[name]
+for i, name in ipairs(Lattice.Names) do
+  local Li = Lattice[name]
   -- band width one, and shifted so the band is centred on zero
-  local tn = -1/(L.EBand[2] - L.EBand[1])
-  local en = -tn*(L.EBand[1] + L.EBand[2])/2
-  local H, inf = Lattice.New({lattice = name, t = tn, epsilon = en,
-                              orbitals = {"0"}})
-  local nk  = NkDim[inf.Dim]
+  local tn = -1/(Li.EBand[2] - Li.EBand[1])
+  local en = -tn*(Li.EBand[1] + Li.EBand[2])/2
+  local Hi = HTB[name](en, tn, 0)
+
+  local nk  = NkDim[Li.Dim]
   local NkV = {nk,
-               (inf.Dim >= 2) and nk or 1,
-               (inf.Dim >= 3) and nk or 1}
-  local G = CalculateG(H, {{"Nk",NkV},{"Emin",-0.65},{"Emax",0.65},{"NE",NE}})
+               (Li.Dim >= 2) and nk or 1,
+               (Li.Dim >= 3) and nk or 1}
+  local G = CalculateG(Hi, {{"Nk",NkV},{"Emin",-0.65},{"Emax",0.65},{"NE",NE}})
+
   local pl = Graphics.Plot({G/Pi, GammaL = Gamma},
                  {{"PlotPoints",1000},{"plotRe",false},{"Negate",true},
                   {"LineStyle",{{{"LineWidth",0.004},{"LineColor",Colour[i]}}}},
@@ -204,7 +203,7 @@ for i, name in ipairs(Compare) do
                             {"XLMargin",0.14},
                             {"XLabel","Energy [W]"},{"YLabel","DOS [1/W]"}}}})
   if PlAll == nil then PlAll = pl else PlAll.Add(pl) end
-  print(string.format("  %-12s t = %+9.6f   %5d^%d k points", name, tn, nk, inf.Dim))
+  print(string.format("  %-12s t = %+9.6f   %5d^%d k points", name, tn, nk, Li.Dim))
 end
 
 file = io.open(directory.."OutputPlots/G0_AllLattices.svg", 'w')

@@ -1,320 +1,318 @@
 -- ---------------------------------------------------------------------------
 --  LatticeTightBinding.Quanty
 --
---  One orbital per site on one of six lattices, nearest neighbour hopping t,
---  optional next nearest neighbour hopping tprime, onsite energy epsilon.
+--  Six tight binding models, one orbital per site, no spin:
 --
---  Usage:
---      dofile("LatticeTightBinding.Quanty")
---      HTB, info = Lattice.New({lattice="fcc", t=-1, tprime=0, epsilon=0})
+--      H = HTB.chain(epsilon, t, tp)        1D chain
+--          HTB.square(epsilon, t, tp)       2D square
+--          HTB.triangular(epsilon, t, tp)   2D triangular
+--          HTB.sc(epsilon, t, tp)           3D simple cubic
+--          HTB.bcc(epsilon, t, tp)          3D body centred cubic
+--          HTB.fcc(epsilon, t, tp)          3D face centred cubic
 --
---  The six lattices are the ones where all nearest neighbours are equivalent
---  by symmetry, and all next nearest neighbours as well, so that a single t
---  and a single tprime describe the model.  On a rectangular or a monoclinic
---  lattice the neighbours sit at different distances in different directions
---  and would each need their own hopping, which is a different tutorial.
+--  with epsilon the onsite energy, t the hopping to the nearest neighbours
+--  and tp the hopping to the next nearest neighbours.
 --
---  Conventions used by Quanty, as implemented in
---  Tight_Binding/Tight_Binding_lib.cpp, CreateHamiltonianFromTightBindingDef:
+--  Each of the six is written out in full, so that reading one of them shows
+--  everything there is to know about setting up a tight binding model in
+--  Quanty: TightBinding.New, then Cell, Atoms and Hopping.  They are the six
+--  lattices on which all nearest neighbours are equivalent by symmetry, and
+--  all next nearest neighbours as well, so that a single t and a single tp
+--  describe the model.  On a rectangular or a monoclinic lattice the
+--  neighbours sit at different distances in different directions and each
+--  would need its own hopping.
+--
+--  Two conventions, both of which bite if you get them wrong.
+--
+--  Quanty builds, in Tight_Binding/Tight_Binding_lib.cpp,
 --
 --      H(k)_ij = sum_T Hop_ij(T) exp( I k . (r_i - r_j + T) )
 --
---  with T the translation given in the hopping list.  Two things follow:
+--  and it adds each entry of the hopping list exactly once.  It does NOT add
+--  the hermitian conjugate for you, so every bond appears twice below, once
+--  as +T and once as -T.  Leaving out the second one gives a non hermitian
+--  H(k) and no warning.
 --
---    * Quanty does NOT add the hermitian conjugate for you.  Every bond has
---      to appear twice, once as +T and once as -T.  The shell lists built
---      here are symmetric under T -> -T, so this happens by construction.
+--  Units are set to "Relative", so T is an integer multiple of the cell
+--  vectors.  The Quanty default is "Absolute", where T is a cartesian vector.
+--  Relative is much the safer choice for fcc, bcc and the triangular lattice,
+--  whose cell vectors are neither orthogonal nor of unit length.  The
+--  cartesian vector each T stands for is in the comment beside it.
 --
---    * Units are set to "Relative", so T is given as integer multiples of the
---      primitive cell vectors.  With "Absolute" (the Quanty default) T would
---      be a cartesian vector, which is error prone for fcc, bcc and the
---      triangular lattice, where the primitive vectors are not orthogonal.
+--  Sign convention: the hopping matrix element is t, so
 --
---  Sign convention: the hopping matrix element is t, so the dispersion is
+--      E(k) = epsilon + t sum_{d in NN} exp(I k.d) + tp sum_{d in NNN} ...
 --
---      E(k) = epsilon + t sum_{d in NN} exp(I k.d) + tprime sum_{d in NNN} ...
---
---  A negative t therefore puts the band minimum at Gamma on the chain, the
---  square and the simple cubic lattice.  On the triangular and the fcc
---  lattice the two signs of t give genuinely different densities of states,
---  since neither lattice is bipartite.
+--  A negative t puts the band minimum at Gamma on the chain, the square and
+--  the simple cubic lattice.  On the triangular and the fcc lattice the two
+--  signs of t give genuinely different densities of states, since neither
+--  lattice is bipartite.
 -- ---------------------------------------------------------------------------
 
-Lattice = {}
+HTB     = {}    -- the six constructors
+Lattice = {}    -- what the rest of the tutorial needs to know about each
+
+Lattice.Names = {"chain","square","triangular","sc","bcc","fcc"}
+
+-- Dim  is the number of directions along which the lattice disperses.  A one
+--      or two dimensional lattice still has three cell vectors, Quanty always
+--      works in three dimensions, but there is no hopping along the others,
+--      so a single k point suffices there.
+-- EBand is the band, in units of t, for tp = 0 and t > 0.  Dividing t by
+--      EBand[2] - EBand[1] gives a band of width one.  Negative t mirrors the
+--      band, which changes nothing for the first four lattices and everything
+--      for the triangular and the fcc one.
+-- Path is a high symmetry path, in fractional coordinates of the reciprocal
+--      cell.  KPath below turns it into the cartesian k vectors that
+--      TightBinding.CalculateBands wants.  The labels are single characters
+--      because Quanty stores the label of a band structure point as one char.
 
 -- ---------------------------------------------------------------------------
---  The lattices
---
---  Dim is the number of directions along which we allow hopping.  A one or
---  two dimensional lattice still lives in a three dimensional cell -- Quanty
---  always works with three cell vectors -- but translations perpendicular to
---  the lattice are excluded, so the bands are flat along those directions and
---  the k integration over them is a no-op.
---
---  EBand is the band, in units of t, for tprime = 0 and t > 0.  It is here so
---  that you can pick t to give the band width you want: dividing t by
---  EBand[2] - EBand[1] gives a band of width one.  Negative t mirrors the
---  band, which changes nothing for the first four lattices and everything for
---  the triangular and the fcc one.
+--  1D chain.  z = 2, z' = 2, band -2t .. 2t, W = 4|t|
 -- ---------------------------------------------------------------------------
 
-Lattice.Lattices = {
+Lattice.chain = {Dim = 1, EBand = {-2,2},
+                 Path = {{"G",{0,0,0}}, {"X",{1/2,0,0}}}}
 
-  chain = {Dim = 1, EBand = {-2,2}, Description = "1D chain, z = 2, W = 4|t|",
-           Cell = {{1,0,0},
-                   {0,1,0},
-                   {0,0,1}}},
-
-  square = {Dim = 2, EBand = {-4,4}, Description = "2D square lattice, z = 4, W = 8|t|",
-            Cell = {{1,0,0},
-                    {0,1,0},
-                    {0,0,1}}},
-
-  triangular = {Dim = 2, EBand = {-3,6}, Description = "2D triangular lattice, z = 6, W = 9|t|",
-                Cell = {{1,0,0},
-                        {1/2,Sqrt(3)/2,0},
-                        {0,0,1}}},
-
-  sc = {Dim = 3, EBand = {-6,6}, Description = "3D simple cubic lattice, z = 6, W = 12|t|",
-        Cell = {{1,0,0},
-                {0,1,0},
-                {0,0,1}}},
-
-  bcc = {Dim = 3, EBand = {-8,8}, Description = "3D body centred cubic lattice, z = 8, W = 16|t|",
-         Cell = {{-1/2, 1/2, 1/2},
-                 { 1/2,-1/2, 1/2},
-                 { 1/2, 1/2,-1/2}}},
-
-  fcc = {Dim = 3, EBand = {-4,12}, Description = "3D face centred cubic lattice, z = 12, W = 16|t|",
-         Cell = {{  0, 1/2, 1/2},
-                 {1/2,   0, 1/2},
-                 {1/2, 1/2,   0}}}
-}
-
--- A few names people will try
-Lattice.Alias = {["1d"]        = "chain",
-                 ["2d"]        = "square",
-                 ["3d"]        = "sc",
-                 ["linear"]    = "chain",
-                 ["cubic"]     = "sc",
-                 ["simplecubic"] = "sc",
-                 ["hexagonal"] = "triangular"}
-
--- ---------------------------------------------------------------------------
---  High symmetry paths through the Brillouin zone
---
---  Given in fractional coordinates of the reciprocal primitive vectors, so
---  they do not depend on the lattice constant.  Lattice.KPath turns them into
---  the cartesian k vectors that TightBinding.CalculateBands wants.
---
---  The labels are single characters on purpose: Quanty stores the label of a
---  band structure point as one char, so "Gamma" would be drawn as "G" anyway.
--- ---------------------------------------------------------------------------
-
-Lattice.Path = {
-  chain      = {{"G",{0,0,0}}, {"X",{1/2,0,0}}},
-  square     = {{"G",{0,0,0}}, {"X",{1/2,0,0}}, {"M",{1/2,1/2,0}}, {"G",{0,0,0}}},
-  triangular = {{"G",{0,0,0}}, {"M",{1/2,0,0}}, {"K",{1/3,1/3,0}}, {"G",{0,0,0}}},
-  sc         = {{"G",{0,0,0}}, {"X",{1/2,0,0}}, {"M",{1/2,1/2,0}}, {"G",{0,0,0}}, {"R",{1/2,1/2,1/2}}, {"X",{1/2,0,0}}},
-  bcc        = {{"G",{0,0,0}}, {"H",{-1/2,1/2,1/2}}, {"N",{0,0,1/2}}, {"G",{0,0,0}}, {"P",{1/4,1/4,1/4}}, {"H",{-1/2,1/2,1/2}}},
-  fcc        = {{"G",{0,0,0}}, {"X",{0,1/2,1/2}}, {"W",{1/4,1/2,3/4}}, {"L",{1/2,1/2,1/2}}, {"G",{0,0,0}}, {"K",{3/8,3/8,3/4}}, {"X",{0,1/2,1/2}}}
-}
-
--- ---------------------------------------------------------------------------
---  Neighbour shells
---
---  All lattice translations up to +-Range along each allowed direction are
---  sorted by length and grouped into shells of equal length.  Shell 1 is the
---  nearest neighbours, shell 2 the next nearest.  Doing it this way rather
---  than typing the neighbour lists out keeps each lattice to its three cell
---  vectors, and gives lists that are symmetric under T -> -T for free.
---
---  Each entry of a shell is {n = {n1,n2,n3}, v = {x,y,z}, d = |v|}, with n the
---  integer translation that goes into HTB.Hopping and v the cartesian vector.
--- ---------------------------------------------------------------------------
-
-function Lattice.Shells(Cell, Dim, NShell, Range)
-  NShell = NShell or 2
-  Range  = Range  or 2
-
-  local n1max = Range
-  local n2max = (Dim >= 2) and Range or 0
-  local n3max = (Dim >= 3) and Range or 0
-
-  local all = {}
-  for n1 = -n1max, n1max do
-    for n2 = -n2max, n2max do
-      for n3 = -n3max, n3max do
-        if not (n1 == 0 and n2 == 0 and n3 == 0) then
-          local v = {}
-          for i = 1, 3 do
-            v[i] = n1*Cell[1][i] + n2*Cell[2][i] + n3*Cell[3][i]
-          end
-          all[#all+1] = {n = {n1,n2,n3}, v = v,
-                         d = Sqrt(v[1]*v[1] + v[2]*v[2] + v[3]*v[3])}
-        end
-      end
-    end
-  end
-  table.sort(all, function(p,q) return p.d < q.d end)
-
-  local shells = {}
-  local current, dref = nil, nil
-  for _, e in ipairs(all) do
-    if (dref == nil) or (e.d > dref*(1 + 1e-8)) then
-      if #shells >= NShell then break end
-      current = {}
-      shells[#shells+1] = current
-      dref = e.d
-    end
-    current[#current+1] = e
-  end
-  return shells
+function HTB.chain(epsilon, t, tp)
+  local H = TightBinding.New()
+  H.Name  = "1D chain"
+  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Cell  = {{1,0,0},
+             {0,1,0},
+             {0,0,1}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0,0,0},{{epsilon}}},
+               -- two nearest neighbours, at +-x
+               {"A.s","A.s",{ 1,0,0},{{t }}},
+               {"A.s","A.s",{-1,0,0},{{t }}},
+               -- two next nearest neighbours, at +-2x
+               {"A.s","A.s",{ 2,0,0},{{tp}}},
+               {"A.s","A.s",{-2,0,0},{{tp}}}}
+  return H
 end
 
 -- ---------------------------------------------------------------------------
---  Reciprocal cell and k paths
+--  2D square lattice.  z = 4, z' = 4, band -4t .. 4t, W = 8|t|
 -- ---------------------------------------------------------------------------
 
-function Lattice.ReciprocalCell(Cell)
-  local a1, a2, a3 = Cell[1], Cell[2], Cell[3]
-  local function cross(p,q)
-    return {p[2]*q[3]-p[3]*q[2], p[3]*q[1]-p[1]*q[3], p[1]*q[2]-p[2]*q[1]}
-  end
-  local function dot(p,q) return p[1]*q[1] + p[2]*q[2] + p[3]*q[3] end
-  local V = dot(a1, cross(a2,a3))
-  local function scale(s,p) return {s*p[1], s*p[2], s*p[3]} end
-  return {scale(2*Pi/V, cross(a2,a3)),
-          scale(2*Pi/V, cross(a3,a1)),
-          scale(2*Pi/V, cross(a1,a2))}
+Lattice.square = {Dim = 2, EBand = {-4,4},
+                  Path = {{"G",{0,0,0}}, {"X",{1/2,0,0}},
+                          {"M",{1/2,1/2,0}}, {"G",{0,0,0}}}}
+
+function HTB.square(epsilon, t, tp)
+  local H = TightBinding.New()
+  H.Name  = "2D square lattice"
+  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Cell  = {{1,0,0},
+             {0,1,0},
+             {0,0,1}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0, 0,0},{{epsilon}}},
+               -- four nearest neighbours, the edges of the square
+               {"A.s","A.s",{ 1, 0,0},{{t }}},
+               {"A.s","A.s",{-1, 0,0},{{t }}},
+               {"A.s","A.s",{ 0, 1,0},{{t }}},
+               {"A.s","A.s",{ 0,-1,0},{{t }}},
+               -- four next nearest neighbours, the diagonals
+               {"A.s","A.s",{ 1, 1,0},{{tp}}},
+               {"A.s","A.s",{-1,-1,0},{{tp}}},
+               {"A.s","A.s",{ 1,-1,0},{{tp}}},
+               {"A.s","A.s",{-1, 1,0},{{tp}}}}
+  return H
 end
 
--- Turn the fractional path of Lattice.Path into the {label,{kx,ky,kz}}, N, ...
--- list that TightBinding.CalculateBands and Graphics.PlotBands expect.
-function Lattice.KPath(info, NPerSegment)
+-- ---------------------------------------------------------------------------
+--  2D triangular lattice.  z = 6, z' = 6, band -3t .. 6t, W = 9|t|
+--
+--  a1 = (1,0,0) and a2 = (1/2, sqrt(3)/2, 0), so the cell is a rhombus with a
+--  60 degree angle and the six nearest neighbours are the corners of a
+--  hexagon.  Not bipartite: the band is not symmetric about its centre.
+-- ---------------------------------------------------------------------------
+
+Lattice.triangular = {Dim = 2, EBand = {-3,6},
+                      Path = {{"G",{0,0,0}}, {"M",{1/2,0,0}},
+                              {"K",{1/3,1/3,0}}, {"G",{0,0,0}}}}
+
+function HTB.triangular(epsilon, t, tp)
+  local H = TightBinding.New()
+  H.Name  = "2D triangular lattice"
+  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Cell  = {{  1,        0,      0},
+             {1/2, Sqrt(3)/2,     0},
+             {  0,        0,      1}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0, 0,0},{{epsilon}}},
+               -- six nearest neighbours at distance 1
+               {"A.s","A.s",{ 1, 0,0},{{t }}},   -- (   1,       0)
+               {"A.s","A.s",{-1, 0,0},{{t }}},
+               {"A.s","A.s",{ 0, 1,0},{{t }}},   -- ( 1/2,  sqrt3/2)
+               {"A.s","A.s",{ 0,-1,0},{{t }}},
+               {"A.s","A.s",{ 1,-1,0},{{t }}},   -- ( 1/2, -sqrt3/2)
+               {"A.s","A.s",{-1, 1,0},{{t }}},
+               -- six next nearest neighbours at distance sqrt(3)
+               {"A.s","A.s",{ 1, 1,0},{{tp}}},   -- ( 3/2,  sqrt3/2)
+               {"A.s","A.s",{-1,-1,0},{{tp}}},
+               {"A.s","A.s",{ 2,-1,0},{{tp}}},   -- ( 3/2, -sqrt3/2)
+               {"A.s","A.s",{-2, 1,0},{{tp}}},
+               {"A.s","A.s",{ 1,-2,0},{{tp}}},   -- (   0, -sqrt3  )
+               {"A.s","A.s",{-1, 2,0},{{tp}}}}
+  return H
+end
+
+-- ---------------------------------------------------------------------------
+--  3D simple cubic lattice.  z = 6, z' = 12, band -6t .. 6t, W = 12|t|
+-- ---------------------------------------------------------------------------
+
+Lattice.sc = {Dim = 3, EBand = {-6,6},
+              Path = {{"G",{0,0,0}}, {"X",{1/2,0,0}}, {"M",{1/2,1/2,0}},
+                      {"G",{0,0,0}}, {"R",{1/2,1/2,1/2}}, {"X",{1/2,0,0}}}}
+
+function HTB.sc(epsilon, t, tp)
+  local H = TightBinding.New()
+  H.Name  = "3D simple cubic lattice"
+  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Cell  = {{1,0,0},
+             {0,1,0},
+             {0,0,1}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0, 0, 0},{{epsilon}}},
+               -- six nearest neighbours, the faces of the cube
+               {"A.s","A.s",{ 1, 0, 0},{{t }}},
+               {"A.s","A.s",{-1, 0, 0},{{t }}},
+               {"A.s","A.s",{ 0, 1, 0},{{t }}},
+               {"A.s","A.s",{ 0,-1, 0},{{t }}},
+               {"A.s","A.s",{ 0, 0, 1},{{t }}},
+               {"A.s","A.s",{ 0, 0,-1},{{t }}},
+               -- twelve next nearest neighbours, the edges of the cube
+               {"A.s","A.s",{ 1, 1, 0},{{tp}}},
+               {"A.s","A.s",{-1,-1, 0},{{tp}}},
+               {"A.s","A.s",{ 1,-1, 0},{{tp}}},
+               {"A.s","A.s",{-1, 1, 0},{{tp}}},
+               {"A.s","A.s",{ 1, 0, 1},{{tp}}},
+               {"A.s","A.s",{-1, 0,-1},{{tp}}},
+               {"A.s","A.s",{ 1, 0,-1},{{tp}}},
+               {"A.s","A.s",{-1, 0, 1},{{tp}}},
+               {"A.s","A.s",{ 0, 1, 1},{{tp}}},
+               {"A.s","A.s",{ 0,-1,-1},{{tp}}},
+               {"A.s","A.s",{ 0, 1,-1},{{tp}}},
+               {"A.s","A.s",{ 0,-1, 1},{{tp}}}}
+  return H
+end
+
+-- ---------------------------------------------------------------------------
+--  3D body centred cubic lattice.  z = 8, z' = 6, band -8t .. 8t, W = 16|t|
+--
+--  The primitive vectors point from the corner of the conventional cube to
+--  three of its body centres.  The eight nearest neighbours are the corners
+--  of the cube around a body centre, at distance sqrt(3)/2; the six next
+--  nearest ones are the body centres of the neighbouring cubes, at distance
+--  1, which is why z' = 6 is smaller than z = 8 here.
+-- ---------------------------------------------------------------------------
+
+Lattice.bcc = {Dim = 3, EBand = {-8,8},
+               Path = {{"G",{0,0,0}}, {"H",{-1/2,1/2,1/2}}, {"N",{0,0,1/2}},
+                       {"G",{0,0,0}}, {"P",{1/4,1/4,1/4}}, {"H",{-1/2,1/2,1/2}}}}
+
+function HTB.bcc(epsilon, t, tp)
+  local H = TightBinding.New()
+  H.Name  = "3D body centred cubic lattice"
+  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Cell  = {{-1/2, 1/2, 1/2},
+             { 1/2,-1/2, 1/2},
+             { 1/2, 1/2,-1/2}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0, 0, 0},{{epsilon}}},
+               -- eight nearest neighbours at distance sqrt(3)/2
+               {"A.s","A.s",{ 1, 0, 0},{{t }}},   -- (-1/2, 1/2, 1/2)
+               {"A.s","A.s",{-1, 0, 0},{{t }}},
+               {"A.s","A.s",{ 0, 1, 0},{{t }}},   -- ( 1/2,-1/2, 1/2)
+               {"A.s","A.s",{ 0,-1, 0},{{t }}},
+               {"A.s","A.s",{ 0, 0, 1},{{t }}},   -- ( 1/2, 1/2,-1/2)
+               {"A.s","A.s",{ 0, 0,-1},{{t }}},
+               {"A.s","A.s",{ 1, 1, 1},{{t }}},   -- ( 1/2, 1/2, 1/2)
+               {"A.s","A.s",{-1,-1,-1},{{t }}},
+               -- six next nearest neighbours at distance 1, the cube edges
+               {"A.s","A.s",{ 0, 1, 1},{{tp}}},   -- (   1,   0,   0)
+               {"A.s","A.s",{ 0,-1,-1},{{tp}}},
+               {"A.s","A.s",{ 1, 0, 1},{{tp}}},   -- (   0,   1,   0)
+               {"A.s","A.s",{-1, 0,-1},{{tp}}},
+               {"A.s","A.s",{ 1, 1, 0},{{tp}}},   -- (   0,   0,   1)
+               {"A.s","A.s",{-1,-1, 0},{{tp}}}}
+  return H
+end
+
+-- ---------------------------------------------------------------------------
+--  3D face centred cubic lattice.  z = 12, z' = 6, band -4t .. 12t, W = 16|t|
+--
+--  The primitive vectors point from the corner of the conventional cube to
+--  three of its face centres.  The twelve nearest neighbours are the face
+--  centres around a corner, at distance sqrt(2)/2; the six next nearest ones
+--  are the corners of the neighbouring cubes, at distance 1.  Not bipartite:
+--  the band is strongly asymmetric, -4t below and 12t above epsilon.
+-- ---------------------------------------------------------------------------
+
+Lattice.fcc = {Dim = 3, EBand = {-4,12},
+               Path = {{"G",{0,0,0}}, {"X",{0,1/2,1/2}}, {"W",{1/4,1/2,3/4}},
+                       {"L",{1/2,1/2,1/2}}, {"G",{0,0,0}}, {"K",{3/8,3/8,3/4}},
+                       {"X",{0,1/2,1/2}}}}
+
+function HTB.fcc(epsilon, t, tp)
+  local H = TightBinding.New()
+  H.Name  = "3D face centred cubic lattice"
+  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Cell  = {{  0, 1/2, 1/2},
+             {1/2,   0, 1/2},
+             {1/2, 1/2,   0}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0, 0, 0},{{epsilon}}},
+               -- twelve nearest neighbours at distance sqrt(2)/2
+               {"A.s","A.s",{ 1, 0, 0},{{t }}},   -- (   0, 1/2, 1/2)
+               {"A.s","A.s",{-1, 0, 0},{{t }}},
+               {"A.s","A.s",{ 0, 1, 0},{{t }}},   -- ( 1/2,   0, 1/2)
+               {"A.s","A.s",{ 0,-1, 0},{{t }}},
+               {"A.s","A.s",{ 0, 0, 1},{{t }}},   -- ( 1/2, 1/2,   0)
+               {"A.s","A.s",{ 0, 0,-1},{{t }}},
+               {"A.s","A.s",{ 1,-1, 0},{{t }}},   -- (-1/2, 1/2,   0)
+               {"A.s","A.s",{-1, 1, 0},{{t }}},
+               {"A.s","A.s",{ 0, 1,-1},{{t }}},   -- (   0,-1/2, 1/2)
+               {"A.s","A.s",{ 0,-1, 1},{{t }}},
+               {"A.s","A.s",{-1, 0, 1},{{t }}},   -- ( 1/2,-1/2,   0)
+               {"A.s","A.s",{ 1, 0,-1},{{t }}},
+               -- six next nearest neighbours at distance 1, the cube corners
+               {"A.s","A.s",{-1, 1, 1},{{tp}}},   -- (   1,   0,   0)
+               {"A.s","A.s",{ 1,-1,-1},{{tp}}},
+               {"A.s","A.s",{ 1,-1, 1},{{tp}}},   -- (   0,   1,   0)
+               {"A.s","A.s",{-1, 1,-1},{{tp}}},
+               {"A.s","A.s",{ 1, 1,-1},{{tp}}},   -- (   0,   0,   1)
+               {"A.s","A.s",{-1,-1, 1},{{tp}}}}
+  return H
+end
+
+-- ---------------------------------------------------------------------------
+--  KPath(H, name, NPerSegment)
+--
+--  Lattice.<name>.Path holds fractional coordinates of the reciprocal cell.
+--  The tight binding object knows its own reciprocal cell, so the conversion
+--  to the cartesian k vectors of TightBinding.CalculateBands is
+--
+--      k = f1 b1 + f2 b2 + f3 b3
+--
+--  The result is the {label,k}, N, {label,k}, ... list that
+--  TightBinding.CalculateBands and Graphics.PlotBands both expect.
+-- ---------------------------------------------------------------------------
+
+function KPath(H, name, NPerSegment)
   NPerSegment = NPerSegment or 100
-  local points = Lattice.Path[info.lattice]
-  local G = Lattice.ReciprocalCell(info.Cell)
+  local B    = H.ReciprocalCell
   local path = {}
-  for i, p in ipairs(points) do
-    local f = p[2]
-    local k = {}
+  for i, p in ipairs(Lattice[name].Path) do
+    local f, k = p[2], {}
     for j = 1, 3 do
-      k[j] = f[1]*G[1][j] + f[2]*G[2][j] + f[3]*G[3][j]
+      k[j] = f[1]*B[1][j] + f[2]*B[2][j] + f[3]*B[3][j]
     end
     if i > 1 then path[#path+1] = NPerSegment end
     path[#path+1] = {p[1], k}
   end
   return path
-end
-
--- ---------------------------------------------------------------------------
---  Lattice.New -- build the Quanty tight binding object
---
---  Arguments, all optional except lattice:
---
---    lattice    chain, square, triangular, sc, bcc or fcc
---    t          nearest neighbour hopping                      (default -1)
---    tprime     next nearest neighbour hopping                 (default  0)
---    epsilon    onsite energy                                  (default  0)
---    orbitals   names of the orbitals on the site, one band per name.
---               {"dn","up"} gives a spinful band with the spin order the
---               density-density interaction of the DMFT part expects;
---               {"0"} gives a single spinless band.       (default {"dn","up"})
---    name       name given to the tight binding object
---
---  Returns the tight binding object and a table describing it.
--- ---------------------------------------------------------------------------
-
-function Lattice.New(args)
-  args = args or {}
-
-  local key = string.lower(args.lattice or "sc")
-  key = Lattice.Alias[key] or key
-  local lat = Lattice.Lattices[key]
-  if lat == nil then
-    local known = {}
-    for n, _ in pairs(Lattice.Lattices) do known[#known+1] = n end
-    table.sort(known)
-    error("Lattice.New: unknown lattice '"..tostring(args.lattice)..
-          "'. Known: "..table.concat(known, ", "))
-  end
-
-  local t        = args.t or -1
-  local tprime   = args.tprime or 0
-  local epsilon  = args.epsilon or 0
-  local orbitals = args.orbitals or {"dn","up"}
-  local NOrb     = #orbitals
-
-  local Shells = Lattice.Shells(lat.Cell, lat.Dim, (tprime ~= 0) and 2 or 1)
-
-  local function diagonal(x)
-    local m = {}
-    for i = 1, NOrb do
-      m[i] = {}
-      for j = 1, NOrb do m[i][j] = (i == j) and x or 0 end
-    end
-    return m
-  end
-
-  local HTB = NewTightBinding()
-  HTB.Name  = args.name or (key.." lattice, one orbital per site")
-  HTB.Units = {"2Pi", "Angstrom", "Relative"}
-  HTB.Cell  = lat.Cell
-  HTB.Atoms = {{"A", {0,0,0}, {{"s", orbitals}}}}
-
-  local tShell  = {t, tprime}
-  local hopping = {}
-  if epsilon ~= 0 then
-    hopping[#hopping+1] = {"A.s", "A.s", {0,0,0}, diagonal(epsilon)}
-  end
-  for s = 1, #Shells do
-    if tShell[s] ~= 0 then
-      for _, e in ipairs(Shells[s]) do
-        hopping[#hopping+1] = {"A.s", "A.s", e.n, diagonal(tShell[s])}
-      end
-    end
-  end
-  HTB.Hopping = hopping
-
-  local info = {lattice     = key,
-                Dim         = lat.Dim,
-                Cell        = lat.Cell,
-                Description = lat.Description,
-                Shells      = Shells,
-                t           = t,
-                tprime      = tprime,
-                epsilon     = epsilon,
-                orbitals    = orbitals,
-                z           = #Shells[1],
-                zprime      = (#Shells >= 2) and #Shells[2] or 0,
-                dNN         = Shells[1][1].d,
-                NHopping    = #hopping,
-                -- the band for tprime = 0, from the table above
-                Emin        = epsilon + ((t > 0) and t*lat.EBand[1] or t*lat.EBand[2]),
-                Emax        = epsilon + ((t > 0) and t*lat.EBand[2] or t*lat.EBand[1]),
-                Bandwidth   = Abs(t) * (lat.EBand[2] - lat.EBand[1])}
-
-  return HTB, info
-end
-
--- ---------------------------------------------------------------------------
---  A short report, handy while setting up a calculation
--- ---------------------------------------------------------------------------
-
-function Lattice.Print(info)
-  print(string.format("lattice     : %s (%s)", info.lattice, info.Description))
-  print(string.format("dimension   : %d", info.Dim))
-  print(string.format("orbitals    : %d (%s)", #info.orbitals,
-                      table.concat(info.orbitals, ", ")))
-  print(string.format("z, z'       : %d, %d", info.z, info.zprime))
-  print(string.format("t, t'       : %.6f, %.6f", info.t, info.tprime))
-  print(string.format("epsilon     : %.6f", info.epsilon))
-  print(string.format("hopping list: %d entries", info.NHopping))
-  if info.tprime == 0 then
-    print(string.format("band        : %.6f  to  %.6f, width %.6f",
-                        info.Emin, info.Emax, info.Bandwidth))
-  else
-    print("band        : tprime is not zero, ask TightBinding.CalculateMu")
-  end
 end
