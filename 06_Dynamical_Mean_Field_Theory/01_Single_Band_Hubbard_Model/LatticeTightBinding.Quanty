@@ -1,0 +1,475 @@
+-- ---------------------------------------------------------------------------
+--  LatticeTightBinding.Quanty
+--
+--  One orbital per site on a Bravais lattice, nearest neighbour hopping t,
+--  optional next nearest neighbour hopping tprime, onsite energy epsilon.
+--
+--  Everything here is geometry.  The neighbour shells are found from the
+--  primitive cell vectors by sorting all lattice translations by length, so
+--  the same code serves every Bravais lattice: the six lattices that are
+--  named below, and any other one given through its cell parameters.
+--
+--  Usage:
+--      dofile("LatticeTightBinding.Quanty")
+--      HTB, info = Lattice.New({lattice="fcc", t=-1, tprime=0, epsilon=0})
+--
+--  Conventions used by Quanty, as implemented in
+--  Tight_Binding/Tight_Binding_lib.cpp, CreateHamiltonianFromTightBindingDef:
+--
+--      H(k)_ij = sum_T Hop_ij(T) exp( I k . (r_i - r_j + T) )
+--
+--  with T the translation given in the hopping list.  Two things follow:
+--
+--    * Quanty does NOT add the hermitian conjugate for you.  Every bond has
+--      to appear twice, once as +T and once as -T.  The shell lists built
+--      here are symmetric under T -> -T, so this happens by construction.
+--
+--    * Units are set to "Relative", so T is given as integer multiples of the
+--      primitive cell vectors.  With "Absolute" (the Quanty default) T would
+--      be a cartesian vector, which is error prone for fcc, bcc and the
+--      triangular lattice, where the primitive vectors are not orthogonal.
+--
+--  Sign convention: the hopping matrix element is t, so the dispersion is
+--
+--      E(k) = epsilon + t sum_{d in NN} exp(I k.d) + tprime sum_{d in NNN} ...
+--
+--  A negative t therefore puts the band minimum at Gamma on the chain, the
+--  square and the simple cubic lattice.  On the triangular and the fcc
+--  lattice the two signs of t give genuinely different densities of states,
+--  since neither lattice is bipartite.
+-- ---------------------------------------------------------------------------
+
+Lattice = {}
+
+-- ---------------------------------------------------------------------------
+--  The six lattices of the tutorial
+--
+--  Dim is the number of directions along which we allow hopping.  A one or
+--  two dimensional lattice still lives in a three dimensional cell -- Quanty
+--  always works with three cell vectors -- but translations perpendicular to
+--  the lattice are excluded, so the bands are flat along those directions and
+--  the k integration over them is a no-op.
+-- ---------------------------------------------------------------------------
+
+Lattice.Lattices = {
+
+  chain = {Dim = 1, Description = "1D chain, z = 2",
+           Cell = {{1,0,0},
+                   {0,1,0},
+                   {0,0,1}}},
+
+  square = {Dim = 2, Description = "2D square lattice, z = 4",
+            Cell = {{1,0,0},
+                    {0,1,0},
+                    {0,0,1}}},
+
+  triangular = {Dim = 2, Description = "2D triangular lattice, z = 6",
+                Cell = {{1,0,0},
+                        {1/2,Sqrt(3)/2,0},
+                        {0,0,1}}},
+
+  sc = {Dim = 3, Description = "3D simple cubic lattice, z = 6",
+        Cell = {{1,0,0},
+                {0,1,0},
+                {0,0,1}}},
+
+  bcc = {Dim = 3, Description = "3D body centred cubic lattice, z = 8",
+         Cell = {{-1/2, 1/2, 1/2},
+                 { 1/2,-1/2, 1/2},
+                 { 1/2, 1/2,-1/2}}},
+
+  fcc = {Dim = 3, Description = "3D face centred cubic lattice, z = 12",
+         Cell = {{  0, 1/2, 1/2},
+                 {1/2,   0, 1/2},
+                 {1/2, 1/2,   0}}}
+}
+
+-- A few names people will try
+Lattice.Alias = {["1d"]        = "chain",
+                 ["2d"]        = "square",
+                 ["3d"]        = "sc",
+                 ["linear"]    = "chain",
+                 ["cubic"]     = "sc",
+                 ["simplecubic"] = "sc",
+                 ["hexagonal"] = "triangular"}
+
+-- ---------------------------------------------------------------------------
+--  High symmetry paths through the Brillouin zone
+--
+--  Given in fractional coordinates of the reciprocal primitive vectors, so
+--  they do not depend on the lattice constant.  Lattice.KPath turns them into
+--  the cartesian k vectors that TightBinding.CalculateBands wants.
+--
+--  The labels are single characters on purpose: Quanty stores the label of a
+--  band structure point as one char, so "Gamma" would be drawn as "G" anyway.
+-- ---------------------------------------------------------------------------
+
+Lattice.Path = {
+  chain      = {{"G",{0,0,0}}, {"X",{1/2,0,0}}},
+  square     = {{"G",{0,0,0}}, {"X",{1/2,0,0}}, {"M",{1/2,1/2,0}}, {"G",{0,0,0}}},
+  triangular = {{"G",{0,0,0}}, {"M",{1/2,0,0}}, {"K",{1/3,1/3,0}}, {"G",{0,0,0}}},
+  sc         = {{"G",{0,0,0}}, {"X",{1/2,0,0}}, {"M",{1/2,1/2,0}}, {"G",{0,0,0}}, {"R",{1/2,1/2,1/2}}, {"X",{1/2,0,0}}},
+  bcc        = {{"G",{0,0,0}}, {"H",{-1/2,1/2,1/2}}, {"N",{0,0,1/2}}, {"G",{0,0,0}}, {"P",{1/4,1/4,1/4}}, {"H",{-1/2,1/2,1/2}}},
+  fcc        = {{"G",{0,0,0}}, {"X",{0,1/2,1/2}}, {"W",{1/4,1/2,3/4}}, {"L",{1/2,1/2,1/2}}, {"G",{0,0,0}}, {"K",{3/8,3/8,3/4}}, {"X",{0,1/2,1/2}}}
+}
+
+-- ---------------------------------------------------------------------------
+--  Any other Bravais lattice
+--
+--  Lattice.FromCellParameters builds the primitive cell of one of the 14
+--  three dimensional Bravais lattices from the conventional cell parameters
+--  a, b, c, alpha, beta, gamma and a centering.  The five two dimensional and
+--  the one dimensional Bravais lattices are the Dim = 2 and Dim = 1 special
+--  cases of the same construction.  Add the result to Lattice.Lattices under
+--  a name of your choice and the rest of this file works unchanged.
+--
+--      Lattice.Lattices.myLattice =
+--          Lattice.FromCellParameters({Dim=3, a=1, b=1.3, c=2,
+--                                      alpha=90, beta=90, gamma=90,
+--                                      centering="I"})
+--
+--  centering is "P" (primitive), "I" (body centred), "F" (face centred),
+--  "C" (base centred on the a-b face) or "R" (rhombohedral).
+-- ---------------------------------------------------------------------------
+
+function Lattice.FromCellParameters(args)
+  local a     = args.a or 1
+  local b     = args.b or a
+  local c     = args.c or a
+  local alpha = (args.alpha or 90) * Pi / 180
+  local beta  = (args.beta  or 90) * Pi / 180
+  local gamma = (args.gamma or 90) * Pi / 180
+  local centering = args.centering or "P"
+  local Dim   = args.Dim or 3
+
+  -- conventional cell, standard crystallographic setting
+  local A = {a, 0, 0}
+  local B = {b*Cos(gamma), b*Sin(gamma), 0}
+  local cx = c*Cos(beta)
+  local cy = c*(Cos(alpha) - Cos(beta)*Cos(gamma)) / Sin(gamma)
+  local cz = Sqrt(c*c - cx*cx - cy*cy)
+  local C = {cx, cy, cz}
+
+  local function comb(f1,f2,f3)
+    return {f1*A[1]+f2*B[1]+f3*C[1],
+            f1*A[2]+f2*B[2]+f3*C[2],
+            f1*A[3]+f2*B[3]+f3*C[3]}
+  end
+
+  local Cell
+  if     centering == "P" then Cell = {A, B, C}
+  elseif centering == "I" then Cell = {comb(-1/2,1/2,1/2), comb(1/2,-1/2,1/2), comb(1/2,1/2,-1/2)}
+  elseif centering == "F" then Cell = {comb(0,1/2,1/2), comb(1/2,0,1/2), comb(1/2,1/2,0)}
+  elseif centering == "C" then Cell = {comb(1/2,-1/2,0), comb(1/2,1/2,0), C}
+  elseif centering == "R" then Cell = {comb(2/3,1/3,1/3), comb(-1/3,1/3,1/3), comb(-1/3,-2/3,1/3)}
+  else error("Lattice.FromCellParameters: unknown centering '"..tostring(centering).."'")
+  end
+
+  return {Dim = Dim, Cell = Cell,
+          Description = "Bravais lattice, centering "..centering}
+end
+
+-- ---------------------------------------------------------------------------
+--  Neighbour shells
+--
+--  All lattice translations up to +-Range along each allowed direction are
+--  sorted by length and grouped into shells of equal length.  Shell 1 is the
+--  nearest neighbours, shell 2 the next nearest, and so on.
+--
+--  Each entry of a shell is {n = {n1,n2,n3}, v = {x,y,z}, d = |v|}, with n the
+--  integer translation that goes into HTB.Hopping and v the cartesian vector.
+-- ---------------------------------------------------------------------------
+
+function Lattice.Shells(Cell, Dim, NShell, Range)
+  NShell = NShell or 2
+  Range  = Range  or 3
+
+  local n1max = Range
+  local n2max = (Dim >= 2) and Range or 0
+  local n3max = (Dim >= 3) and Range or 0
+
+  local all = {}
+  for n1 = -n1max, n1max do
+    for n2 = -n2max, n2max do
+      for n3 = -n3max, n3max do
+        if not (n1 == 0 and n2 == 0 and n3 == 0) then
+          local v = {}
+          for i = 1, 3 do
+            v[i] = n1*Cell[1][i] + n2*Cell[2][i] + n3*Cell[3][i]
+          end
+          all[#all+1] = {n = {n1,n2,n3}, v = v,
+                         d = Sqrt(v[1]*v[1] + v[2]*v[2] + v[3]*v[3])}
+        end
+      end
+    end
+  end
+  table.sort(all, function(p,q) return p.d < q.d end)
+
+  local shells = {}
+  local current, dref = nil, nil
+  for _, e in ipairs(all) do
+    if (dref == nil) or (e.d > dref*(1 + 1e-8)) then
+      if #shells >= NShell then break end
+      current = {}
+      shells[#shells+1] = current
+      dref = e.d
+    end
+    current[#current+1] = e
+  end
+  return shells
+end
+
+-- ---------------------------------------------------------------------------
+--  Dispersion
+--
+--  In fractional k coordinates f (k = f1 b1 + f2 b2 + f3 b3) the Bloch phase
+--  of a translation n1 a1 + n2 a2 + n3 a3 is exp(2 Pi I f.n), because the
+--  reciprocal vectors obey b_i . a_j = 2 Pi delta_ij.  No reciprocal cell is
+--  needed to evaluate the band, only the integer translations.
+--
+--  Each shell is symmetric under n -> -n, so the sum is real.
+-- ---------------------------------------------------------------------------
+
+function Lattice.Dispersion(info, f)
+  local E = info.epsilon
+  for s = 1, #info.Shells do
+    local ts = info.tShell[s]
+    if ts ~= 0 then
+      local sum = 0
+      for _, e in ipairs(info.Shells[s]) do
+        sum = sum + Cos(2*Pi*(f[1]*e.n[1] + f[2]*e.n[2] + f[3]*e.n[3]))
+      end
+      E = E + ts*sum
+    end
+  end
+  return E
+end
+
+-- ---------------------------------------------------------------------------
+--  Band edges
+--
+--  A coarse scan over the Brillouin zone followed by a shrinking box around
+--  the best point.  Lattice agnostic, and correct also when tprime moves the
+--  extremum away from a high symmetry point.
+-- ---------------------------------------------------------------------------
+
+function Lattice.BandEdges(info, NCoarse, NRefine)
+  NCoarse = NCoarse or 24
+  NRefine = NRefine or 40
+
+  local function extremum(sign)
+    local n1 = NCoarse
+    local n2 = (info.Dim >= 2) and NCoarse or 1
+    local n3 = (info.Dim >= 3) and NCoarse or 1
+
+    local best, fbest = nil, {0,0,0}
+    for i1 = 0, n1-1 do
+      for i2 = 0, n2-1 do
+        for i3 = 0, n3-1 do
+          local f = {i1/n1, i2/n2, i3/n3}
+          local E = sign * Lattice.Dispersion(info, f)
+          if (best == nil) or (E > best) then best, fbest = E, f end
+        end
+      end
+    end
+
+    -- shrink a box around the best fractional coordinate
+    local h = 1/NCoarse
+    for _ = 1, NRefine do
+      local improved = false
+      for _, d1 in ipairs({-1,0,1}) do
+        for _, d2 in ipairs((info.Dim >= 2) and {-1,0,1} or {0}) do
+          for _, d3 in ipairs((info.Dim >= 3) and {-1,0,1} or {0}) do
+            local f = {fbest[1] + d1*h, fbest[2] + d2*h, fbest[3] + d3*h}
+            local E = sign * Lattice.Dispersion(info, f)
+            if E > best then best, fbest, improved = E, f, true end
+          end
+        end
+      end
+      if not improved then h = h/2 end
+    end
+    return sign*best, fbest
+  end
+
+  local Emax, fmax = extremum( 1)
+  local Emin, fmin = extremum(-1)
+  return Emin, Emax, fmin, fmax
+end
+
+-- ---------------------------------------------------------------------------
+--  Reciprocal cell and k paths
+-- ---------------------------------------------------------------------------
+
+function Lattice.ReciprocalCell(Cell)
+  local a1, a2, a3 = Cell[1], Cell[2], Cell[3]
+  local function cross(p,q)
+    return {p[2]*q[3]-p[3]*q[2], p[3]*q[1]-p[1]*q[3], p[1]*q[2]-p[2]*q[1]}
+  end
+  local function dot(p,q) return p[1]*q[1] + p[2]*q[2] + p[3]*q[3] end
+  local V = dot(a1, cross(a2,a3))
+  local function scale(s,p) return {s*p[1], s*p[2], s*p[3]} end
+  return {scale(2*Pi/V, cross(a2,a3)),
+          scale(2*Pi/V, cross(a3,a1)),
+          scale(2*Pi/V, cross(a1,a2))}
+end
+
+-- Turn the fractional path of Lattice.Path into the {label,{kx,ky,kz}}, N, ...
+-- list that TightBinding.CalculateBands and Graphics.PlotBands expect.
+function Lattice.KPath(info, NPerSegment)
+  NPerSegment = NPerSegment or 100
+  local points = Lattice.Path[info.lattice]
+  if points == nil then
+    error("Lattice.KPath: no high symmetry path stored for '"..info.lattice.."'")
+  end
+  local G = Lattice.ReciprocalCell(info.Cell)
+  local path = {}
+  for i, p in ipairs(points) do
+    local f = p[2]
+    local k = {}
+    for j = 1, 3 do
+      k[j] = f[1]*G[1][j] + f[2]*G[2][j] + f[3]*G[3][j]
+    end
+    if i > 1 then path[#path+1] = NPerSegment end
+    path[#path+1] = {p[1], k}
+  end
+  return path
+end
+
+-- ---------------------------------------------------------------------------
+--  Lattice.New -- build the Quanty tight binding object
+--
+--  Arguments, all optional except lattice:
+--
+--    lattice    name in Lattice.Lattices, or a table as returned by
+--               Lattice.FromCellParameters
+--    t          nearest neighbour hopping                      (default -1)
+--    tprime     next nearest neighbour hopping                 (default  0)
+--    epsilon    onsite energy                                  (default  0)
+--    orbitals   names of the orbitals on the site, one band per name.
+--               {"dn","up"} gives a spinful band with the spin order the
+--               density-density interaction of the DMFT part expects;
+--               {"0"} gives a single spinless band.       (default {"dn","up"})
+--    bandwidth  if set, t and tprime are scaled together so that the total
+--               band width equals this number.  The ratio tprime/t is kept.
+--    center     if true, epsilon is the centre of the band rather than the
+--               onsite energy, so the band runs from epsilon - bandwidth/2 to
+--               epsilon + bandwidth/2.  Only meaningful with bandwidth set.
+--    name       name given to the tight binding object
+--
+--  Returns the tight binding object and a table describing it.
+-- ---------------------------------------------------------------------------
+
+function Lattice.New(args)
+  args = args or {}
+
+  -- resolve the lattice
+  local key = args.lattice or "sc"
+  local lat
+  if type(key) == "table" then
+    lat, key = key, (key.Description or "custom")
+  else
+    local k = string.lower(key)
+    k   = Lattice.Alias[k] or k
+    lat = Lattice.Lattices[k]
+    if lat == nil then
+      local known = {}
+      for n, _ in pairs(Lattice.Lattices) do known[#known+1] = n end
+      table.sort(known)
+      error("Lattice.New: unknown lattice '"..tostring(key).."'. Known: "..
+            table.concat(known, ", "))
+    end
+    key = k
+  end
+
+  local t        = args.t or -1
+  local tprime   = args.tprime or 0
+  local epsilon  = args.epsilon or 0
+  local orbitals = args.orbitals or {"dn","up"}
+  local NOrb     = #orbitals
+
+  local NShell = (tprime ~= 0) and 2 or 1
+  local Shells = Lattice.Shells(lat.Cell, lat.Dim, NShell)
+
+  local info = {lattice   = key,
+                Dim       = lat.Dim,
+                Cell      = lat.Cell,
+                Shells    = Shells,
+                tShell    = {t, tprime},
+                epsilon   = 0,          -- band edges first without the shift
+                orbitals  = orbitals,
+                Description = lat.Description}
+
+  -- optional rescaling to a prescribed band width
+  local Emin, Emax = Lattice.BandEdges(info)
+  if args.bandwidth ~= nil then
+    local s = args.bandwidth / (Emax - Emin)
+    t, tprime = s*t, s*tprime
+    info.tShell = {t, tprime}
+    Emin, Emax  = s*Emin, s*Emax
+  end
+
+  -- where the band ends up
+  local shift = epsilon
+  if args.center then shift = epsilon - (Emin + Emax)/2 end
+  info.epsilon = shift
+  Emin, Emax   = Emin + shift, Emax + shift
+
+  -- the Quanty object
+  local function diagonal(x)
+    local m = {}
+    for i = 1, NOrb do
+      m[i] = {}
+      for j = 1, NOrb do m[i][j] = (i == j) and x or 0 end
+    end
+    return m
+  end
+
+  local HTB = NewTightBinding()
+  HTB.Name  = args.name or (key.." lattice, one orbital per site")
+  HTB.Units = {"2Pi", "Angstrom", "Relative"}
+  HTB.Cell  = lat.Cell
+  HTB.Atoms = {{"A", {0,0,0}, {{"s", orbitals}}}}
+
+  local hopping = {}
+  if shift ~= 0 then
+    hopping[#hopping+1] = {"A.s", "A.s", {0,0,0}, diagonal(shift)}
+  end
+  for s = 1, #Shells do
+    local ts = info.tShell[s]
+    if ts ~= 0 then
+      for _, e in ipairs(Shells[s]) do
+        hopping[#hopping+1] = {"A.s", "A.s", e.n, diagonal(ts)}
+      end
+    end
+  end
+  HTB.Hopping = hopping
+
+  info.t         = t
+  info.tprime    = tprime
+  info.Emin      = Emin
+  info.Emax      = Emax
+  info.Bandwidth = Emax - Emin
+  info.z         = #Shells[1]
+  info.zprime    = (#Shells >= 2) and #Shells[2] or 0
+  info.dNN       = Shells[1][1].d
+  info.NHopping  = #hopping
+
+  return HTB, info
+end
+
+-- ---------------------------------------------------------------------------
+--  A short report, handy while setting up a calculation
+-- ---------------------------------------------------------------------------
+
+function Lattice.Print(info)
+  print(string.format("lattice     : %s (%s)", info.lattice, info.Description))
+  print(string.format("dimension   : %d", info.Dim))
+  print(string.format("orbitals    : %d (%s)", #info.orbitals,
+                      table.concat(info.orbitals, ", ")))
+  print(string.format("z, z'       : %d, %d", info.z, info.zprime))
+  print(string.format("t, t'       : %.6f, %.6f", info.t, info.tprime))
+  print(string.format("epsilon     : %.6f", info.epsilon))
+  print(string.format("band        : %.6f  to  %.6f", info.Emin, info.Emax))
+  print(string.format("band width  : %.6f", info.Bandwidth))
+  print(string.format("hopping list: %d entries", info.NHopping))
+end

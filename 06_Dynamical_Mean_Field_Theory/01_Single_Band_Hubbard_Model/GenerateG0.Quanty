@@ -1,0 +1,216 @@
+-- ---------------------------------------------------------------------------
+--  GenerateG0.Quanty
+--
+--  Part 1 of the single band DMFT tutorial.
+--
+--  Pick one of the lattices of LatticeTightBinding.Quanty, build the non
+--  interacting tight binding Hamiltonian, and look at it in the two ways that
+--  matter for what follows:
+--
+--    the band structure E(k) along a high symmetry path, and
+--    the local Green function G0(w), whose imaginary part is the local
+--    density of states that the impurity solver will have to reproduce.
+--
+--  G0 here is the k integral of 1/(w - H(k)) over the Brillouin zone.  It is
+--  the object the DMFT loop starts from, and the object the self energy of
+--  the next parts will be added to.
+--
+--  Energies are measured in units of the band width: with Bandwidth = 1 the
+--  band runs from epsilon - 1/2 to epsilon + 1/2 whichever lattice is chosen,
+--  so the only thing that distinguishes the lattices is the shape of the
+--  density of states, not its width.
+-- ---------------------------------------------------------------------------
+
+directory = debug.getinfo(1, "S").source:sub(2):match("(.*/)") or "./"
+dofile(directory.."LatticeTightBinding.Quanty")
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+-- which lattice.  chain, square, triangular, sc, bcc or fcc, or any lattice
+-- added to Lattice.Lattices with Lattice.FromCellParameters.
+LatticeName = "sc"
+
+t         = -1      -- nearest neighbour hopping
+tprime    =  0      -- next nearest neighbour hopping
+epsilon   =  0      -- onsite energy, here the centre of the band
+Bandwidth =  1      -- t and tprime are rescaled so the band has this width
+Orbitals  = {"dn","up"}   -- spin order the density density interaction expects
+
+-- Brillouin zone sampling and energy mesh for the local Green function.
+--
+-- CalculateG returns the k sum as a list of poles, one per k point and band.
+-- Drawing it means broadening those poles by Gamma.  If Gamma is smaller than
+-- the spacing of the poles the plot shows the k mesh rather than the density
+-- of states, as a ripple of period (band width)/Nk.  What matters is the
+-- total number of k points, so a chain needs far more points per direction
+-- than a cubic lattice does.  These three values all cost a second or two.
+NkDim  = {20001, 1001, 120}   -- points per direction in 1, 2 and 3 dimensions
+NE     = 2000
+Gamma  = 0.012      -- lorentzian broadening used only to draw G0
+Margin = 0.15       -- how far outside the band the plots reach
+
+-- Quanty writes colours as 0xAABBGGRR: alpha, then blue, green, red.
+ColourBlue   = 0xFF800000
+ColourRed    = 0xFF000080
+ColourGreen  = 0xFF008000
+ColourOrange = 0xFF0080FF
+ColourCyan   = 0xFFC0C000
+ColourPurple = 0xFF800080
+
+-- ---------------------------------------------------------------------------
+--  The model
+-- ---------------------------------------------------------------------------
+
+HTB, info = Lattice.New({lattice   = LatticeName,
+                         t         = t,
+                         tprime    = tprime,
+                         epsilon   = epsilon,
+                         bandwidth = Bandwidth,
+                         center    = true,
+                         orbitals  = Orbitals})
+
+print("--------------------------------------------------------")
+print("--  the non interacting model                         --")
+print("--------------------------------------------------------")
+Lattice.Print(info)
+
+-- The k mesh.  Directions along which the lattice does not disperse need a
+-- single k point only.
+Nk    = NkDim[info.Dim]
+NkVec = {Nk,
+         (info.Dim >= 2) and Nk or 1,
+         (info.Dim >= 3) and Nk or 1}
+
+-- Quanty's own estimate of the band edges, from diagonalising H(k) on a mesh.
+-- It should agree with the edges printed above, which come from the analytic
+-- dispersion.  Disagreement means the hopping list does not describe the
+-- lattice that was asked for.
+mu0, EminTB, EmaxTB, gap = TightBinding.CalculateMu(HTB,
+                             {{"Nk",{60,60,60}},{"n",0.5*#Orbitals}})
+print(string.format("cross check: H(k) on a 60x60x60 mesh gives  %.6f .. %.6f",
+                    EminTB, EmaxTB))
+print(string.format("half filled chemical potential mu = %.6f", mu0))
+
+Emin = info.Emin - Margin
+Emax = info.Emax + Margin
+
+-- ---------------------------------------------------------------------------
+--  Band structure
+-- ---------------------------------------------------------------------------
+
+print("")
+print("calculating the band structure")
+
+kpath        = Lattice.KPath(info, 150)
+BandEnergies = TightBinding.CalculateBands(HTB, kpath)
+
+-- Do not set NPixelX or NPixelY here.  Quanty draws the bands into a bitmap
+-- that is embedded in the svg, and giving those two options produces a
+-- smeared placeholder image instead of the band structure.  The default is
+-- 1000 x 1000, which is correct but makes an svg of about five megabyte.
+PlBands = Graphics.PlotBands(kpath, BandEnergies,
+             {{"Interpolate",true},
+              {"LineWidth",0.002},
+              {"Frame",{{"Ymin",Emin},{"Ymax",Emax},
+                        {"FirstYTick",-0.5},{"dYTick",0.25},{"YFormat","%.2f"},
+                        {"XLMargin",0.14},
+                        {"YLabel","Energy [W]"}}}})
+
+file = io.open(directory.."OutputPlots/Bands_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(PlBands,{{"RelativeSize",true}}))
+file:close()
+
+-- ---------------------------------------------------------------------------
+--  Local Green function
+--
+--  CalculateG sums 1/(w - H(k)) over a uniform k mesh and returns the result
+--  as a list of poles.  Directions along which the lattice does not disperse
+--  need a single k point only.
+-- ---------------------------------------------------------------------------
+
+print("calculating the local Green function")
+
+print(string.format("  %d x %d x %d k points", NkVec[1], NkVec[2], NkVec[3]))
+
+TimeStart("CalculateG")
+G0 = CalculateG(HTB, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+TimeEnd("CalculateG")
+
+-- Re G0 and Im G0 of every matrix element, as a table of numbers
+SG0 = ResponseFunction.ToSpectra(G0, {{"Emin",Emin},{"Emax",Emax},
+                                      {"NE",NE},{"GammaL",Gamma}})
+SG0.Print({{"file", directory.."OutputPlots/G0_"..LatticeName..".dat"}})
+
+-- The density of states is -Im G0 / Pi.  Dividing the response function by Pi
+-- and asking for the negated imaginary part only plots exactly that; it
+-- integrates to one per orbital.  Passing {G0/Pi, GammaL = Gamma} rather than
+-- G0/Pi is what gives Graphics.Plot the broadening to use.
+PlG0 = Graphics.Plot({G0/Pi, GammaL = Gamma},
+            {{"PlotPoints",1000},{"plotRe",false},{"Negate",true},
+             -- with plotRe switched off the style list is indexed by the
+             -- curves that are actually drawn, here the four matrix elements
+             -- of the two by two spin block
+             {"LineStyle",{{{"LineWidth",0.006},{"LineColor",ColourBlue}},
+                           {{"LineWidth",0.004},{"LineColor",ColourGreen}},
+                           {{"LineWidth",0.004},{"LineColor",ColourGreen}},
+                           {{"LineWidth",0.006},{"LineColor",ColourRed}}}},
+             {"Frame",{{"Ymin",0},{"Ymax",2.5},
+                       {"FirstYTick",0},{"dYTick",0.5},{"YFormat","%.1f"},
+                       {"Xmin",Emin},{"Xmax",Emax},
+                       {"FirstXTick",-0.5},{"dXTick",0.25},{"XFormat","%.2f"},
+                       {"XLMargin",0.14},
+                       {"XLabel","Energy [W]"},{"YLabel","DOS [1/W]"}}}})
+
+file = io.open(directory.."OutputPlots/G0_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(PlG0,{{"RelativeSize",true}}))
+file:close()
+
+-- ---------------------------------------------------------------------------
+--  All six lattices side by side
+--
+--  Same band width, same energy mesh, so the plot shows nothing but the shape
+--  of the density of states: the two square root divergences of the chain,
+--  the logarithmic van Hove singularity of the square lattice, the smooth
+--  semi elliptic looking simple cubic density of states, and the strongly
+--  particle hole asymmetric triangular and fcc ones.
+-- ---------------------------------------------------------------------------
+
+print("")
+print("comparing the six lattices at equal band width")
+
+Compare = {"chain","square","triangular","sc","bcc","fcc"}
+Colour  = {ColourBlue, ColourGreen, ColourRed,
+           ColourOrange, ColourCyan, ColourPurple}
+
+PlAll = nil
+for i, name in ipairs(Compare) do
+  local H, inf = Lattice.New({lattice = name, t = t, tprime = tprime,
+                              epsilon = epsilon, bandwidth = Bandwidth,
+                              center = true, orbitals = {"0"}})
+  local nk  = NkDim[inf.Dim]
+  local NkV = {nk,
+               (inf.Dim >= 2) and nk or 1,
+               (inf.Dim >= 3) and nk or 1}
+  local G = CalculateG(H, {{"Nk",NkV},{"Emin",-0.5-Margin},{"Emax",0.5+Margin},
+                           {"NE",NE}})
+  local pl = Graphics.Plot({G/Pi, GammaL = Gamma},
+                 {{"PlotPoints",1000},{"plotRe",false},{"Negate",true},
+                  {"LineStyle",{{{"LineWidth",0.004},{"LineColor",Colour[i]}}}},
+                  {"Frame",{{"Ymin",0},{"Ymax",3},
+                            {"FirstYTick",0},{"dYTick",0.5},{"YFormat","%.1f"},
+                            {"Xmin",-0.5-Margin},{"Xmax",0.5+Margin},
+                            {"FirstXTick",-0.5},{"dXTick",0.25},{"XFormat","%.2f"},
+                            {"XLMargin",0.14},
+                            {"XLabel","Energy [W]"},{"YLabel","DOS [1/W]"}}}})
+  if PlAll == nil then PlAll = pl else PlAll.Add(pl) end
+  print(string.format("  %-12s %5d^%d k points", name, nk, inf.Dim))
+end
+
+file = io.open(directory.."OutputPlots/G0_AllLattices.svg", 'w')
+file:write(Graphics.ToSVG(PlAll,{{"RelativeSize",true}}))
+file:close()
+
+print("")
+print("plots and data written to "..directory.."OutputPlots/")

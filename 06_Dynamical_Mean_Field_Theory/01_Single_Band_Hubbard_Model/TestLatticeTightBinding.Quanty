@@ -1,0 +1,119 @@
+directory = debug.getinfo(1, "S").source:sub(2):match("(.*/)") or "./"
+dofile(directory.."LatticeTightBinding.Quanty")
+
+print("")
+print("=== 1. coordination, band edges, bandwidth against the analytic values ===")
+print("")
+
+-- analytic band edges for t = 1, epsilon = 0, tprime = 0
+--   E(k) = t sum_{d in NN} exp(i k.d)
+Analytic = {chain      = {z = 2,  Emin = -2, Emax =  2},
+            square     = {z = 4,  Emin = -4, Emax =  4},
+            triangular = {z = 6,  Emin = -3, Emax =  6},
+            sc         = {z = 6,  Emin = -6, Emax =  6},
+            bcc        = {z = 8,  Emin = -8, Emax =  8},
+            fcc        = {z = 12, Emin = -4, Emax = 12}}
+
+Order = {"chain","square","triangular","sc","bcc","fcc"}
+
+print(string.format("%-12s %4s %4s  %10s %10s   %10s %10s   %8s",
+                    "lattice","z","ref","Emin","ref","Emax","ref","dNN"))
+Fail = 0
+for _, name in ipairs(Order) do
+  local HTB, info = Lattice.New({lattice = name, t = 1, epsilon = 0, orbitals = {"0"}})
+  local a = Analytic[name]
+  print(string.format("%-12s %4d %4d  %10.6f %10.3f   %10.6f %10.3f   %8.5f",
+                      name, info.z, a.z, info.Emin, a.Emin, info.Emax, a.Emax, info.dNN))
+  if info.z ~= a.z                      then Fail = Fail + 1 end
+  if Abs(info.Emin - a.Emin) > 1e-9     then Fail = Fail + 1 end
+  if Abs(info.Emax - a.Emax) > 1e-9     then Fail = Fail + 1 end
+end
+print("")
+print("mismatches: ", Fail)
+
+print("")
+print("=== 2. Lattice.Dispersion against the H(k) Quanty builds from the object ===")
+print("")
+print("   random k points, |E_Quanty - E_Lattice| and Im(H) which must vanish")
+print("")
+
+math.randomseed(12345)
+MaxDev, MaxIm = 0, 0
+for _, name in ipairs(Order) do
+  local t, tp, eps = 0.7, -0.23, 0.31
+  local HTB, info = Lattice.New({lattice = name, t = t, tprime = tp,
+                                 epsilon = eps, orbitals = {"0"}})
+  local G = Lattice.ReciprocalCell(info.Cell)
+  local devmax, immax = 0, 0
+  for trial = 1, 25 do
+    local f = {math.random(), math.random(), math.random()}
+    if info.Dim < 3 then f[3] = 0 end
+    if info.Dim < 2 then f[2] = 0 end
+    local k = {}
+    for j = 1, 3 do
+      k[j] = f[1]*G[1][j] + f[2]*G[2][j] + f[3]*G[3][j]
+    end
+    local H  = HTB(k[1], k[2], k[3])
+    local EQ = Complex.Re(H[1][1])
+    local IQ = Complex.Im(H[1][1])
+    local EL = Lattice.Dispersion(info, f)
+    if Abs(EQ - EL) > devmax then devmax = Abs(EQ - EL) end
+    if Abs(IQ)      > immax  then immax  = Abs(IQ)      end
+  end
+  print(string.format("%-12s  max |dE| = %.3e    max |Im H| = %.3e",
+                      name, devmax, immax))
+  if devmax > MaxDev then MaxDev = devmax end
+  if immax  > MaxIm  then MaxIm  = immax  end
+end
+print("")
+print(string.format("worst over all lattices: |dE| = %.3e, |Im H| = %.3e", MaxDev, MaxIm))
+
+print("")
+print("=== 3. bandwidth normalisation and centering ===")
+print("")
+for _, name in ipairs(Order) do
+  local HTB, info = Lattice.New({lattice = name, t = 1, tprime = 0.15,
+                                 epsilon = 0, bandwidth = 1, center = true,
+                                 orbitals = {"dn","up"}})
+  print(string.format("%-12s  t = %9.6f  t' = %9.6f   band  %+.6f .. %+.6f   W = %.6f",
+                      name, info.t, info.tprime, info.Emin, info.Emax, info.Bandwidth))
+end
+
+print("")
+print("=== 4. the hopping lists are symmetric under T -> -T ===")
+print("")
+for _, name in ipairs(Order) do
+  local shells = Lattice.Shells(Lattice.Lattices[name].Cell,
+                                Lattice.Lattices[name].Dim, 2)
+  local ok = true
+  for s = 1, #shells do
+    for _, e in ipairs(shells[s]) do
+      local found = false
+      for _, g in ipairs(shells[s]) do
+        if g.n[1] == -e.n[1] and g.n[2] == -e.n[2] and g.n[3] == -e.n[3] then
+          found = true
+        end
+      end
+      if not found then ok = false end
+    end
+  end
+  print(string.format("%-12s  shell sizes %d, %d   symmetric: %s",
+                      name, #shells[1], #shells[2], tostring(ok)))
+end
+
+print("")
+print("=== 5. a non featured Bravais lattice through the cell parameters ===")
+print("")
+Lattice.Lattices.bct = Lattice.FromCellParameters({Dim = 3, a = 1, c = 1.6,
+                                                   centering = "I"})
+local HTB, info = Lattice.New({lattice = "bct", t = 1, orbitals = {"0"}})
+print(string.format("body centred tetragonal c/a = 1.6:  z = %d   band %+.6f .. %+.6f",
+                    info.z, info.Emin, info.Emax))
+Lattice.Lattices.hex3d = Lattice.FromCellParameters({Dim = 3, a = 1, c = 1.633,
+                                                     gamma = 120, centering = "P"})
+local HTB2, info2 = Lattice.New({lattice = "hex3d", t = 1, orbitals = {"0"}})
+print(string.format("ideal hcp Bravais lattice        :  z = %d   band %+.6f .. %+.6f",
+                    info2.z, info2.Emin, info2.Emax))
+
+print("")
+print("done")
