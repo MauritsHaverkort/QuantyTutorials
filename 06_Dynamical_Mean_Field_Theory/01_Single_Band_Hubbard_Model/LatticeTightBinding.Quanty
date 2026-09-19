@@ -62,17 +62,21 @@ Lattice.Names = {"chain","square","triangular","sc","bcc","fcc"}
 --      EBand[2] - EBand[1] gives a band of width one.  Negative t mirrors the
 --      band, which changes nothing for the first four lattices and everything
 --      for the triangular and the fcc one.
--- Path is a high symmetry path, in fractional coordinates of the reciprocal
---      cell.  KPath below turns it into the cartesian k vectors that
---      TightBinding.CalculateBands wants.  The labels are single characters
---      because Quanty stores the label of a band structure point as one char.
+-- Path is a high symmetry path, ready to hand to TightBinding.CalculateBands
+--      and Graphics.PlotBands.  Quanty wants
+--          {label, k}, N, {label, k}, N, ... , {label, k}
+--      with k cartesian and N the number of points on the segment that
+--      follows, so the list always has an odd length.  N is roughly 100 per
+--      Pi of path length, which keeps the horizontal axis of a band plot to
+--      scale.  The labels are single characters because Quanty stores the
+--      label of a band structure point as one char.
 
 -- ---------------------------------------------------------------------------
 --  1D chain.  z = 2, z' = 2, band -2t .. 2t, W = 4|t|
 -- ---------------------------------------------------------------------------
 
 Lattice.chain = {Dim = 1, EBand = {-2,2},
-                 Path = {{"G",{0,0,0}}, {"X",{1/2,0,0}}}}
+                 Path = {{"G",{0,0,0}}, 100, {"X",{Pi,0,0}}}}
 
 function HTB.chain(epsilon, t, tp)
   local H = TightBinding.New()
@@ -97,8 +101,10 @@ end
 -- ---------------------------------------------------------------------------
 
 Lattice.square = {Dim = 2, EBand = {-4,4},
-                  Path = {{"G",{0,0,0}}, {"X",{1/2,0,0}},
-                          {"M",{1/2,1/2,0}}, {"G",{0,0,0}}}}
+                  Path = {{"G",{0,0,0}},   100,
+                          {"X",{Pi,0,0}},  100,
+                          {"M",{Pi,Pi,0}}, 140,
+                          {"G",{0,0,0}}}}
 
 function HTB.square(epsilon, t, tp)
   local H = TightBinding.New()
@@ -130,9 +136,12 @@ end
 --  hexagon.  Not bipartite: the band is not symmetric about its centre.
 -- ---------------------------------------------------------------------------
 
+-- M is the middle of a zone edge at 2Pi/sqrt(3), K a zone corner at 4Pi/3.
 Lattice.triangular = {Dim = 2, EBand = {-3,6},
-                      Path = {{"G",{0,0,0}}, {"M",{1/2,0,0}},
-                              {"K",{1/3,1/3,0}}, {"G",{0,0,0}}}}
+                      Path = {{"G",{0,0,0}},               120,
+                              {"M",{Pi,Pi/Sqrt(3),0}},      70,
+                              {"K",{4*Pi/3,0,0}},          130,
+                              {"G",{0,0,0}}}}
 
 function HTB.triangular(epsilon, t, tp)
   local H = TightBinding.New()
@@ -165,8 +174,12 @@ end
 -- ---------------------------------------------------------------------------
 
 Lattice.sc = {Dim = 3, EBand = {-6,6},
-              Path = {{"G",{0,0,0}}, {"X",{1/2,0,0}}, {"M",{1/2,1/2,0}},
-                      {"G",{0,0,0}}, {"R",{1/2,1/2,1/2}}, {"X",{1/2,0,0}}}}
+              Path = {{"G",{0,0,0}},    100,
+                      {"X",{Pi,0,0}},   100,
+                      {"M",{Pi,Pi,0}},  140,
+                      {"G",{0,0,0}},    170,
+                      {"R",{Pi,Pi,Pi}}, 140,
+                      {"X",{Pi,0,0}}}}
 
 function HTB.sc(epsilon, t, tp)
   local H = TightBinding.New()
@@ -211,8 +224,12 @@ end
 -- ---------------------------------------------------------------------------
 
 Lattice.bcc = {Dim = 3, EBand = {-8,8},
-               Path = {{"G",{0,0,0}}, {"H",{-1/2,1/2,1/2}}, {"N",{0,0,1/2}},
-                       {"G",{0,0,0}}, {"P",{1/4,1/4,1/4}}, {"H",{-1/2,1/2,1/2}}}}
+               Path = {{"G",{0,0,0}},    200,
+                       {"H",{2*Pi,0,0}}, 140,
+                       {"N",{Pi,Pi,0}},  140,
+                       {"G",{0,0,0}},    170,
+                       {"P",{Pi,Pi,Pi}}, 170,
+                       {"H",{2*Pi,0,0}}}}
 
 function HTB.bcc(epsilon, t, tp)
   local H = TightBinding.New()
@@ -253,9 +270,13 @@ end
 -- ---------------------------------------------------------------------------
 
 Lattice.fcc = {Dim = 3, EBand = {-4,12},
-               Path = {{"G",{0,0,0}}, {"X",{0,1/2,1/2}}, {"W",{1/4,1/2,3/4}},
-                       {"L",{1/2,1/2,1/2}}, {"G",{0,0,0}}, {"K",{3/8,3/8,3/4}},
-                       {"X",{0,1/2,1/2}}}}
+               Path = {{"G",{0,0,0}},            200,
+                       {"X",{2*Pi,0,0}},         100,
+                       {"W",{2*Pi,Pi,0}},        140,
+                       {"L",{Pi,Pi,Pi}},         170,
+                       {"G",{0,0,0}},            210,
+                       {"K",{3*Pi/2,3*Pi/2,0}},  160,
+                       {"X",{2*Pi,0,0}}}}
 
 function HTB.fcc(epsilon, t, tp)
   local H = TightBinding.New()
@@ -287,32 +308,4 @@ function HTB.fcc(epsilon, t, tp)
                {"A.s","A.s",{ 1, 1,-1},{{tp}}},   -- (   0,   0,   1)
                {"A.s","A.s",{-1,-1, 1},{{tp}}}}
   return H
-end
-
--- ---------------------------------------------------------------------------
---  KPath(H, name, NPerSegment)
---
---  Lattice.<name>.Path holds fractional coordinates of the reciprocal cell.
---  The tight binding object knows its own reciprocal cell, so the conversion
---  to the cartesian k vectors of TightBinding.CalculateBands is
---
---      k = f1 b1 + f2 b2 + f3 b3
---
---  The result is the {label,k}, N, {label,k}, ... list that
---  TightBinding.CalculateBands and Graphics.PlotBands both expect.
--- ---------------------------------------------------------------------------
-
-function KPath(H, name, NPerSegment)
-  NPerSegment = NPerSegment or 100
-  local B    = H.ReciprocalCell
-  local path = {}
-  for i, p in ipairs(Lattice[name].Path) do
-    local f, k = p[2], {}
-    for j = 1, 3 do
-      k[j] = f[1]*B[1][j] + f[2]*B[2][j] + f[3]*B[3][j]
-    end
-    if i > 1 then path[#path+1] = NPerSegment end
-    path[#path+1] = {p[1], k}
-  end
-  return path
 end

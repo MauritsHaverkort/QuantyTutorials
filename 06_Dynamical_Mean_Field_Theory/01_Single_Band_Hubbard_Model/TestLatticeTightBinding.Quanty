@@ -118,16 +118,34 @@ for _, name in ipairs(Lattice.Names) do
 end
 
 print("")
-print("=== 5. every high symmetry path has a k point for each label ===")
+print("=== 5. the high symmetry paths ===")
+print("")
+print("   Every path runs through both band extrema, so the largest and the")
+print("   smallest energy along it must be the band edges.  This is what")
+print("   catches a mislabelled k point: a wrong K on the triangular lattice,")
+print("   for instance, misses the band minimum and shows up here.")
 print("")
 
 for _, name in ipairs(Lattice.Names) do
-  local H  = HTB[name](0, -1, 0)
-  local kp = KPath(H, name, 10)
-  local np = #(Lattice[name].Path)
-  -- {label,k}, N, {label,k}, N, ... so 2*np - 1 entries
-  print(string.format("%-12s  %d labels, %2d entries in the path", name, np, #kp))
-  check(#kp == 2*np - 1, name.." malformed k path")
+  local r = Reference[name]
+  for _, tt in ipairs({1,-1}) do
+    local H  = HTB[name](0, tt, 0)
+    local BE = TightBinding.CalculateBands(H, Lattice[name].Path)
+    local lo, hi = nil, nil
+    for i = 1, BE.NRow do
+      for j = 1, BE.NColumn do
+        local e = Complex.Re(BE[i][j])
+        if (lo == nil) or (e < lo) then lo = e end
+        if (hi == nil) or (e > hi) then hi = e end
+      end
+    end
+    local rmin = (tt > 0) and r.Emin or -r.Emax
+    local rmax = (tt > 0) and r.Emax or -r.Emin
+    print(string.format("%-12s %+3d   along the path %+8.4f .. %+8.4f   band %+6.1f .. %+6.1f",
+                        name, tt, lo, hi, rmin, rmax))
+    check(Abs(lo - rmin) < 1e-6, name.." path misses the band minimum")
+    check(Abs(hi - rmax) < 1e-6, name.." path misses the band maximum")
+  end
 end
 
 print("")

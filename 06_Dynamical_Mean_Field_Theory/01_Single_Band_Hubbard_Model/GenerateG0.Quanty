@@ -107,14 +107,15 @@ GammaE = Gamma*W
 print("")
 print("calculating the band structure")
 
-kpath        = KPath(H, LatticeName, 150)
-BandEnergies = TightBinding.CalculateBands(H, kpath)
+-- Lattice.<name>.Path is already in the form Quanty wants, cartesian k
+-- points with the number of points on each segment in between
+BandEnergies = TightBinding.CalculateBands(H, L.Path)
 
 -- Do not set NPixelX or NPixelY here.  Quanty draws the bands into a bitmap
 -- that is embedded in the svg, and giving those two options produces a
 -- smeared placeholder image instead of the band structure.  The default is
 -- 1000 x 1000, which is correct but makes an svg of about five megabyte.
-PlBands = Graphics.PlotBands(kpath, BandEnergies,
+PlBands = Graphics.PlotBands(L.Path, BandEnergies,
              {{"Interpolate",true},
               {"LineWidth",0.002},
               {"Frame",{{"Ymin",Emin},{"Ymax",Emax},
