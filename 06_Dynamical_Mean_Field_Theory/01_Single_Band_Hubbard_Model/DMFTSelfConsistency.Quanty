@@ -1,0 +1,297 @@
+-- ---------------------------------------------------------------------------
+--  DMFTSelfConsistency.Quanty
+--
+--  Single band DMFT for one of the six lattices of LatticeTightBinding.Quanty
+--  with a local interaction U n_dn n_up.
+--
+--  One turn of the loop is
+--
+--   (1) the lattice Green function and the bath (Weiss) function
+--          G     = CalculateG(H, Sigma, ...)
+--          Gbath = ResponseFunction.CalculateGbathfromGandSigma(G, Sigma)
+--
+--   (2) the bath in natural impurity orbital form
+--          GNat  = ResponseFunction.ChangeType(Gbath, "Nat")
+--
+--   (3) the Anderson impurity model, truncated to Nval and Ncon bath sites
+--          Hbath, BitField = ResponseFunction.ToOperator(GNat, ...)
+--       and its ground state, with the mean field of the interaction moved
+--       into the one particle part
+--
+--   (4) the self-energy from the augmented propagator of a and [a,H1]
+--          Sigma = ResponseFunction.Downfold(Gtilde, {{0,1}})
+--
+--   (5) back to (1)
+--
+--  Everything above is one C level function per line.  What is left in Lua is
+--  the bookkeeping between them.
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+
+-- These directories must exist before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+LatticeName = "sc"       -- chain, square, triangular, sc, bcc or fcc
+epsilon     =  0         -- onsite energy of the lattice
+t           = -1/12      -- sc has a band width of 12|t|, so this is W = 1
+tp          =  0
+NkVec       = {30,30,30} -- k mesh, one point along a direction without hopping
+
+U           =  1.0       -- the local interaction, in units of the band width
+mu          =  U/2       -- the shift that keeps the lattice half filled.  At
+                         -- half filling particle hole symmetry fixes it to
+                         -- U/2; away from it, turn the dial until the filling
+                         -- printed each iteration is the one you want
+
+Nval        =  4         -- bath sites kept below the Fermi energy
+Ncon        =  4         -- bath sites kept above it
+                         -- the first of each is part of the impurity, so the
+                         -- cluster has 2*(Nval+Ncon) spin orbitals
+
+NHole       =  2         -- how far the valence bath may be emptied and the
+NElec       =  2         -- conduction bath filled in the impurity ground state
+
+NTriMax     = 40         -- length of the two chains the bath is written as
+NSigma      = 12         -- length of the chain the self-energy is cut back to
+                         -- before it goes into the lattice again.  The cost of
+                         -- CalculateG with a self-energy grows steeply with the
+                         -- number of poles in it: on this mesh 5 poles take
+                         -- 0.3 s, 60 take 24 s and 120 take 210 s
+NLanczos    = 60         -- Lanczos steps for the augmented propagator
+NMeanField  =  6         -- iterations of the mean field loop inside step (3)
+
+NLoop       =  6         -- DMFT iterations
+Mixing      =  0.5       -- fraction of the new self-energy kept each turn
+
+-- Energy mesh, wide enough that the Hubbard bands at +-U/2 fit inside it
+Emin        = -1.5
+Emax        =  1.5
+NE          =  1000
+GammaL      =  0         -- broadening used only to draw things
+GammaG      =  0.02
+
+ColourBlue  = 0xFF800000
+ColourRed   = 0xFF000080
+
+-- ---------------------------------------------------------------------------
+--  The lattice
+-- ---------------------------------------------------------------------------
+
+H = HTB[LatticeName](epsilon, t, tp)
+
+print("--------------------------------------------------------")
+print(string.format("--  %s lattice, U = %.4f, mu = %.4f", LatticeName, U, mu))
+print(string.format("--  Nval = %d, Ncon = %d", Nval, Ncon))
+print("--------------------------------------------------------")
+
+Sigma = nil   -- no self-energy on the first turn
+
+for iter = 1, NLoop do
+
+print("")
+print(string.format("=== iteration %d ===", iter))
+
+-- ---------------------------------------------------------------------------
+--  (1) the lattice Green function and the bath function
+--
+--  CalculateG sums 1/(w - H(k) - Sigma(w)) over the Brillouin zone.  The bath
+--  function is the same thing with the local self-energy taken back out,
+--  Gbath^-1 = G^-1 + Sigma, which is the Weiss field the impurity sees.
+-- ---------------------------------------------------------------------------
+
+if Sigma == nil then
+  G     = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+  Gbath = G
+else
+  G     = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+  Gbath = ResponseFunction.CalculateGbathfromGandSigma(G, Sigma)
+end
+
+-- ---------------------------------------------------------------------------
+--  (2) natural impurity orbital form
+--
+--  Two chains, one below and one above the Fermi energy.  In this form the
+--  valence chain is full and the conduction chain empty in the non
+--  interacting ground state, and only the impurity orbital itself has a
+--  fractional occupation.
+-- ---------------------------------------------------------------------------
+
+GNat = ResponseFunction.ChangeType(Gbath, "Nat", {{"NTriMax",NTriMax}})
+
+-- ---------------------------------------------------------------------------
+--  (3) the Anderson impurity model
+--
+--  ToOperator gives the bath Hamiltonian, the bit masks that name the
+--  impurity, the valence bath and the conduction bath, and a matrix T.
+--  Rotating by T mixes the impurity orbital with the head of each chain so
+--  that for U = 0 every orbital of the cluster is either full or empty, which
+--  makes the starting determinant below the exact non interacting ground
+--  state.
+-- ---------------------------------------------------------------------------
+
+Hbath, BitField = ResponseFunction.ToOperator(GNat,
+                    {{"AddSpin",true},{"Nval",Nval},{"Ncon",Ncon}})
+NF = Hbath.NF
+T  = Matrix.Expand(BitField.T, NF, 1)
+
+Hbath = Rotate(Hbath, T)
+
+-- the interaction, and the operators of the physical impurity orbital, all
+-- written in the unrotated basis and then turned into the rotated one
+ndn  = Rotate(NewOperator(NF, 0, {{0,-0,1}}), T)
+nup  = Rotate(NewOperator(NF, 0, {{1,-1,1}}), T)
+Hint = U * ndn * nup - mu * (ndn + nup)
+
+An = {Rotate(NewOperator("An", NF, 0), T), Rotate(NewOperator("An", NF, 1), T)}
+Cr = {Rotate(NewOperator("Cr", NF, 0), T), Rotate(NewOperator("Cr", NF, 1), T)}
+
+-- the non interacting ground state: impurity and valence bath filled
+StartOcc     = BitMaskOr(BitField.Impurity, BitField.BathVal)
+Restrictions = {NF, 0,
+                {BitField.BathVal, BitField.NBathVal - NHole, BitField.NBathVal},
+                {BitField.BathCon, 0, NElec}}
+
+--  (3a) the mean field loop.  H0 = Hbath + HMF and H1 = Hint - HMF, with HMF
+--  the Hartree-Fock mean field of Hint at the density matrix of the state we
+--  just found.  Iterating this makes the Hartree-Fock part of the self-energy
+--  of H1 vanish, which is the printed number below, and leaves the whole
+--  static shift in HMF where step (4) can find it.
+psi = NewWavefunction(NF, 0, {{StartOcc, 1}})
+HMF = 0 * Hint
+for imf = 1, NMeanField do
+  psi = Copy(psi)
+  Eigensystem(Hbath + Hint, psi, {{"Restrictions", Restrictions}})
+  HMF = MeanFieldOperator(Hint, DensityMatrix(psi))
+end
+
+H1 = Hint - HMF
+
+nImpurity = Complex.Re(psi * (ndn + nup) * psi)
+print(string.format("  impurity filling n = %.6f", nImpurity))
+
+-- ---------------------------------------------------------------------------
+--  (4) the self-energy
+--
+--  The augmented propagator is the response function of the two impurity
+--  operators a and of q = [a,H1] alongside them.  Its 11 block is the
+--  impurity Green function and the inverse of its 22 block is the dynamic
+--  part of the self-energy, which is what Downfold returns.  Nothing is
+--  subtracted anywhere, so the result comes back causal.
+-- ---------------------------------------------------------------------------
+
+An[3] = An[1]*H1 - H1*An[1]     -- q     = [a,H1]
+An[4] = An[2]*H1 - H1*An[2]
+Cr[3] = H1*Cr[1] - Cr[1]*H1     -- q^dag = [H1,a^dag]
+Cr[4] = H1*Cr[2] - Cr[2]*H1
+
+SpectraOptions = {{"Restrictions", Restrictions}, {"Tensor",true},
+                  {"NTri", NLanczos}, {"DenseBorder", 0}}
+Sp, Gp = CreateSpectra(Hbath + Hint, Cr, psi, SpectraOptions)
+Sm, Gm = CreateSpectra(Hbath + Hint, An, psi, SpectraOptions)
+Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
+
+-- Downfold has to be given the augmented propagator as an Anderson matrix.
+-- Handed the list of poles that the line above produces, or that list written
+-- as a chain, it stops with "B0 of the response function is not Hermitian"
+-- although the residues do sum to a Hermitian matrix.  The conversion it takes
+-- in that case is the one recorded as open in Doc/Claude/TODO.md, "Which
+-- conjugate goes into the block Lanczos".  Going through "And" avoids it.
+Gtilde = ResponseFunction.ChangeType(Gtilde, "And")
+
+SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}))
+
+-- The static part is not in the inverse of the augmented propagator, it is an
+-- expectation value.  Taken with q of the full interaction it is the whole
+-- static self-energy relative to the bath; taken with q of H1 it is what the
+-- mean field loop above drove to zero, and is printed as a check.
+SigmaStatic = Matrix.Zero(2)
+Residual    = Matrix.Zero(2)
+for i = 1, 2 do
+  local qi = An[i]*Hint - Hint*An[i]
+  for j = 1, 2 do
+    SigmaStatic[i][j] = psi * (qi      * Cr[j] + Cr[j] * qi     ) * psi
+    Residual[i][j]    = psi * (An[i+2] * Cr[j] + Cr[j] * An[i+2]) * psi
+  end
+end
+print(string.format("  Sigma static      = %+.6f   (mean field residual %.2e)",
+                    Complex.Re(SigmaStatic[1][1]),
+                    Abs(Complex.Re(Residual[1][1]))))
+
+-- The impurity is spinful, the lattice model is not.  Averaging the two spins
+-- is the paramagnetic solution; it is also what makes the 2x2 impurity self
+-- energy fit the one orbital tight binding model.
+SigmaNew = ResponseFunction.ChangeType(SigmaDynamic, "LP")
+SigmaNew = (Rotate(SigmaNew, {{1,0}}) + Rotate(SigmaNew, {{0,1}})) / 2
+
+-- A chain with one entry and no coupling is a response function that is a
+-- constant, which is how the static part is added to the dynamic one
+SigmaShift = Complex.Re(SigmaStatic[1][1] + SigmaStatic[2][2]) / 2
+SigmaNew   = SigmaNew + ResponseFunction.New({{Matrix.New({{SigmaShift}})}, {},
+                                              mu = 0, type = "Tri"})
+
+-- ---------------------------------------------------------------------------
+--  (5) mix, shorten, and go round again
+--
+--  Mixing two lists of poles puts all of them in one list, so without the cut
+--  below the self-energy would grow longer every turn and CalculateG would
+--  slow down with it.  Writing it as a chain of NSigma sites and cutting it
+--  there keeps the first 2*NSigma moments of the self-energy exactly.
+-- ---------------------------------------------------------------------------
+
+if Sigma ~= nil then
+  SigmaNew = Mixing * SigmaNew + (1 - Mixing) * Sigma
+end
+Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigma}})
+Sigma = ResponseFunction.ChangeType(Sigma, "LP")
+
+-- ---------------------------------------------------------------------------
+--  output of this iteration
+-- ---------------------------------------------------------------------------
+
+Tag = string.format("%s_U%.2f_%02d", LatticeName, U, iter)
+
+SG = ResponseFunction.ToSpectra(G, {{"Emin",Emin},{"Emax",Emax},
+                                    {"NE",NE},{"GammaG",GammaG}})
+SG.Print({{"file", Datadirectory.."G_"..Tag..".dat"}})
+SS = ResponseFunction.ToSpectra(Sigma, {{"Emin",Emin},{"Emax",Emax},
+                                        {"NE",NE},{"GammaG",GammaG}})
+SS.Print({{"file", Datadirectory.."Sigma_"..Tag..".dat"}})
+
+io.put(QDatadirectory.."G_"..Tag, "G")
+io.put(QDatadirectory.."Sigma_"..Tag, "Sigma")
+
+PlG = Graphics.Plot(G/Pi, GammaL, GammaG,
+        {{"PlotPoints",NE},{"plotRe",false},{"Negate",true},
+         {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
+         {"Frame",{{"Ymin",0},{"Ymax",3},{"FirstYTick",0},{"dYTick",1},
+                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-1},{"dXTick",0.5},
+                   {"XFormat","%.1f"},{"YFormat","%.0f"},{"XLMargin",0.14},
+                   {"XLabel","Energy [W]"},{"YLabel","density of states"}}}})
+file = io.open(Plotdirectory.."G_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PlG,{{"RelativeSize",true}}))
+file:close()
+
+PlS = Graphics.Plot(Sigma, GammaL, GammaG,
+        {{"PlotPoints",NE},
+         {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}},
+                       {{"LineWidth",0.005},{"LineColor",ColourRed}}}},
+         {"Frame",{{"Ymin",-2},{"Ymax",2},{"FirstYTick",-2},{"dYTick",1},
+                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-1},{"dXTick",0.5},
+                   {"XFormat","%.1f"},{"YFormat","%.0f"},{"XLMargin",0.14},
+                   {"XLabel","Energy [W]"},{"YLabel","self energy"}}}})
+file = io.open(Plotdirectory.."Sigma_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PlS,{{"RelativeSize",true}}))
+file:close()
+
+end
+
+print("")
+print("plots in "..Plotdirectory)
+print("data  in "..Datadirectory)
