@@ -15,8 +15,8 @@
 --
 --   (3) the Anderson impurity model, truncated to Nval and Ncon bath sites
 --          Hbath, BitField = ResponseFunction.ToOperator(GNat, ...)
---       and its ground state, with the mean field of the interaction moved
---       into the one particle part
+--       and its ground state, with the onsite energy shifted so that the
+--       impurity keeps the filling the lattice has
 --
 --   (4) the self-energy from the augmented propagator of a and [a,H1]
 --          Sigma = ResponseFunction.Downfold(Gtilde, {{0,1}})
@@ -45,10 +45,22 @@ tp          =  0
 NkVec       = {30,30,30} -- k mesh, one point along a direction without hopping
 
 U           =  1.0       -- the local interaction, in units of the band width
-mu          =  U/2       -- the shift that keeps the lattice half filled.  At
-                         -- half filling particle hole symmetry fixes it to
-                         -- U/2; away from it, turn the dial until the filling
-                         -- printed each iteration is the one you want
+
+-- The chemical potential is zero, for the correlated bands as much as for the
+-- uncorrelated ones.  What keeps it there is the onsite energy shift of step
+-- (3a), which holds the filling at the value the non interacting lattice has.
+-- Nothing below assumes half filling or particle hole symmetry: epsilon, tp
+-- and the triangular and fcc lattices are all allowed.
+ParticleHoleSymmetric = false
+                         -- only for a lattice that really is symmetric, with
+                         -- epsilon = 0 and tp = 0.  It averages the augmented
+                         -- propagator with its particle hole mirror, which
+                         -- removes the small asymmetry the solver leaves and
+                         -- pins the static self-energy to zero exactly.  It is
+                         -- not free: the average holds both pole lists, so
+                         -- Downfold sees twice as many and an iteration on the
+                         -- simple cubic lattice goes from about 45 seconds to
+                         -- six minutes
 
 Nval        =  4         -- bath sites kept below the Fermi energy
 Ncon        =  4         -- bath sites kept above it
@@ -65,7 +77,8 @@ NSigma      = 12         -- length of the chain the self-energy is cut back to
                          -- number of poles in it: on this mesh 5 poles take
                          -- 0.3 s, 60 take 24 s and 120 take 210 s
 NLanczos    = 60         -- Lanczos steps for the augmented propagator
-NMeanField  =  6         -- iterations of the mean field loop inside step (3)
+NDoubleCounting = 8      -- most secant steps spent on the onsite energy shift
+FillingAccuracy = 1E-4   -- how closely the impurity has to match the lattice
 
 NLoop       =  6         -- DMFT iterations
 Mixing      =  0.5       -- fraction of the new self-energy kept each turn
@@ -85,10 +98,29 @@ ColourRed   = 0xFF000080
 -- ---------------------------------------------------------------------------
 
 H = HTB[LatticeName](epsilon, t, tp)
+W = Abs(t) * (Lattice[LatticeName].EBand[2] - Lattice[LatticeName].EBand[1])
+
+-- A lattice is particle hole symmetric when its band is symmetric about the
+-- onsite energy, which the table in LatticeTightBinding.Quanty says, and when
+-- nothing breaks that: no next nearest neighbour hopping, and the band centred
+-- on the chemical potential.
+if ParticleHoleSymmetric then
+  local L = Lattice[LatticeName]
+  if (L.EBand[1] + L.EBand[2] ~= 0) or (tp ~= 0) or (epsilon ~= 0) then
+    error(string.format(
+      "ParticleHoleSymmetric is set but this model is not symmetric:\n"..
+      "  lattice %s has the band %g .. %g in units of t, epsilon = %g, tp = %g\n"..
+      "  it is symmetric only for a band symmetric about zero, epsilon = 0 and tp = 0",
+      LatticeName, L.EBand[1], L.EBand[2], epsilon, tp))
+  end
+end
 
 print("--------------------------------------------------------")
-print(string.format("--  %s lattice, U = %.4f, mu = %.4f", LatticeName, U, mu))
-print(string.format("--  Nval = %d, Ncon = %d", Nval, Ncon))
+print(string.format("--  %s lattice, epsilon = %.4f, t = %.6f, tp = %.6f",
+                    LatticeName, epsilon, t, tp))
+print(string.format("--  band width %.4f, U = %.4f, mu = 0", W, U))
+print(string.format("--  Nval = %d, Ncon = %d, particle hole symmetric: %s",
+                    Nval, Ncon, tostring(ParticleHoleSymmetric)))
 print("--------------------------------------------------------")
 
 Sigma = nil   -- no self-energy on the first turn
@@ -109,6 +141,12 @@ print(string.format("=== iteration %d ===", iter))
 if Sigma == nil then
   G     = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
   Gbath = G
+  -- The filling the lattice has at mu = 0 without the interaction, two
+  -- electrons per unit of the spinless density matrix.  It is measured once
+  -- and held: step (3a) moves the onsite energy until the impurity carries it,
+  -- which is what fixes the chemical potential at zero as U is turned on.
+  nLattice = 2 * Complex.Re(CalculateRho(Copy(G), {{"mu",0}})[1][1])
+  print(string.format("  lattice filling at mu = 0 : n = %.6f", nLattice))
 else
   G     = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
   Gbath = ResponseFunction.CalculateGbathfromGandSigma(G, Sigma)
@@ -147,7 +185,7 @@ Hbath = Rotate(Hbath, T)
 -- written in the unrotated basis and then turned into the rotated one
 ndn  = Rotate(NewOperator(NF, 0, {{0,-0,1}}), T)
 nup  = Rotate(NewOperator(NF, 0, {{1,-1,1}}), T)
-Hint = U * ndn * nup - mu * (ndn + nup)
+Hint = U * ndn * nup            -- the interaction, and nothing else
 
 An = {Rotate(NewOperator("An", NF, 0), T), Rotate(NewOperator("An", NF, 1), T)}
 Cr = {Rotate(NewOperator("Cr", NF, 0), T), Rotate(NewOperator("Cr", NF, 1), T)}
@@ -158,63 +196,94 @@ Restrictions = {NF, 0,
                 {BitField.BathVal, BitField.NBathVal - NHole, BitField.NBathVal},
                 {BitField.BathCon, 0, NElec}}
 
---  (3a) the mean field loop.  H0 = Hbath + HMF and H1 = Hint - HMF, with HMF
---  the Hartree-Fock mean field of Hint at the density matrix of the state we
---  just found.  Iterating this makes the Hartree-Fock part of the self-energy
---  of H1 vanish, which is the printed number below, and leaves the whole
---  static shift in HMF where step (4) can find it.
-psi = NewWavefunction(NF, 0, {{StartOcc, 1}})
-HMF = 0 * Hint
-for imf = 1, NMeanField do
-  psi = Copy(psi)
-  Eigensystem(Hbath + Hint, psi, {{"Restrictions", Restrictions}})
-  HMF = MeanFieldOperator(Hint, DensityMatrix(psi))
+--  (3a) the double counting.
+--
+--  Switching on U pushes the impurity level up by roughly U n / 2 and would
+--  empty the orbital.  dE is the shift that puts it back, so that the impurity
+--  carries the filling the lattice has.  That is the double counting
+--  correction, and holding the filling is what keeps the chemical potential at
+--  zero once the bands are correlated.
+--
+--  n(dE) falls monotonically, so a secant iteration finds the root.  The
+--  Hartree value -U n / 2 is the starting point and is already close; the
+--  first slope is estimated from a band of width W carrying two electrons.
+
+StartPsi = NewWavefunction(NF, 0, {{StartOcc, 1}})
+
+function ImpurityFilling(dEshift)
+  local p = Copy(StartPsi)
+  Eigensystem(Hbath + Hint + dEshift*(ndn + nup), p,
+              {{"Restrictions", Restrictions}})
+  return Complex.Re(p * (ndn + nup) * p), p
 end
 
-H1 = Hint - HMF
+dE        = -U*nLattice/2
+dEold     = nil
+nold      = nil
+for idc = 1, NDoubleCounting do
+  nImpurity, psi = ImpurityFilling(dE)
+  if Abs(nImpurity - nLattice) < FillingAccuracy then break end
+  if idc == NDoubleCounting then break end   -- leave dE the one psi belongs to
+  local slope = -2/W
+  if dEold ~= nil and dE ~= dEold then slope = (nImpurity - nold)/(dE - dEold) end
+  if slope == 0 then break end
+  dEold, nold = dE, nImpurity
+  dE = dE - (nImpurity - nLattice)/slope
+end
 
-nImpurity = Complex.Re(psi * (ndn + nup) * psi)
-print(string.format("  impurity filling n = %.6f", nImpurity))
+Himp = Hbath + Hint + dE*(ndn + nup)
+
+print(string.format("  impurity filling n = %.6f   (lattice %.6f, off by %+.1e)",
+                    nImpurity, nLattice, nImpurity - nLattice))
+print(string.format("  onsite shift dE    = %+.6f", dE))
 
 -- ---------------------------------------------------------------------------
 --  (4) the self-energy
 --
 --  The augmented propagator is the response function of the two impurity
---  operators a and of q = [a,H1] alongside them.  Its 11 block is the
+--  operators a and of q = [a,Hint] alongside them.  Its 11 block is the
 --  impurity Green function and the inverse of its 22 block is the dynamic
 --  part of the self-energy, which is what Downfold returns.  Nothing is
 --  subtracted anywhere, so the result comes back causal.
+--
+--  Hint is the interaction and nothing else; the onsite shift dE is a one
+--  particle term and belongs to Himp, not to the commutator.
 -- ---------------------------------------------------------------------------
 
-An[3] = An[1]*H1 - H1*An[1]     -- q     = [a,H1]
-An[4] = An[2]*H1 - H1*An[2]
-Cr[3] = H1*Cr[1] - Cr[1]*H1     -- q^dag = [H1,a^dag]
-Cr[4] = H1*Cr[2] - Cr[2]*H1
+An[3] = An[1]*Hint - Hint*An[1]     -- q     = [a,Hint]
+An[4] = An[2]*Hint - Hint*An[2]
+Cr[3] = Hint*Cr[1] - Cr[1]*Hint     -- q^dag = [Hint,a^dag]
+Cr[4] = Hint*Cr[2] - Cr[2]*Hint
 
 SpectraOptions = {{"Restrictions", Restrictions}, {"Tensor",true},
                   {"NTri", NLanczos}, {"DenseBorder", 0}}
-Sp, Gp = CreateSpectra(Hbath + Hint, Cr, psi, SpectraOptions)
-Sm, Gm = CreateSpectra(Hbath + Hint, An, psi, SpectraOptions)
+Sp, Gp = CreateSpectra(Himp, Cr, psi, SpectraOptions)
+Sm, Gm = CreateSpectra(Himp, An, psi, SpectraOptions)
 Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
+
+-- Averaging the augmented propagator with its particle hole mirror, which is
+-- what InvertEnergy gives, imposes the symmetry the model has rather than
+-- leaving it to the last digits of the solver.
+if ParticleHoleSymmetric then
+  Gtilde = (Gtilde + ResponseFunction.InvertEnergy(Gtilde))/2
+end
 
 SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}))
 
--- The static part is not in the inverse of the augmented propagator, it is an
--- expectation value.  Taken with q of the full interaction it is the whole
--- static self-energy relative to the bath; taken with q of H1 it is what the
--- mean field loop above drove to zero, and is printed as a check.
-SigmaStatic = Matrix.Zero(2)
-Residual    = Matrix.Zero(2)
+-- The static part is not in the inverse of the augmented propagator.  It is
+-- the Hartree-Fock expectation value <{q,a^dag}>, about U n / 2, plus the
+-- onsite shift dE that step (3a) settled on -- both measured against the bath,
+-- which is what the lattice needs back.
+SigmaHartreeFock = Matrix.Zero(2)
 for i = 1, 2 do
-  local qi = An[i]*Hint - Hint*An[i]
   for j = 1, 2 do
-    SigmaStatic[i][j] = psi * (qi      * Cr[j] + Cr[j] * qi     ) * psi
-    Residual[i][j]    = psi * (An[i+2] * Cr[j] + Cr[j] * An[i+2]) * psi
+    SigmaHartreeFock[i][j] = psi * (An[i+2]*Cr[j] + Cr[j]*An[i+2]) * psi
   end
 end
-print(string.format("  Sigma static      = %+.6f   (mean field residual %.2e)",
-                    Complex.Re(SigmaStatic[1][1]),
-                    Abs(Complex.Re(Residual[1][1]))))
+SigmaShift = dE + Complex.Re(SigmaHartreeFock[1][1] + SigmaHartreeFock[2][2])/2
+print(string.format("  Sigma static       = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)",
+                    SigmaShift,
+                    Complex.Re(SigmaHartreeFock[1][1]+SigmaHartreeFock[2][2])/2, dE))
 
 -- The impurity is spinful, the lattice model is not.  Averaging the two spins
 -- is the paramagnetic solution; it is also what makes the 2x2 impurity self
@@ -224,7 +293,6 @@ SigmaNew = (Rotate(SigmaNew, {{1,0}}) + Rotate(SigmaNew, {{0,1}})) / 2
 
 -- A chain with one entry and no coupling is a response function that is a
 -- constant, which is how the static part is added to the dynamic one
-SigmaShift = Complex.Re(SigmaStatic[1][1] + SigmaStatic[2][2]) / 2
 SigmaNew   = SigmaNew + ResponseFunction.New({{Matrix.New({{SigmaShift}})}, {},
                                               mu = 0, type = "Tri"})
 
