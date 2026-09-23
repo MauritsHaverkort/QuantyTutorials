@@ -13,14 +13,12 @@
 --  with epsilon the onsite energy, t the hopping to the nearest neighbours
 --  and tp the hopping to the next nearest neighbours.
 --
---  Each of the six is written out in full, so that reading one of them shows
---  everything there is to know about setting up a tight binding model in
---  Quanty: TightBinding.New, then Cell, Atoms and Hopping.  They are the six
---  lattices on which all nearest neighbours are equivalent by symmetry, and
---  all next nearest neighbours as well, so that a single t and a single tp
---  describe the model.  On a rectangular or a monoclinic lattice the
---  neighbours sit at different distances in different directions and each
---  would need its own hopping.
+--  Hopping between two s orbitals gives t = sssigma < 0
+--  For other orbitals one needs to look at the sign of the lobes of the angular 
+--  wave functions
+--
+--  Each of the six cases defines the tight binding model using the build in
+--  methods of Quanty: TightBinding.New, then Cell, Atoms and Hopping.  
 --
 --  Two conventions, both of which bite if you get them wrong.
 --
@@ -76,7 +74,7 @@ Lattice.Names = {"chain","square","triangular","sc","bcc","fcc"}
 -- ---------------------------------------------------------------------------
 
 Lattice.chain = {Dim = 1, EBand = {-2,2},
-                 Path = {{"G",{0,0,0}}, 100, {"X",{Pi,0,0}}}}
+                 Path = {{"X",{-Pi,0,0}}, 100, {"G",{0,0,0}}, 100, {"X",{Pi,0,0}}}}
 
 function HTB.chain(epsilon, t, tp)
   local H = TightBinding.New()
@@ -103,7 +101,7 @@ end
 Lattice.square = {Dim = 2, EBand = {-4,4},
                   Path = {{"G",{0,0,0}},   100,
                           {"X",{Pi,0,0}},  100,
-                          {"M",{Pi,Pi,0}}, 140,
+                          {"M",{Pi,Pi,0}}, 141,
                           {"G",{0,0,0}}}}
 
 function HTB.square(epsilon, t, tp)
@@ -138,9 +136,9 @@ end
 
 -- M is the middle of a zone edge at 2Pi/sqrt(3), K a zone corner at 4Pi/3.
 Lattice.triangular = {Dim = 2, EBand = {-3,6},
-                      Path = {{"G",{0,0,0}},               120,
-                              {"M",{Pi,Pi/Sqrt(3),0}},      70,
-                              {"K",{4*Pi/3,0,0}},          130,
+                      Path = {{"G",{0,0,0}},               115,
+                              {"M",{Pi,Pi/Sqrt(3),0}},      67,
+                              {"K",{4*Pi/3,0,0}},          133,
                               {"G",{0,0,0}}}}
 
 function HTB.triangular(epsilon, t, tp)
@@ -176,9 +174,9 @@ end
 Lattice.sc = {Dim = 3, EBand = {-6,6},
               Path = {{"G",{0,0,0}},    100,
                       {"X",{Pi,0,0}},   100,
-                      {"M",{Pi,Pi,0}},  140,
-                      {"G",{0,0,0}},    170,
-                      {"R",{Pi,Pi,Pi}}, 140,
+                      {"M",{Pi,Pi,0}},  141,
+                      {"G",{0,0,0}},    173,
+                      {"R",{Pi,Pi,Pi}}, 141,
                       {"X",{Pi,0,0}}}}
 
 function HTB.sc(epsilon, t, tp)
@@ -225,10 +223,10 @@ end
 
 Lattice.bcc = {Dim = 3, EBand = {-8,8},
                Path = {{"G",{0,0,0}},    200,
-                       {"H",{2*Pi,0,0}}, 140,
-                       {"N",{Pi,Pi,0}},  140,
-                       {"G",{0,0,0}},    170,
-                       {"P",{Pi,Pi,Pi}}, 170,
+                       {"H",{2*Pi,0,0}}, 141,
+                       {"N",{Pi,Pi,0}},  141,
+                       {"G",{0,0,0}},    173,
+                       {"P",{Pi,Pi,Pi}}, 173,
                        {"H",{2*Pi,0,0}}}}
 
 function HTB.bcc(epsilon, t, tp)
@@ -272,11 +270,11 @@ end
 Lattice.fcc = {Dim = 3, EBand = {-4,12},
                Path = {{"G",{0,0,0}},            200,
                        {"X",{2*Pi,0,0}},         100,
-                       {"W",{2*Pi,Pi,0}},        140,
-                       {"L",{Pi,Pi,Pi}},         170,
-                       {"G",{0,0,0}},            210,
-                       {"K",{3*Pi/2,3*Pi/2,0}},  160,
-                       {"X",{2*Pi,0,0}}}}
+                       {"W",{2*Pi,Pi,0}},        141,
+                       {"L",{Pi,Pi,Pi}},         173,
+                       {"G",{0,0,0}},            212,
+                       {"K",{3*Pi/2,3*Pi/2,0}},   71,
+                       {"X",{2*Pi,2*Pi,0}}}}
 
 function HTB.fcc(epsilon, t, tp)
   local H = TightBinding.New()
