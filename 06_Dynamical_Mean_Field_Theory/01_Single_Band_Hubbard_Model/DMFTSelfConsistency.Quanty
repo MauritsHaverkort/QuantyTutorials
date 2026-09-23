@@ -309,7 +309,6 @@ if Sigma ~= nil then
   SigmaNew = Mixing * SigmaNew + (1 - Mixing) * Sigma
 end
 Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigma}})
-Sigma = ResponseFunction.ChangeType(Sigma, "LP")
 
 -- ---------------------------------------------------------------------------
 --  output of this iteration
