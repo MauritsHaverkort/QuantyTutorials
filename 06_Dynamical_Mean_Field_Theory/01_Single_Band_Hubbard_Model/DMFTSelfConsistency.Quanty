@@ -197,14 +197,6 @@ Sp, Gp = CreateSpectra(Hbath + Hint, Cr, psi, SpectraOptions)
 Sm, Gm = CreateSpectra(Hbath + Hint, An, psi, SpectraOptions)
 Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
 
--- Downfold has to be given the augmented propagator as an Anderson matrix.
--- Handed the list of poles that the line above produces, or that list written
--- as a chain, it stops with "B0 of the response function is not Hermitian"
--- although the residues do sum to a Hermitian matrix.  The conversion it takes
--- in that case is the one recorded as open in Doc/Claude/TODO.md, "Which
--- conjugate goes into the block Lanczos".  Going through "And" avoids it.
-Gtilde = ResponseFunction.ChangeType(Gtilde, "And")
-
 SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}))
 
 -- The static part is not in the inverse of the augmented propagator, it is an
