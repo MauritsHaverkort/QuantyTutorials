@@ -53,22 +53,19 @@ U           =  1.0       -- the local interaction, in units of the band width
 -- and the triangular and fcc lattices are all allowed.
 ParticleHoleSymmetric = false
                          -- only for a lattice that really is symmetric, with
-                         -- epsilon = 0 and tp = 0.  It averages the augmented
-                         -- propagator with its particle hole mirror, which
-                         -- removes the small asymmetry the solver leaves and
-                         -- pins the static self-energy to zero exactly.  It is
-                         -- free since the sum of two chains is a chain: an
-                         -- iteration on the simple cubic lattice goes from 7.4
-                         -- to 8.1 seconds.
-                         -- Leave it off.  Measured on the simple cubic lattice
-                         -- at U = 1 the self-energy that comes out of the
-                         -- solver is already particle hole symmetric to 1E-10
-                         -- without it, so the average should do nothing, and
-                         -- yet it moves the quasiparticle weight from 0.126 to
-                         -- 0.481.  InvertEnergy is not the particle hole
-                         -- mirror of an augmented propagator: it swaps the a
-                         -- and q blocks without the basis change that belongs
-                         -- with the swap
+                         -- epsilon = 0 and tp = 0.  It averages the dynamic
+                         -- self-energy of step (5) with its particle hole
+                         -- mirror, which removes the small asymmetry the
+                         -- solver leaves.  It costs nothing and it changes
+                         -- nothing it should not: on the simple cubic lattice
+                         -- at U = 1 it takes the asymmetry of the self-energy
+                         -- from 1E-10 to 2E-13 and leaves the quasiparticle
+                         -- weight at 0.12627, the same to five digits as with
+                         -- the option off.  Switching it on for a lattice that
+                         -- is not symmetric is wrong and nothing checks it,
+                         -- which is why the default is false.  Doing the same
+                         -- average on the augmented propagator instead is
+                         -- wrong too; the comment at step (4) says why
 
 Nval        =  2         -- bath sites kept below the Fermi energy
 Ncon        =  2         -- bath sites kept above it
@@ -343,12 +340,17 @@ Sm, Gm = CreateSpectra(Himp, An, psi, Hybridisation, SpectraOptions)
 Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
 TimeEnd("4 augmented propagator")
 
--- Averaging the augmented propagator with its particle hole mirror, which is
--- what InvertEnergy gives, imposes the symmetry the model has rather than
--- leaving it to the last digits of the solver.
-if ParticleHoleSymmetric then
-  Gtilde = (Gtilde + ResponseFunction.InvertEnergy(Gtilde))/2
-end
+--  InvertEnergy is not the particle hole mirror of the augmented propagator and
+--  the symmetrisation does not belong here.  It sends G(w) to -G(-w)^T, which is
+--  the mirror of a response function whose operators map into their own adjoints.
+--  Particle hole does that to a, but q = [a,Hint] = U n_-s a goes to
+--  U a^dag - q^dag, so the mirror of Gtilde is M InvertEnergy(Gtilde) M^T with
+--  M = {{1,0},{U,-1}} on the (a,q) blocks.  Measured on the simple cubic lattice
+--  at U = 1: |Gtilde - M InvertEnergy(Gtilde) M^T| = 1.2e-10, the accuracy of the
+--  solver, while |Gtilde - InvertEnergy(Gtilde)| = 2.1 in the aq, qa and qq
+--  blocks.  Averaging with the second one moves the quasiparticle weight from
+--  0.126 to 0.481.  The self energy has no q block, so the symmetrisation is done
+--  on it instead, in step (5).
 
 TimeStart("4a Gtilde to a chain")
 Gtilde = ResponseFunction.ChangeType(Gtilde, "Tri", {{"NTriMax", NGtilde}})
@@ -381,6 +383,15 @@ print(string.format("  Sigma static       = %+.6f   (Hartree-Fock %+.6f, dE %+.6
 TimeStart("5 mix and cut the self energy")
 SigmaNew = ResponseFunction.ChangeType(SigmaDynamic, "LP")
 SigmaNew = (Rotate(SigmaNew, {{1,0}}) + Rotate(SigmaNew, {{0,1}})) / 2
+
+-- Here the mirror really is InvertEnergy: what is left is one orbital, built
+-- from a alone, and its dynamic part has no constant term for A0 -> -A0^T to
+-- act on.  The average imposes the symmetry the model has rather than leaving
+-- it to the last digits of the solver.  The static part is added below and is
+-- pinned separately, by dE.
+if ParticleHoleSymmetric then
+  SigmaNew = (SigmaNew + ResponseFunction.InvertEnergy(SigmaNew)) / 2
+end
 
 -- A chain with one entry and no coupling is a response function that is a
 -- constant, which is how the static part is added to the dynamic one
