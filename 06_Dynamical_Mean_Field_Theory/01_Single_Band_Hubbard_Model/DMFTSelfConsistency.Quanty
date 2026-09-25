@@ -7,8 +7,9 @@
 --  One turn of the loop is
 --
 --   (1) the lattice Green function and the bath (Weiss) function
---          G     = CalculateG(H, Sigma, ...)
---          Gbath = ResponseFunction.CalculateGbathfromGandSigma(G, Sigma)
+--          G, Aug = CalculateG(H, Sigma, ..., {"HybridizationFunction",true})
+--          Delta  = ResponseFunction.Downfold(Aug[1], {{0,1}})
+--          Gbath  = ResponseFunction.FromEffectiveHamiltonian(Delta + epsilon)
 --
 --   (2) the bath in natural impurity orbital form
 --          GNat  = ResponseFunction.ChangeType(Gbath, "Nat")
@@ -44,7 +45,7 @@ t           = -1/12      -- sc has a band width of 12|t|, so this is W = 1
 tp          =  0
 NkVec       = {30,30,30} -- k mesh, one point along a direction without hopping
 
-U           =  1.0       -- the local interaction, in units of the band width
+U           =  6.0       -- the local interaction, in units of the band width
 
 -- The chemical potential is zero, for the correlated bands as much as for the
 -- uncorrelated ones.  What keeps it there is the onsite energy shift of step
@@ -72,10 +73,10 @@ Ncon        =  2         -- bath sites kept above it
                          -- the first of each is part of the impurity, so the
                          -- cluster has 2*(Nval+Ncon) spin orbitals
 
-NHole       =  2         -- how far the valence bath may be emptied and the
-NElec       =  2         -- conduction bath filled in the impurity ground state
+NHole       =  3         -- how far the valence bath may be emptied and the
+NElec       =  3         -- conduction bath filled in the impurity ground state
 
-kBT         =  0.10      -- temperature, in the units of t, used in two places:
+kBT         =  0.001     -- temperature, in the units of t, used in two places:
                          -- the Fermi function that decides which poles of the
                          -- bath belong to the valence chain and which to the
                          -- conduction chain, and the filling that comes out of
@@ -84,14 +85,14 @@ kBT         =  0.10      -- temperature, in the units of t, used in two places:
                          -- its last digits, and the natural orbital geometry
                          -- can then jump from one iteration to the next
 
-NTriMax     = 20         -- length of the two chains the bath is written as
-NSigma      = 20         -- length of the chain the self-energy is cut back to
+NTriMax     = 60         -- length of the two chains the bath is written as
+NSigma      = 60         -- length of the chain the self-energy is cut back to
                          -- before it goes into the lattice again.  The cost of
                          -- CalculateG with a self-energy grows steeply with the
                          -- number of poles in it: on this mesh 5 poles take
                          -- 0.3 s, 60 take 24 s and 120 take 210 s
-NLanczos    = 20         -- Lanczos steps for the augmented propagator
-NGtilde     = 20         -- chain length the augmented propagator is cut to
+NLanczos    = 60         -- Lanczos steps for the augmented propagator
+NGtilde     = 60         -- chain length the augmented propagator is cut to
                          -- before it is downfolded.  The cut, not the number
                          -- of Lanczos steps, is what sets the accuracy: with
                          -- NLanczos = 40 and NGtilde = 10 the self-energy is
@@ -103,15 +104,27 @@ NGtilde     = 20         -- chain length the augmented propagator is cut to
 NDoubleCounting = 8      -- most secant steps spent on the onsite energy shift
 FillingAccuracy = 1E-4   -- how closely the impurity has to match the lattice
 
-NLoop       =  3         -- DMFT iterations
-Mixing      =  0.5       -- fraction of the new self-energy kept each turn
+NLoop       =  10        -- DMFT iterations
+Mixing      =  0.8       -- fraction of the new self-energy kept each turn
+
+EnergyGrid  = nil
+EnergyGrid  = {}
+Ni = 50
+for i=1,Ni do
+  EnergyGrid[i] = ((i-0.5)/Ni) * 10 - 5
+end
+EnergyGrid = nil
+EnergyGrid = { -4.9 , -4.7 , -4.5 , -4.3 , -4.1 , -3.9 , -3.7 , -3.5 , -3.3 , -3.1 , -2.9 , -2.7 , -2.5 , -2.3 , -2.1 , -1.9 , -1.7 , -1.5 , -1.3 , -1.1 , -0.9 , -0.7 , -0.5 , -0.3 , -0.1 , 
+               -0.05,-0.01118033988749895,-0.0025,-0.0005590169943749475,-0.000125,-0.00002795084971874737,-0.000006250000000000001,-0.000001397542485937369,-0.0000003125,
+               0.0000003125,0.000001397542485937369,0.000006250000000000001,0.00002795084971874737,0.000125,0.0005590169943749475,0.0025,0.01118033988749895,0.05,
+                0.1 , 0.3 , 0.5 , 0.7 , 0.9 , 1.1 , 1.3 , 1.5 , 1.7 , 1.9 , 2.1 , 2.3 , 2.5 , 2.7 , 2.9 , 3.1 , 3.3 , 3.5 , 3.7 , 3.9 , 4.1 , 4.3 , 4.5 , 4.7 , 4.9 }
 
 -- Energy mesh, wide enough that the Hubbard bands at +-U/2 fit inside it
-Emin        = -1.5
-Emax        =  1.5
+Emin        = -4
+Emax        =  4
 NE          =  1000
 GammaL      =  0         -- broadening used only to draw things
-GammaG      =  0.02
+GammaG      =  0.08
 
 ColourBlue  = 0xFF800000
 ColourRed   = 0xFF000080
@@ -139,11 +152,9 @@ if ParticleHoleSymmetric then
 end
 
 print("--------------------------------------------------------")
-print(string.format("--  %s lattice, epsilon = %.4f, t = %.6f, tp = %.6f",
-                    LatticeName, epsilon, t, tp))
+print(string.format("--  %s lattice, epsilon = %.4f, t = %.6f, tp = %.6f",  LatticeName, epsilon, t, tp))
 print(string.format("--  band width %.4f, U = %.4f, mu = 0", W, U))
-print(string.format("--  Nval = %d, Ncon = %d, particle hole symmetric: %s",
-                    Nval, Ncon, tostring(ParticleHoleSymmetric)))
+print(string.format("--  Nval = %d, Ncon = %d, particle hole symmetric: %s", Nval, Ncon, tostring(ParticleHoleSymmetric)))
 print("--------------------------------------------------------")
 
 Sigma = nil   -- no self-energy on the first turn
@@ -163,24 +174,51 @@ print(string.format("=== iteration %d ===", iter))
 
 TimeStart("1 lattice Green function")
 if Sigma == nil then
-  G = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+  G, Aug = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},
+                          {"HybridizationFunction",true}})
 else
-  G = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+  if EnergyGrid == nil then
+    G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},
+                                   {"HybridizationFunction",true}})
+  else
+    G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"EnergyGrid",EnergyGrid},
+                                   {"HybridizationFunction",true}})
+  end
 end
 TimeEnd("1 lattice Green function")
 
 TimeStart("1 bath function")
 if Sigma == nil then
-  Gbath = G     -- with no self energy the lattice function is already the bath
   -- The filling the lattice has at mu = 0 without the interaction, two
   -- electrons per unit of the spinless density matrix.  It is measured once
   -- and held: step (3a) moves the onsite energy until the impurity carries it,
   -- which is what fixes the chemical potential at zero as U is turned on.
   nLattice = 2 * Complex.Re(CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})[1][1])
   print(string.format("  lattice filling at mu = 0 : n = %.6f", nLattice))
-else
-  Gbath = ResponseFunction.CalculateGbathfromGandSigma(G, Sigma)
 end
+
+--  The bath comes from the augmented propagator, not from G^-1 + Sigma.  With the option
+--  HybridizationFunction CalculateG returns, per atom, the block response function of the
+--  operator pair ( c , H c ); for a one body H the second operator is the commutator
+--  [c,H], so this is the same construction as the augmented propagator (a, [a,H1]) that
+--  step (4) uses for the self energy, with the lattice Hamiltonian in place of the
+--  interaction.  Its Schur complement onto the second block, which is what Downfold
+--  returns, is the hybridisation
+--
+--      Delta(w) = zeta(w) - G^-1(w) - epsilon ,      zeta = w - Sigma(w)
+--
+--  and G0^-1 = w - epsilon - Delta is what FromEffectiveHamiltonian builds from it.
+--
+--  The answer is the same as CalculateGbathfromGandSigma gives; what differs is the
+--  conditioning.  zeta never appears on its own here, only inside the resolvent, so
+--  nothing large is ever subtracted.  In the Mott insulator Sigma has a pole at the
+--  chemical potential, zeta sweeps through infinity there, and taking the difference
+--  G^-1 + Sigma loses every digit it has: at U = 6 that route fills the gap from the
+--  seventh iteration on and the spectrum never recovers, while this one holds the gap
+--  clean and the bath occupation at one half without any symmetry being imposed.
+Delta = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,1}}))
+Gbath = ResponseFunction.FromEffectiveHamiltonian(
+          Delta + ResponseFunction.New({{Matrix.New({{epsilon}})}, {}, mu = 0, type = "Tri"}))
 TimeEnd("1 bath function")
 
 -- ---------------------------------------------------------------------------
@@ -193,8 +231,7 @@ TimeEnd("1 bath function")
 -- ---------------------------------------------------------------------------
 
 TimeStart("2 natural impurity orbitals")
-GNat = ResponseFunction.ChangeType(Gbath, "Nat",
-                                   {{"NTriMax",NTriMax},{"EffectivekBT",kBT}})
+GNat = ResponseFunction.ChangeType(Gbath, "Nat", {{"NTriMax",NTriMax},{"EffectivekBT",kBT}})
 TimeEnd("2 natural impurity orbitals")
 
 -- ---------------------------------------------------------------------------
@@ -209,8 +246,7 @@ TimeEnd("2 natural impurity orbitals")
 -- ---------------------------------------------------------------------------
 
 TimeStart("3 Anderson impurity model")
-Hbath, BitField, Tail = ResponseFunction.ToOperator(GNat,
-                          {{"AddSpin",true},{"Nval",Nval},{"Ncon",Ncon}})
+Hbath, BitField, Tail = ResponseFunction.ToOperator(GNat, {{"AddSpin",true},{"Nval",Nval},{"Ncon",Ncon}})
 NF = Hbath.NF
 T  = Matrix.Expand(BitField.T, NF, 1)
 
@@ -233,12 +269,10 @@ StartOcc = BitMaskOr(BitField.Impurity, BitField.BathVal)
 -- mask is not something to ask for.
 Restrictions = {NF, 0}
 if BitField.NBathVal > 0 then
-  Restrictions[#Restrictions+1] =
-    {BitField.BathVal, BitField.NBathVal - Min(NHole, BitField.NBathVal), BitField.NBathVal}
+  Restrictions[#Restrictions+1] = {BitField.BathVal, BitField.NBathVal - Min(NHole, BitField.NBathVal), BitField.NBathVal}
 end
 if BitField.NBathCon > 0 then
-  Restrictions[#Restrictions+1] =
-    {BitField.BathCon, 0, Min(NElec, BitField.NBathCon)}
+  Restrictions[#Restrictions+1] = {BitField.BathCon, 0, Min(NElec, BitField.NBathCon)}
 end
 RestrictionOption = (#Restrictions > 2) and {{"Restrictions", Restrictions}} or {}
 TimeEnd("3 Anderson impurity model")
@@ -278,13 +312,13 @@ for idc = 1, NDoubleCounting do
   dE = dE - (nImpurity - nLattice)/slope
 end
 
+rho = DensityMatrix(psi)
+nsqr = psi * ndn * nup * psi
+
 TimeEnd("3a double counting")
 
 Himp = Hbath + Hint + dE*(ndn + nup)
 
-print(string.format("  impurity filling n = %.6f   (lattice %.6f, off by %+.1e)",
-                    nImpurity, nLattice, nImpurity - nLattice))
-print(string.format("  onsite shift dE    = %+.6f", dE))
 
 -- ---------------------------------------------------------------------------
 --  (4) the self-energy
@@ -356,8 +390,7 @@ TimeStart("4a Gtilde to a chain")
 Gtilde = ResponseFunction.ChangeType(Gtilde, "Tri", {{"NTriMax", NGtilde}})
 TimeEnd("4a Gtilde to a chain")
 TimeStart("4 downfold")
-SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}),
-                                         {{"NTriMax", NGtilde}})
+SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}), {{"NTriMax", NGtilde}})
 TimeEnd("4 downfold")
 
 -- The static part is not in the inverse of the augmented propagator.  It is
@@ -417,6 +450,16 @@ TimeEnd("5 mix and cut the self energy")
 --  output of this iteration
 -- ---------------------------------------------------------------------------
 
+print("\n---------------------------------------------------------------------------")
+print("-- Output: iteration ",iter)
+print("---------------------------------------------------------------------------")
+
+print("Local density matrix\n",Chop(rho))
+
+print(string.format("  impurity filling n = %.6f   (lattice %.6f, off by %+.1e)", nImpurity, nLattice, nImpurity - nLattice))
+print(string.format("  onsite shift dE    = %+.6f", dE))
+print("Double occupation ",nsqr)
+
 TimeStart("6 output")
 Tag = string.format("%s_U%.2f_%02d", LatticeName, U, iter)
 
@@ -456,6 +499,7 @@ TimeEnd("6 output")
 
 -- the timers accumulate over the iterations, so this is the running total
 TimePrint()
+print()
 
 end
 
