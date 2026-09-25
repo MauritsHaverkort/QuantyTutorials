@@ -6,6 +6,9 @@
 --
 --  One turn of the loop is
 --
+--   (0) the onsite energy, when a filling is asked for instead of an epsilon
+--          n(epsilon) = 2 Re CalculateRho(G(epsilon = 0), {{"mu",-epsilon},{"kBT",kBT}})
+--
 --   (1) the lattice Green function and the bath (Weiss) function
 --          G, Aug = CalculateG(H, Sigma, ..., {"HybridizationFunction",true})
 --          Delta  = ResponseFunction.Downfold(Aug[1], {{0,1}})
@@ -39,13 +42,20 @@ QDatadirectory = ScriptDirectory.."OutputQData/"
 --  Parameters
 -- ---------------------------------------------------------------------------
 
-LatticeName = "sc"       -- chain, square, triangular, sc, bcc or fcc
-epsilon     =  0         -- onsite energy of the lattice
-t           = -1/12      -- sc has a band width of 12|t|, so this is W = 1
-tp          =  0
-NkVec       = {30,30,30} -- k mesh, one point along a direction without hopping
+LatticeName = "triangular"       -- chain, square, triangular, sc, bcc or fcc
 
-U           =  6.0       -- the local interaction, in units of the band width
+--  The band is fixed by the lattice, t and tp; where the chemical potential sits in it
+--  is fixed by the onsite energy.  Set one of the two and leave the other nil: give
+--  epsilon and the filling follows, or give Filling and step (0) finds the epsilon that
+--  produces it.  mu stays at zero either way.
+epsilon     =  0         -- onsite energy of the lattice, or nil
+Filling     =  nil       -- electrons per site, between 0 and 2, or nil
+t           = -1/12      -- sc has a band width of 12|t|, so this is W = 1
+t           = -1/6
+tp          =  0
+NkVec       = {50,50,1} -- k mesh, one point along a direction without hopping
+
+U           =  1.0       -- the local interaction, in units of the band width
 
 -- The chemical potential is zero, for the correlated bands as much as for the
 -- uncorrelated ones.  What keeps it there is the onsite energy shift of step
@@ -102,7 +112,9 @@ NGtilde     = 60         -- chain length the augmented propagator is cut to
                          -- and the extra Lanczos steps are wasted: N = 160
                          -- costs 82 seconds against 7.4 at N = 20
 NDoubleCounting = 8      -- most secant steps spent on the onsite energy shift
+NFillingSteps   = 6      -- most Newton steps spent on the onsite energy of step (0)
 FillingAccuracy = 1E-4   -- how closely the impurity has to match the lattice
+                         -- and, in step (0), the filling its onsite energy
 
 NLoop       =  10        -- DMFT iterations
 Mixing      =  0.8       -- fraction of the new self-energy kept each turn
@@ -118,16 +130,87 @@ EnergyGrid = { -4.9 , -4.7 , -4.5 , -4.3 , -4.1 , -3.9 , -3.7 , -3.5 , -3.3 , -3
                -0.05,-0.01118033988749895,-0.0025,-0.0005590169943749475,-0.000125,-0.00002795084971874737,-0.000006250000000000001,-0.000001397542485937369,-0.0000003125,
                0.0000003125,0.000001397542485937369,0.000006250000000000001,0.00002795084971874737,0.000125,0.0005590169943749475,0.0025,0.01118033988749895,0.05,
                 0.1 , 0.3 , 0.5 , 0.7 , 0.9 , 1.1 , 1.3 , 1.5 , 1.7 , 1.9 , 2.1 , 2.3 , 2.5 , 2.7 , 2.9 , 3.1 , 3.3 , 3.5 , 3.7 , 3.9 , 4.1 , 4.3 , 4.5 , 4.7 , 4.9 }
+EnergyGrid = nil
+
+
 
 -- Energy mesh, wide enough that the Hubbard bands at +-U/2 fit inside it
 Emin        = -4
 Emax        =  4
+EminTick    = -3.5
+dETick      =  0.5
 NE          =  1000
 GammaL      =  0         -- broadening used only to draw things
 GammaG      =  0.08
 
 ColourBlue  = 0xFF800000
 ColourRed   = 0xFF000080
+
+-- ---------------------------------------------------------------------------
+--  (0) the onsite energy from the filling
+--
+--  The onsite energy shifts the whole band, so the lattice with onsite energy epsilon
+--  seen at mu = 0 is the lattice with onsite energy 0 seen at mu = -epsilon:
+--
+--      G(w; epsilon) = G(w - epsilon; 0)   =>   n(epsilon) = n(mu = -epsilon; 0)
+--
+--  One Green function of the unshifted band therefore gives the filling for every
+--  epsilon, and CalculateRho with mu = -epsilon reads it off.  n falls monotonically
+--  from 2 to 0 as epsilon crosses the band, so a bisection between the ends of the
+--  energy mesh finds the root without any need for a starting guess.
+-- ---------------------------------------------------------------------------
+
+if (epsilon == nil) == (Filling == nil) then
+  error("set exactly one of epsilon and Filling, and leave the other nil:\n"..
+        "  epsilon fixes the band and the filling follows, Filling asks step (0) for the epsilon that gives it")
+end
+
+if Filling ~= nil then
+  if (Filling <= 0) or (Filling >= 2) then
+    error(string.format("Filling is %g; it counts both spins, so it has to lie strictly between 0 and 2", Filling))
+  end
+  TimeStart("0 onsite energy from the filling")
+  local H0 = HTB[LatticeName](0, t, tp)
+  local G0 = CalculateG(H0, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+  local function n(e)
+    return 2 * Complex.Re(CalculateRho(Copy(G0), {{"mu",-e},{"kBT",kBT}})[1][1])
+  end
+  local lo, hi = Emin, Emax          -- n(Emin) is 2 and n(Emax) is 0, so the root is inside
+  if (n(lo) < Filling) or (n(hi) > Filling) then
+    error(string.format("a filling of %g is not reached anywhere on the energy mesh:\n"..
+                        "  n(epsilon = %g) = %.6f and n(epsilon = %g) = %.6f.  Widen Emin and Emax",
+                        Filling, lo, n(lo), hi, n(hi)))
+  end
+  print("--  filling of the unshifted band against the onsite energy")
+  for e = Emin, Emax, (Emax-Emin)/8 do
+    print(string.format("--    epsilon = %+8.4f   n = %.6f", e, n(e)))
+  end
+  for i = 1, 60 do
+    local mid = (lo + hi)/2
+    if n(mid) > Filling then lo = mid else hi = mid end
+  end
+  epsilon = (lo + hi)/2
+
+  --  The shift above is exact for a continuous band, but shifting mu and shifting the
+  --  band put the poles in different bins of a finite mesh, so the two constructions
+  --  differ by the mesh spacing.  Finish with a few Newton steps on the lattice as the
+  --  loop will really build it, using the slope of the cheap curve, so that the filling
+  --  step (1) measures is the one that was asked for.
+  local h     = (Emax - Emin)/NE
+  local slope = (n(epsilon + h) - n(epsilon - h))/(2*h)
+  local nnow
+  for i = 1, NFillingSteps do
+    nnow = 2 * Complex.Re(CalculateRho(
+             CalculateG(HTB[LatticeName](epsilon, t, tp),
+                        {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}}),
+             {{"mu",0},{"kBT",kBT}})[1][1])
+    if Abs(nnow - Filling) < FillingAccuracy then break end
+    epsilon = epsilon - (nnow - Filling)/slope
+  end
+  TimeEnd("0 onsite energy from the filling")
+  print(string.format("--  a filling of %.6f asks for epsilon = %+.8f, which gives n = %.6f",
+                      Filling, epsilon, nnow))
+end
 
 -- ---------------------------------------------------------------------------
 --  The lattice
@@ -477,7 +560,7 @@ PlG = Graphics.Plot(G/Pi, GammaL, GammaG,
         {{"PlotPoints",NE},{"plotRe",false},{"Negate",true},
          {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
          {"Frame",{{"Ymin",0},{"Ymax",3},{"FirstYTick",0},{"dYTick",1},
-                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-1},{"dXTick",0.5},
+                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",EminTick},{"dXTick",dETick},
                    {"XFormat","%.1f"},{"YFormat","%.0f"},{"XLMargin",0.14},
                    {"XLabel","Energy [W]"},{"YLabel","density of states"}}}})
 file = io.open(Plotdirectory.."G_"..Tag..".svg", 'w')
@@ -489,7 +572,7 @@ PlS = Graphics.Plot(Sigma, GammaL, GammaG,
          {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}},
                        {{"LineWidth",0.005},{"LineColor",ColourRed}}}},
          {"Frame",{{"Ymin",-2},{"Ymax",2},{"FirstYTick",-2},{"dYTick",1},
-                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-1},{"dXTick",0.5},
+                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",EminTick},{"dXTick",dETick},
                    {"XFormat","%.1f"},{"YFormat","%.0f"},{"XLMargin",0.14},
                    {"XLabel","Energy [W]"},{"YLabel","self energy"}}}})
 file = io.open(Plotdirectory.."Sigma_"..Tag..".svg", 'w')
