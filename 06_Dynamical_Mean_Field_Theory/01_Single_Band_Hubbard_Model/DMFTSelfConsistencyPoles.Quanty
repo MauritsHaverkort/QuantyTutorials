@@ -24,7 +24,7 @@
 --
 --  Runtime.  The settings below are chosen so that one turn takes 10 to 15 s
 --  on a laptop (4 cores, OpenMP build) and gives continuous Hubbard bands,
---  without being converged; with d = 2 a turn takes about a minute.  The
+--  without being converged; with d = 2 [2] a turn takes about a minute.  The
 --  spectra show the pole spacing of the Lanczos chain and the spacing of
 --  SigmaGrid.  To converge, increase in this order: NTriFull and NGtilde
 --  (resolution of the impurity), NTriMax (bath sites per chain), SigmaGridN

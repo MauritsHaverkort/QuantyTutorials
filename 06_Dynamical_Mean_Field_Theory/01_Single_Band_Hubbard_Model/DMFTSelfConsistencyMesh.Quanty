@@ -5,10 +5,11 @@
 --  dynamical mean-field theory on the real frequency axis, with the natural
 --  impurity orbital solver of [1,2] and the discrete self-energy of [3].
 --
---  This version computes the impurity propagator and the self-energy on a
---  fixed energy mesh (CreateSpectra and Downfold with Method "Mesh").  The
---  companion DMFTSelfConsistencyPoles.Quanty does the same with Lanczos and
---  lists of poles.  Everything else is the same in the two scripts.
+--  This version computes the lattice Green function, the impurity propagator
+--  and the self-energy on one fixed energy mesh (CalculateG, CreateSpectra and
+--  Downfold with Method "Mesh").  The companion DMFTSelfConsistencyPoles.Quanty
+--  does the same with diagonalisation, Lanczos and lists of poles.  Everything
+--  else is the same in the two scripts.
 --
 --  One turn of the loop
 --
@@ -22,13 +23,11 @@
 --       excitations in it at once
 --   (5) mix, and back to (1)
 --
---  Runtime.  The settings below are chosen so that one turn takes 10 to 15 s
+--  Runtime.  The settings below are chosen so that one turn takes about 10 s
 --  on a laptop (4 cores, OpenMP build) and gives continuous Hubbard bands,
---  without being converged; with d = 2 a turn takes about 35 s.  The ripple
---  on the spectra has the spacing of SigmaGrid.  To converge, increase in this
---  order: NTriMax (bath sites per chain), NEMesh (resolution of the impurity),
---  SigmaGridN (resolution of the self-energy in the lattice), d, Nval and
---  Ncon, NkVec, NLoop.
+--  without being converged; with d = 2 [2] a turn takes about two minutes.  To
+--  converge, increase in this order: NTriMax (bath sites per chain), NEMesh
+--  (the resolution of everything), d, Nval and Ncon, NkVec, NLoop.
 --
 --  [1] Y. Lu, M. Hoeppner, O. Gunnarsson, and M. W. Haverkort,
 --      Phys. Rev. B 90, 085102 (2014)
@@ -86,24 +85,19 @@ kBT         =  0.001     -- decides which poles of the bath are filled and which
                          -- empty, and the filling of the lattice.  At kBT = 0 a
                          -- pole on the Fermi energy is assigned by its last digits
 
---  The energy mesh of the impurity propagator and of the self-energy.
---  CreateSpectra puts the poles at k (EmaxMesh - EminMesh)/NEMesh, and so does
---  InvertEnergy for the hole part; EminMesh has to be a multiple of that
---  spacing for Downfold to use the same points.  The mesh is extended where
---  the spectrum reaches beyond it
+--  The energy mesh of the lattice Green function, the impurity propagator and
+--  the self-energy.  CreateSpectra puts the poles at k (EmaxMesh -
+--  EminMesh)/NEMesh, and so does InvertEnergy for the hole part; EminMesh has
+--  to be a multiple of that spacing for Downfold and CalculateG to use the
+--  same points.  Each of them extends the mesh, with the same spacing, where
+--  the spectrum reaches beyond it.  NEMesh even puts 0 on the mesh, so the pole
+--  of the Mott insulator at the chemical potential is never split
 EminMesh    = -4
 EmaxMesh    =  4
 NEMesh      = 160        -- spacing 0.05
 
---  The self-energy goes back into the lattice as poles on this grid.  The cost
---  of CalculateG grows as the cube of their number (on this k mesh 60 poles take
---  2 s, 100 take 7 s, 160 take 27 s); the grid spacing limits the resolution
---  of the lattice Green function
-SigmaGridE  =  4         -- the grid runs from -SigmaGridE to SigmaGridE in
-SigmaGridN  = 80         -- SigmaGridN intervals; SigmaGridN even puts 0 on the grid
-
 NLoop       = 10         -- DMFT iterations
-Mixing      =  0.8       -- fraction of the new self-energy kept each turn
+Mixing      =  1.0       -- fraction of the new self-energy kept each turn
 NDoubleCounting = 8      -- secant steps for the onsite energy shift of step (3a)
 NFillingSteps   = 6      -- Newton steps for the onsite energy of step (0)
 FillingAccuracy = 1E-4   -- how closely the fillings have to match
@@ -183,10 +177,21 @@ if ParticleHoleSymmetric then
   end
 end
 
--- the self-energy grid.  0 is a grid point, so the pole of the Mott insulator
--- at the chemical potential is never split
-SigmaGrid = {}
-for k = 0, SigmaGridN do SigmaGrid[k+1] = -SigmaGridE + 2*SigmaGridE*k/SigmaGridN end
+-- the points of the mesh that span the poles of a list of poles S.  Every
+-- response function of the loop has its poles on such points
+MeshStep = (EmaxMesh - EminMesh)/NEMesh
+function MeshSpanning(S)
+  local e = ResponseFunction.ToTable(S)[1]   -- e[1] is the constant part
+  local lo, hi = math.huge, -math.huge
+  for i = 2, #e do
+    local k = math.floor((e[i] - EminMesh)/MeshStep + 0.5)
+    lo, hi = Min(lo, k), Max(hi, k)
+  end
+  if lo > hi then lo, hi = 0, 1 end
+  local grid = {}
+  for k = lo, Max(hi, lo + 1) do grid[#grid+1] = EminMesh + k*MeshStep end
+  return grid
+end
 
 print("--------------------------------------------------------")
 print(string.format("--  %s lattice, epsilon = %.4f, t = %.6f, tp = %.6f", LatticeName, epsilon, t, tp))
@@ -204,7 +209,12 @@ TimeStart("loop")
 -- ---------------------------------------------------------------------------
 --  (1) the lattice Green function and the bath function
 --
---  CalculateG sums 1/(w - H(k) - Sigma(w)) over the Brillouin zone.  With the
+--  CalculateG sums 1/(w - H(k) - Sigma(w)) over the Brillouin zone.  With
+--  Method "Mesh" it does so off the real axis and returns the poles on the
+--  mesh, every exact pole split over its two neighbouring mesh points, so the
+--  cost does not grow with the number of poles of Sigma; the default route
+--  diagonalises H(k) with the poles of Sigma as a bath, at a cost that grows
+--  as the cube of their number.  With the
 --  option HybridizationFunction it also returns the augmented propagator of
 --  (c, H c).  For a one body H the second operator is the commutator [c,H], so
 --  this is the construction of step (4) with the lattice in place of the
@@ -217,12 +227,12 @@ TimeStart("loop")
 -- ---------------------------------------------------------------------------
 
 TimeStart("1 lattice Green function")
+LatticeOptions = {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},
+                  {"HybridizationFunction",true}}
 if Sigma == nil then
-  G, Aug = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},
-                          {"HybridizationFunction",true}})
+  G, Aug = CalculateG(H, LatticeOptions)
 else
-  G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},
-                                 {"HybridizationFunction",true}})
+  G, Aug = CalculateG(H, Sigma, LatticeOptions)
 end
 TimeEnd("1 lattice Green function")
 
@@ -410,9 +420,8 @@ print(string.format("  Sigma static = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)",
 --  one orbital lattice.  With ParticleHoleSymmetric the dynamic part is
 --  averaged with its mirror; for it, built from a alone and without a
 --  constant, InvertEnergy is the mirror.  Mixing concatenates the two lists
---  of poles, and PlaceOnMesh splits every pole over the two neighbouring
---  points of SigmaGrid, keeping weight and first moment, which caps the
---  number of poles that go into CalculateG.
+--  of poles.  Both have their poles on points of the mesh, so PlaceOnMesh onto
+--  the points that span them merges the two without moving any weight.
 -- ---------------------------------------------------------------------------
 
 TimeStart("5 self-energy of the lattice")
@@ -425,7 +434,8 @@ SigmaNew = SigmaNew + ResponseFunction.New({{Matrix.New({{SigmaShift}})}, {}, mu
 if Sigma ~= nil then
   SigmaNew = Mixing * SigmaNew + (1 - Mixing) * Sigma
 end
-Sigma = ResponseFunction.PlaceOnMesh(ResponseFunction.ChangeType(SigmaNew, "LP"), SigmaGrid)
+SigmaNew = ResponseFunction.ChangeType(SigmaNew, "LP")
+Sigma = ResponseFunction.PlaceOnMesh(SigmaNew, MeshSpanning(SigmaNew))
 TimeEnd("5 self-energy of the lattice")
 
 -- ---------------------------------------------------------------------------
