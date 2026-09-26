@@ -31,11 +31,11 @@
 --  as +T and once as -T.  Leaving out the second one gives a non hermitian
 --  H(k) and no warning.
 --
---  Units are set to "Relative", so T is an integer multiple of the cell
---  vectors.  The Quanty default is "Absolute", where T is a cartesian vector.
---  Relative is much the safer choice for fcc, bcc and the triangular lattice,
---  whose cell vectors are neither orthogonal nor of unit length.  The
---  cartesian vector each T stands for is in the comment beside it.
+--  Units are set to "Absolute", the Quanty default, so T is a cartesian
+--  vector.  Quanty checks that every T is a lattice vector, an integer
+--  combination of the cell vectors, and stops with an error if it is not.
+--  The alternative, "Relative", takes T as integers in units of the cell
+--  vectors, but that code path is not used here.
 --
 --  Sign convention: the hopping matrix element is t, so
 --
@@ -79,7 +79,7 @@ Lattice.chain = {Dim = 1, EBand = {-2,2},
 function HTB.chain(epsilon, t, tp)
   local H = TightBinding.New()
   H.Name  = "1D chain"
-  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
   H.Cell  = {{1,0,0},
              {0,1,0},
              {0,0,1}}
@@ -107,7 +107,7 @@ Lattice.square = {Dim = 2, EBand = {-4,4},
 function HTB.square(epsilon, t, tp)
   local H = TightBinding.New()
   H.Name  = "2D square lattice"
-  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
   H.Cell  = {{1,0,0},
              {0,1,0},
              {0,0,1}}
@@ -144,26 +144,27 @@ Lattice.triangular = {Dim = 2, EBand = {-3,6},
 function HTB.triangular(epsilon, t, tp)
   local H = TightBinding.New()
   H.Name  = "2D triangular lattice"
-  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
   H.Cell  = {{  1,        0,      0},
              {1/2, Sqrt(3)/2,     0},
              {  0,        0,      1}}
   H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
-  H.Hopping = {{"A.s","A.s",{ 0, 0,0},{{epsilon}}},
+  local s = Sqrt(3)/2
+  H.Hopping = {{"A.s","A.s",{   0,    0,0},{{epsilon}}},
                -- six nearest neighbours at distance 1
-               {"A.s","A.s",{ 1, 0,0},{{t }}},   -- (   1,       0)
-               {"A.s","A.s",{-1, 0,0},{{t }}},
-               {"A.s","A.s",{ 0, 1,0},{{t }}},   -- ( 1/2,  sqrt3/2)
-               {"A.s","A.s",{ 0,-1,0},{{t }}},
-               {"A.s","A.s",{ 1,-1,0},{{t }}},   -- ( 1/2, -sqrt3/2)
-               {"A.s","A.s",{-1, 1,0},{{t }}},
+               {"A.s","A.s",{   1,    0,0},{{t }}},
+               {"A.s","A.s",{  -1,    0,0},{{t }}},
+               {"A.s","A.s",{ 1/2,    s,0},{{t }}},
+               {"A.s","A.s",{-1/2,   -s,0},{{t }}},
+               {"A.s","A.s",{ 1/2,   -s,0},{{t }}},
+               {"A.s","A.s",{-1/2,    s,0},{{t }}},
                -- six next nearest neighbours at distance sqrt(3)
-               {"A.s","A.s",{ 1, 1,0},{{tp}}},   -- ( 3/2,  sqrt3/2)
-               {"A.s","A.s",{-1,-1,0},{{tp}}},
-               {"A.s","A.s",{ 2,-1,0},{{tp}}},   -- ( 3/2, -sqrt3/2)
-               {"A.s","A.s",{-2, 1,0},{{tp}}},
-               {"A.s","A.s",{ 1,-2,0},{{tp}}},   -- (   0, -sqrt3  )
-               {"A.s","A.s",{-1, 2,0},{{tp}}}}
+               {"A.s","A.s",{ 3/2,    s,0},{{tp}}},
+               {"A.s","A.s",{-3/2,   -s,0},{{tp}}},
+               {"A.s","A.s",{ 3/2,   -s,0},{{tp}}},
+               {"A.s","A.s",{-3/2,    s,0},{{tp}}},
+               {"A.s","A.s",{   0, -2*s,0},{{tp}}},
+               {"A.s","A.s",{   0,  2*s,0},{{tp}}}}
   return H
 end
 
@@ -182,7 +183,7 @@ Lattice.sc = {Dim = 3, EBand = {-6,6},
 function HTB.sc(epsilon, t, tp)
   local H = TightBinding.New()
   H.Name  = "3D simple cubic lattice"
-  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
   H.Cell  = {{1,0,0},
              {0,1,0},
              {0,0,1}}
@@ -232,28 +233,28 @@ Lattice.bcc = {Dim = 3, EBand = {-8,8},
 function HTB.bcc(epsilon, t, tp)
   local H = TightBinding.New()
   H.Name  = "3D body centred cubic lattice"
-  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
   H.Cell  = {{-1/2, 1/2, 1/2},
              { 1/2,-1/2, 1/2},
              { 1/2, 1/2,-1/2}}
   H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
   H.Hopping = {{"A.s","A.s",{ 0, 0, 0},{{epsilon}}},
                -- eight nearest neighbours at distance sqrt(3)/2
-               {"A.s","A.s",{ 1, 0, 0},{{t }}},   -- (-1/2, 1/2, 1/2)
-               {"A.s","A.s",{-1, 0, 0},{{t }}},
-               {"A.s","A.s",{ 0, 1, 0},{{t }}},   -- ( 1/2,-1/2, 1/2)
-               {"A.s","A.s",{ 0,-1, 0},{{t }}},
-               {"A.s","A.s",{ 0, 0, 1},{{t }}},   -- ( 1/2, 1/2,-1/2)
-               {"A.s","A.s",{ 0, 0,-1},{{t }}},
-               {"A.s","A.s",{ 1, 1, 1},{{t }}},   -- ( 1/2, 1/2, 1/2)
-               {"A.s","A.s",{-1,-1,-1},{{t }}},
+               {"A.s","A.s",{-1/2, 1/2, 1/2},{{t }}},
+               {"A.s","A.s",{ 1/2,-1/2,-1/2},{{t }}},
+               {"A.s","A.s",{ 1/2,-1/2, 1/2},{{t }}},
+               {"A.s","A.s",{-1/2, 1/2,-1/2},{{t }}},
+               {"A.s","A.s",{ 1/2, 1/2,-1/2},{{t }}},
+               {"A.s","A.s",{-1/2,-1/2, 1/2},{{t }}},
+               {"A.s","A.s",{ 1/2, 1/2, 1/2},{{t }}},
+               {"A.s","A.s",{-1/2,-1/2,-1/2},{{t }}},
                -- six next nearest neighbours at distance 1, the cube edges
-               {"A.s","A.s",{ 0, 1, 1},{{tp}}},   -- (   1,   0,   0)
-               {"A.s","A.s",{ 0,-1,-1},{{tp}}},
-               {"A.s","A.s",{ 1, 0, 1},{{tp}}},   -- (   0,   1,   0)
-               {"A.s","A.s",{-1, 0,-1},{{tp}}},
-               {"A.s","A.s",{ 1, 1, 0},{{tp}}},   -- (   0,   0,   1)
-               {"A.s","A.s",{-1,-1, 0},{{tp}}}}
+               {"A.s","A.s",{   1,   0,   0},{{tp}}},
+               {"A.s","A.s",{  -1,   0,   0},{{tp}}},
+               {"A.s","A.s",{   0,   1,   0},{{tp}}},
+               {"A.s","A.s",{   0,  -1,   0},{{tp}}},
+               {"A.s","A.s",{   0,   0,   1},{{tp}}},
+               {"A.s","A.s",{   0,   0,  -1},{{tp}}}}
   return H
 end
 
@@ -279,31 +280,31 @@ Lattice.fcc = {Dim = 3, EBand = {-4,12},
 function HTB.fcc(epsilon, t, tp)
   local H = TightBinding.New()
   H.Name  = "3D face centred cubic lattice"
-  H.Units = {"2Pi", "Angstrom", "Relative"}
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
   H.Cell  = {{  0, 1/2, 1/2},
              {1/2,   0, 1/2},
              {1/2, 1/2,   0}}
   H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}}}}
   H.Hopping = {{"A.s","A.s",{ 0, 0, 0},{{epsilon}}},
                -- twelve nearest neighbours at distance sqrt(2)/2
-               {"A.s","A.s",{ 1, 0, 0},{{t }}},   -- (   0, 1/2, 1/2)
-               {"A.s","A.s",{-1, 0, 0},{{t }}},
-               {"A.s","A.s",{ 0, 1, 0},{{t }}},   -- ( 1/2,   0, 1/2)
-               {"A.s","A.s",{ 0,-1, 0},{{t }}},
-               {"A.s","A.s",{ 0, 0, 1},{{t }}},   -- ( 1/2, 1/2,   0)
-               {"A.s","A.s",{ 0, 0,-1},{{t }}},
-               {"A.s","A.s",{ 1,-1, 0},{{t }}},   -- (-1/2, 1/2,   0)
-               {"A.s","A.s",{-1, 1, 0},{{t }}},
-               {"A.s","A.s",{ 0, 1,-1},{{t }}},   -- (   0,-1/2, 1/2)
-               {"A.s","A.s",{ 0,-1, 1},{{t }}},
-               {"A.s","A.s",{-1, 0, 1},{{t }}},   -- ( 1/2,-1/2,   0)
-               {"A.s","A.s",{ 1, 0,-1},{{t }}},
+               {"A.s","A.s",{   0, 1/2, 1/2},{{t }}},
+               {"A.s","A.s",{   0,-1/2,-1/2},{{t }}},
+               {"A.s","A.s",{   0, 1/2,-1/2},{{t }}},
+               {"A.s","A.s",{   0,-1/2, 1/2},{{t }}},
+               {"A.s","A.s",{ 1/2,   0, 1/2},{{t }}},
+               {"A.s","A.s",{-1/2,   0,-1/2},{{t }}},
+               {"A.s","A.s",{ 1/2,   0,-1/2},{{t }}},
+               {"A.s","A.s",{-1/2,   0, 1/2},{{t }}},
+               {"A.s","A.s",{ 1/2, 1/2,   0},{{t }}},
+               {"A.s","A.s",{-1/2,-1/2,   0},{{t }}},
+               {"A.s","A.s",{ 1/2,-1/2,   0},{{t }}},
+               {"A.s","A.s",{-1/2, 1/2,   0},{{t }}},
                -- six next nearest neighbours at distance 1, the cube corners
-               {"A.s","A.s",{-1, 1, 1},{{tp}}},   -- (   1,   0,   0)
-               {"A.s","A.s",{ 1,-1,-1},{{tp}}},
-               {"A.s","A.s",{ 1,-1, 1},{{tp}}},   -- (   0,   1,   0)
-               {"A.s","A.s",{-1, 1,-1},{{tp}}},
-               {"A.s","A.s",{ 1, 1,-1},{{tp}}},   -- (   0,   0,   1)
-               {"A.s","A.s",{-1,-1, 1},{{tp}}}}
+               {"A.s","A.s",{   1,   0,   0},{{tp}}},
+               {"A.s","A.s",{  -1,   0,   0},{{tp}}},
+               {"A.s","A.s",{   0,   1,   0},{{tp}}},
+               {"A.s","A.s",{   0,  -1,   0},{{tp}}},
+               {"A.s","A.s",{   0,   0,   1},{{tp}}},
+               {"A.s","A.s",{   0,   0,  -1},{{tp}}}}
   return H
 end
