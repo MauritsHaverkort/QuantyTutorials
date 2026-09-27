@@ -29,6 +29,9 @@
 --  converge, increase in this order: NTriMax (bath sites per chain), NEMesh
 --  (the resolution of everything), d, Nval and Ncon, NkVec, NLoop.
 --
+--
+--
+--
 --  [1] Y. Lu, M. Hoeppner, O. Gunnarsson, and M. W. Haverkort,
 --      Phys. Rev. B 90, 085102 (2014)
 --  [2] Y. Lu, X. Cao, P. Hansmann, and M. W. Haverkort,
@@ -96,6 +99,10 @@ EminMesh    = -4
 EmaxMesh    =  4
 NEMesh      = 160        -- spacing 0.05
 
+
+
+
+
 NLoop       = 10         -- DMFT iterations
 Mixing      =  1.0       -- fraction of the new self-energy kept each turn
 NDoubleCounting = 8      -- secant steps for the onsite energy shift of step (3a)
@@ -159,8 +166,7 @@ if Filling ~= nil then
     epsilon = epsilon - (nnow - Filling)/slope
   end
   TimeEnd("0 onsite energy from the filling")
-  print(string.format("--  a filling of %.6f asks for epsilon = %+.8f, which gives n = %.6f",
-                      Filling, epsilon, nnow))
+  print(string.format("--  a filling of %.6f asks for epsilon = %+.8f, which gives n = %.6f", Filling, epsilon, nnow))
 end
 
 -- ---------------------------------------------------------------------------
@@ -227,12 +233,10 @@ TimeStart("loop")
 -- ---------------------------------------------------------------------------
 
 TimeStart("1 lattice Green function")
-LatticeOptions = {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},
-                  {"HybridizationFunction",true}}
 if Sigma == nil then
-  G, Aug = CalculateG(H, LatticeOptions)
+  G, Aug = CalculateG(H,        {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"HybridizationFunction",true}})
 else
-  G, Aug = CalculateG(H, Sigma, LatticeOptions)
+  G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"HybridizationFunction",true}})
 end
 TimeEnd("1 lattice Green function")
 
@@ -244,8 +248,7 @@ if Sigma == nil then
 end
 AugChain = ResponseFunction.ChangeType(Aug[1], "Tri", {{"NTriMax", NTriMax}})
 Delta = ResponseFunction.Downfold(AugChain, Matrix.New({{0,1}}), {{"NTriMax", NTriMax}})
-Gbath = ResponseFunction.FromEffectiveHamiltonian(
-          Delta + ResponseFunction.New({{Matrix.New({{epsilon}})}, {}, mu = 0, type = "Tri"}))
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta + ResponseFunction.New({{Matrix.New({{epsilon}})}, {}, mu = 0, type = "Tri"}))
 TimeEnd("1 bath function")
 
 -- ---------------------------------------------------------------------------
@@ -380,8 +383,7 @@ if Tail ~= nil then
   end
 end
 
-SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"Method","Mesh"},
-                  {"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"NBathExcitations",d}}
+SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"Method","Mesh"}, {"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"NBathExcitations",d}}
 if d > 1 then SpectraOptions[#SpectraOptions+1] = {"NonCrossing", true} end
 if #Restrictions > 2 then SpectraOptions[#SpectraOptions+1] = {"Restrictions", Restrictions} end
 
@@ -397,9 +399,10 @@ TimeEnd("4 augmented propagator")
 --  self-energy is, in step (5).
 
 TimeStart("4 downfold")
-SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}),
-                 {{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh}})
+SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}), {{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh}})
 TimeEnd("4 downfold")
+
+
 
 -- The static part: the Hartree-Fock value <{q,a^dag}>, about U n/2 [3], plus
 -- the onsite shift dE, both measured against the bath.
@@ -410,8 +413,7 @@ for i = 1, 2 do
   end
 end
 SigmaShift = dE + Complex.Re(SigmaHartreeFock[1][1] + SigmaHartreeFock[2][2])/2
-print(string.format("  Sigma static = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)",
-                    SigmaShift, Complex.Re(SigmaHartreeFock[1][1]+SigmaHartreeFock[2][2])/2, dE))
+print(string.format("  Sigma static = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)", SigmaShift, Complex.Re(SigmaHartreeFock[1][1]+SigmaHartreeFock[2][2])/2, dE))
 
 -- ---------------------------------------------------------------------------
 --  (5) the self-energy of the lattice
@@ -422,6 +424,7 @@ print(string.format("  Sigma static = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)",
 --  constant, InvertEnergy is the mirror.  Mixing concatenates the two lists
 --  of poles.  Both have their poles on points of the mesh, so PlaceOnMesh onto
 --  the points that span them merges the two without moving any weight.
+--
 -- ---------------------------------------------------------------------------
 
 TimeStart("5 self-energy of the lattice")
@@ -478,6 +481,15 @@ PlS = Graphics.Plot(Sigma, GammaL, GammaG,
 file = io.open(Plotdirectory.."Sigma_"..Tag..".svg", 'w')
 file:write(Graphics.ToSVG(PlS,{{"RelativeSize",true}}))
 file:close()
+
+TimeStart("6a Calcualte Bands")
+Bands = TightBinding.CalculateBands(H, Lattice[LatticeName].Path, Sigma)
+PLBand = Graphics.PlotBands(Lattice[LatticeName].Path, Bands, {{"GammaL",GammaL},{"GammaG",GammaG},{"Saturation",2},
+                                                               {"Frame",{{"Ymin",Emin},{"Ymax",Emax},{"FirstYTick",EminTick},{"dYTick",dETick},{"YFormat","%.1f"},{"YLabel","Energy [D]"},{"XLabel","k-path"},{"XLMargin",0.14}}}})
+file = io.open(Plotdirectory.."Band_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PLBand,{{"RelativeSize",true}}))
+file:close()
+TimeEnd("6a Calcualte Bands")
 TimeEnd("6 output")
 
 TimeEnd("loop")

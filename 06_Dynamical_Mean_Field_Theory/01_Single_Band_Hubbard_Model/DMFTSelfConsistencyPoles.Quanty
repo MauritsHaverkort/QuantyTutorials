@@ -10,6 +10,7 @@
 --  DMFTSelfConsistencyMesh.Quanty computes the propagator and the self-energy
 --  on a fixed energy mesh.  Everything else is the same in the two scripts.
 --
+--
 --  One turn of the loop
 --
 --   (1) the lattice Green function and from it the bath (Weiss) function
@@ -165,8 +166,7 @@ if Filling ~= nil then
     epsilon = epsilon - (nnow - Filling)/slope
   end
   TimeEnd("0 onsite energy from the filling")
-  print(string.format("--  a filling of %.6f asks for epsilon = %+.8f, which gives n = %.6f",
-                      Filling, epsilon, nnow))
+  print(string.format("--  a filling of %.6f asks for epsilon = %+.8f, which gives n = %.6f", Filling, epsilon, nnow))
 end
 
 -- ---------------------------------------------------------------------------
@@ -187,6 +187,17 @@ end
 -- at the chemical potential is never split
 SigmaGrid = {}
 for k = 0, SigmaGridN do SigmaGrid[k+1] = -SigmaGridE + 2*SigmaGridE*k/SigmaGridN end
+
+
+
+
+
+
+
+
+
+
+
 
 print("--------------------------------------------------------")
 print(string.format("--  %s lattice, epsilon = %.4f, t = %.6f, tp = %.6f", LatticeName, epsilon, t, tp))
@@ -216,13 +227,16 @@ TimeStart("loop")
 --  Schur complement is taken; step (2) cuts the bath to that length anyway.
 -- ---------------------------------------------------------------------------
 
+
+
+
+
+
 TimeStart("1 lattice Green function")
 if Sigma == nil then
-  G, Aug = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},
-                          {"HybridizationFunction",true}})
+  G, Aug = CalculateG(H,        {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
 else
-  G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},
-                                 {"HybridizationFunction",true}})
+  G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
 end
 TimeEnd("1 lattice Green function")
 
@@ -234,8 +248,7 @@ if Sigma == nil then
 end
 AugChain = ResponseFunction.ChangeType(Aug[1], "Tri", {{"NTriMax", NTriMax}})
 Delta = ResponseFunction.Downfold(AugChain, Matrix.New({{0,1}}), {{"NTriMax", NTriMax}})
-Gbath = ResponseFunction.FromEffectiveHamiltonian(
-          Delta + ResponseFunction.New({{Matrix.New({{epsilon}})}, {}, mu = 0, type = "Tri"}))
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta + ResponseFunction.New({{Matrix.New({{epsilon}})}, {}, mu = 0, type = "Tri"}))
 TimeEnd("1 bath function")
 
 -- ---------------------------------------------------------------------------
@@ -346,6 +359,9 @@ Himp = Hbath + Hint + dE*(ndn + nup)
 --  block Lanczos in the space of the impurity model plus at most d
 --  excitations in the hybridisation, crossed processes included.  The chain is
 --  cut to NGtilde sites and downfolded, which is a block Lanczos too.
+--
+--
+--
 -- ---------------------------------------------------------------------------
 
 An[3] = An[1]*Hint - Hint*An[1]     -- q     = [a,Hint]
@@ -367,9 +383,9 @@ if Tail ~= nil then
   end
 end
 
-SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"NTriFull",NTriFull},
-                  {"DenseBorder",0},{"NBathExcitations",d}}
+SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"NTriFull",NTriFull}, {"DenseBorder",0},{"NBathExcitations",d}}
 if #Restrictions > 2 then SpectraOptions[#SpectraOptions+1] = {"Restrictions", Restrictions} end
+
 
 TimeStart("4 augmented propagator")
 Sp, Gp = CreateSpectra(Himp, Cr, psi, Hybridisation, SpectraOptions)
@@ -397,8 +413,7 @@ for i = 1, 2 do
   end
 end
 SigmaShift = dE + Complex.Re(SigmaHartreeFock[1][1] + SigmaHartreeFock[2][2])/2
-print(string.format("  Sigma static = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)",
-                    SigmaShift, Complex.Re(SigmaHartreeFock[1][1]+SigmaHartreeFock[2][2])/2, dE))
+print(string.format("  Sigma static = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)", SigmaShift, Complex.Re(SigmaHartreeFock[1][1]+SigmaHartreeFock[2][2])/2, dE))
 
 -- ---------------------------------------------------------------------------
 --  (5) the self-energy of the lattice
@@ -424,6 +439,7 @@ if Sigma ~= nil then
 end
 Sigma = ResponseFunction.PlaceOnMesh(ResponseFunction.ChangeType(SigmaNew, "LP"), SigmaGrid)
 TimeEnd("5 self-energy of the lattice")
+
 
 -- ---------------------------------------------------------------------------
 --  output of this iteration
@@ -465,6 +481,15 @@ PlS = Graphics.Plot(Sigma, GammaL, GammaG,
 file = io.open(Plotdirectory.."Sigma_"..Tag..".svg", 'w')
 file:write(Graphics.ToSVG(PlS,{{"RelativeSize",true}}))
 file:close()
+
+TimeStart("6a Calcualte Bands")
+Bands = TightBinding.CalculateBands(H, Lattice[LatticeName].Path, Sigma)
+PLBand = Graphics.PlotBands(Lattice[LatticeName].Path, Bands, {{"GammaL",GammaL},{"GammaG",GammaG},{"Saturation",2},
+                                                               {"Frame",{{"Ymin",Emin},{"Ymax",Emax},{"FirstYTick",EminTick},{"dYTick",dETick},{"YFormat","%.1f"},{"YLabel","Energy [D]"},{"XLabel","k-path"},{"XLMargin",0.14}}}})
+file = io.open(Plotdirectory.."Band_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PLBand,{{"RelativeSize",true}}))
+file:close()
+TimeEnd("6a Calcualte Bands")
 TimeEnd("6 output")
 
 TimeEnd("loop")
