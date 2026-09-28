@@ -1,0 +1,848 @@
+-- Plotting functions for the tutorials, built on the Graphics object of Quanty.
+-- No external program (gnuplot) is needed. The plots are written as .svg (open them in any
+-- web browser).
+--
+-- Load this file at the start of a tutorial script with
+--
+--   dofile((ScriptDirectory or "./").."../../PlottingFunctions.Quanty")
+--
+-- with as many "../" as the script is deep inside the tutorials directory. ScriptDirectory
+-- is the directory of the script that Quanty was started with, so this works independent of
+-- the directory Quanty is started from.
+--
+-- Functions defined here:
+--
+--   QuantumNumber(X2)                    X from the expectation value X2 of X^2 = X(X+1)
+--   TermSymbol(S2, L2, J2)               the term symbol 2S+1 L J as a table {mult=, L=, J=}
+--   TermSymbolLabels(psiList, H, OppSsqr, OppLsqr, OppJsqr, dEmin)
+--                                        one label per multiplet of a list of eigenstates
+--   PlotEnergyLevelDiagram(x, E, Options)
+--                                        energy level (Tanabe-Sugano) diagram, returns a Graphics object
+--   SpectraCurve(S, Options)             a curve from (a sum of) spectra of a Spectra object
+--   DataCurve(filename, Options)         a curve from columns of a data file (e.g. an experiment)
+--   Curve(x, y, Options)                 a curve from two lists of numbers
+--   PlotCurves(Curves, Options)          one figure with several curves and a legend, returns a Graphics object
+--   PlotGrid(Panels, Options)            several figures on one page (like gnuplot multiplot)
+--   PlotSpectraGrid(S, Titles, Options)  one figure per spectrum of a Spectra object, on one page
+--   AddLegend(pl, right, top, Entries, LineWidth, Size)
+--                                        a legend in a figure made with Graphics.Plot
+--   SaveGraphics(pl, filenameroot)       writes filenameroot.svg
+
+----------------------------------------------------------------------------------
+-- Quantum numbers and term symbols
+----------------------------------------------------------------------------------
+
+-- a number, also when an expectation value is returned as a complex number
+local function Real(v)
+  if type(v) == "number" then return v end
+  return Complex.Re(v)
+end
+
+-- X from the expectation value X2 = <X^2> = X(X+1). For a state that is not an eigenstate
+-- of X^2 the result is not an integer or half-integer.
+function QuantumNumber(X2)
+  return 0.5 * (math.sqrt(math.abs(Real(X2)) * 4 + 1) - 1)
+end
+
+-- The term symbol of a state from the expectation values of S^2, L^2 and J^2.
+-- Returns a table {mult="3", L="F", J="4"}. The field J is only present when J2 is given.
+local TermLetters = {[0]="S","P","D","F","G","H","I","K","L","M","N","O","Q","R","T","U","V","W","X","Y","Z"}
+function TermSymbol(S2, L2, J2)
+  local L    = math.floor(QuantumNumber(L2) + 0.5)
+  local mult = math.floor(2*QuantumNumber(S2) + 1.5)
+  local term = {mult=tostring(mult), L=TermLetters[L] or "?"}
+  if J2 then
+    local twoJ = math.floor(2*QuantumNumber(J2) + 0.5)
+    if twoJ % 2 == 0 then term.J = tostring(twoJ/2) else term.J = twoJ.."/2" end
+  end
+  return term
+end
+
+-- Labels for an energy level diagram: the term symbols of the states in psiList (sorted by
+-- energy). A new label is made whenever the energy differs by more than dEmin (default 0.1)
+-- from the previous state and the term symbol is a different one.
+-- OppJsqr can be nil, in which case the labels do not show J.
+-- Returns a list of {E=, mult=, L=, J=} as needed by PlotEnergyLevelDiagram.
+function TermSymbolLabels(psiList, H, OppSsqr, OppLsqr, OppJsqr, dEmin)
+  dEmin = dEmin or 0.1
+  local Labels = {}
+  local Eprev, Tprev = 0, ""
+  for i=1,#psiList do
+    local psi  = psiList[i]
+    local E    = Real(psi * H * psi)
+    local term = TermSymbol(psi * OppSsqr * psi, psi * OppLsqr * psi, OppJsqr and psi * OppJsqr * psi)
+    local T    = term.mult..term.L..(term.J or "")
+    if math.abs(E-Eprev) > dEmin and T ~= Tprev then
+      Labels[#Labels+1] = {E=E, mult=term.mult, L=term.L, J=term.J}
+    end
+    Eprev, Tprev = E, T
+  end
+  return Labels
+end
+
+----------------------------------------------------------------------------------
+-- Colors
+----------------------------------------------------------------------------------
+
+-- The default colors are the ones of the gnuplot versions of the tutorials,
+-- red, magenta, blue, cyan, green, yellow spread evenly over the color range.
+local DefaultPaletteColors = { {255,0,0}, {255,0,255}, {0,0,255}, {0,255,255}, {0,255,0}, {255,255,0} }
+
+-- The color r,g,b at value v, for a palette {{v1,{r,g,b}}, {v2,{r,g,b}}, ...} with v1 < v2 < ...
+-- Values outside the palette get the color of the nearest end.
+local function PaletteColor(Palette, v)
+  local n = #Palette
+  if v <= Palette[1][1] then v = Palette[1][1] end
+  if v >= Palette[n][1] then v = Palette[n][1] end
+  for k=1,n-1 do
+    if v <= Palette[k+1][1] then
+      local t = (v-Palette[k][1]) / (Palette[k+1][1]-Palette[k][1])
+      local a, b = Palette[k][2], Palette[k+1][2]
+      return math.floor(a[1]+t*(b[1]-a[1])+0.5), math.floor(a[2]+t*(b[2]-a[2])+0.5), math.floor(a[3]+t*(b[3]-a[3])+0.5)
+    end
+  end
+end
+
+-- Note that the two kinds of color options of the Graphics object take a different byte order:
+-- the option "LineColor" of a "LineStyle" in Graphics.Plot is 0xAABBGGRR (alpha, blue, green, red),
+-- the option "Color" of Graphics.Add is 0xRRGGBB (with the transparency set by "alpha")
+local function LineStyleColor(r,g,b) return 0xFF000000 + b*0x10000 + g*0x100 + r end
+
+----------------------------------------------------------------------------------
+-- Energy level diagram
+----------------------------------------------------------------------------------
+
+-- a step of 1, 2 or 5 times a power of ten, giving about n ticks on an axis of length range
+local function NiceStep(range, n)
+  local raw = range / n
+  local mag = 10^math.floor(math.log10(raw))
+  for _,f in ipairs({1,2,5,10}) do
+    if f*mag >= raw*(1-1E-9) then return f*mag end
+  end
+end
+
+-- approximate width of the capital letters (Times) in units of the font size
+local LetterWidth = {S=0.56, P=0.56, D=0.72, F=0.56, G=0.72, H=0.72, I=0.33, K=0.72, L=0.61, M=0.89,
+                     N=0.72, O=0.72, Q=0.72, R=0.67, T=0.61, U=0.72, V=0.72, W=0.94, X=0.72, Y=0.72, Z=0.61}
+
+-- Plot an energy level diagram
+--   x        list of the values of the parameter, equidistant (for example 10Dq)
+--   E        E[i][j] energy of level j at x[i]
+--   Options  a table with any of the following fields
+--     Color       C[i][j] a quantity of level j at x[i] used for the color of the line (for example S).
+--                 Without Color all lines are black and no color bar is drawn.
+--     ColorRange  {min,max} of the color scale (default {0,2.5})
+--     ColorName   title of the color bar (default "S")
+--     Palette     {{v1,{r,g,b}}, {v2,{r,g,b}}, ...} (default: red, magenta, blue, cyan, green,
+--                 yellow spread evenly over ColorRange)
+--     Labels      term symbols at x[1], as returned by TermSymbolLabels
+--     XLabel      label of the horizontal axis (default "10Dq (eV)")
+--     YLabel      label of the vertical axis (default "Energy (eV)")
+--     Ymin, Ymax  range of the energy axis (default: all levels)
+--     dXTick      distance of the ticks on the horizontal axis (default: automatic)
+--     Size        {width, height} of the paper in mm (default {220,150})
+-- returns a Graphics object
+function PlotEnergyLevelDiagram(x, E, Options)
+  Options = Options or {}
+  local NX    = #x
+  local NLev  = #E[1]
+  local Color = Options.Color
+  local Labels = {}
+  -- only the labels inside the energy range are drawn, copied such that the input is not changed
+  for _,label in ipairs(Options.Labels or {}) do
+    if (not Options.Ymin or label.E >= Options.Ymin) and (not Options.Ymax or label.E <= Options.Ymax) then
+      Labels[#Labels+1] = {E=label.E, mult=label.mult, L=label.L, J=label.J}
+    end
+  end
+
+  -- size of the paper in mm and the position of the frame (as fraction of the paper)
+  local SizeX, SizeY = 220, 150
+  if Options.Size then SizeX, SizeY = Options.Size[1], Options.Size[2] end
+  local XL, XR, YL, YR = 0.10, 0.03, 0.11, 0.03
+  if Color then XR = 0.14 end   -- room for the color bar
+  local FontSize  = 0.030   -- fraction of sqrt(SizeX*SizeY)
+  local LabelSize = 0.028   -- size of the term symbols
+  local LineWidth = 0.0015
+  local em   = math.sqrt(SizeX*SizeY)
+  local emx  = LabelSize * em / SizeX  -- height of a label as fraction of the paper width
+  local emy  = LabelSize * em / SizeY  -- height of a label as fraction of the paper height
+  local fy   = FontSize  * em / SizeY
+
+  -- The lines are plotted as a function of the index of the point, u = 0, 1, ..., NX-1, and not
+  -- of x. The index is an integer and thus exact, which Spectra.FromTable needs: it demands a
+  -- grid Emin, Emin+dE, Emin+2dE, ... accurate to machine precision. The ticks and their labels
+  -- on the horizontal axis are drawn here, in units of x.
+  local x1 = x[1]
+  local h  = (x[NX]-x[1]) / (NX-1)
+  for i=1,NX do
+    if math.abs(x[i] - (x1 + (i-1)*h)) > 1E-6 * math.abs(x[NX]-x[1]) then
+      error("PlotEnergyLevelDiagram: the values of x need to be equidistant")
+    end
+  end
+  local function U(v) return (v-x1)/h end
+
+  -- range of the energy axis
+  local emin, emax = math.huge, -math.huge
+  for i=1,NX do
+    for j=1,NLev do
+      emin = math.min(emin, Real(E[i][j]))
+      emax = math.max(emax, Real(E[i][j]))
+    end
+  end
+  emin = Options.Ymin or emin
+  emax = Options.Ymax or emax
+  local dY   = NiceStep(emax-emin, 10)
+  local YTickMin = Options.Ymin or dY * math.floor(emin/dY - 1E-6)
+  local YTickMax = Options.Ymax or dY * math.ceil (emax/dY + 1E-6)
+  -- Graphics.Plot leaves out a tick that lies exactly on the edge of the frame. Making the
+  -- frame larger by a negligible amount gives the ticks at both ends their labels.
+  local Tiny = 1E-6
+  local Ymin = YTickMin - Tiny*(YTickMax-YTickMin)
+  local Ymax = YTickMax + Tiny*(YTickMax-YTickMin)
+
+  -- The term symbols are written in a strip at the left of the frame, left of x[1], at the
+  -- energy of their multiplet. Where labels are closer than one line of text a group of
+  -- them is spread out around its mean energy and each label gets a thin line to its level.
+  local dLabel = 1.0 * emy / (1-YL-YR) * (Ymax-Ymin)   -- one line of text in eV
+  local Groups = {}
+  for k,label in ipairs(Labels) do
+    Groups[#Groups+1] = {first=k, last=k, sum=label.E}
+    -- merge with the group below as long as the two overlap
+    while #Groups > 1 do
+      local below, top = Groups[#Groups-1], Groups[#Groups]
+      local function Bottom(G) return G.sum/(G.last-G.first+1) - 0.5*(G.last-G.first)*dLabel end
+      if Bottom(top) >= Bottom(below) + (below.last-below.first+1)*dLabel then break end
+      below.last, below.sum = top.last, below.sum + top.sum
+      Groups[#Groups] = nil
+    end
+  end
+  local Moved = false
+  for _,G in ipairs(Groups) do
+    local n = G.last-G.first+1
+    local bottom = G.sum/n - 0.5*(n-1)*dLabel
+    bottom = math.max(bottom, Ymin + 0.4*dLabel)
+    bottom = math.min(bottom, Ymax - (n-0.6)*dLabel)
+    for k=G.first, G.last do
+      Labels[k].Y = bottom + (k-G.first)*dLabel
+      if math.abs(Labels[k].Y - Labels[k].E) > 0.05*dLabel then Moved = true end
+    end
+  end
+  -- Width of the labels in units of the label size, left and right of the point where the
+  -- superscript (multiplicity) meets the letter. J is written as a subscript behind the letter.
+  local WLeft, WRight = 0, 0
+  for _,label in ipairs(Labels) do
+    label.WLetter = LetterWidth[label.L] or 0.72
+    label.WRight  = label.WLetter + (label.J and 0.05 + 0.65*0.5*#label.J or 0)
+    WLeft  = math.max(WLeft,  0.65*0.5*#label.mult)
+    WRight = math.max(WRight, label.WRight)
+  end
+  -- width of the strip: space to the tick labels, the labels and, when needed, room for the lines
+  local LeaderW = Moved and 1.5*emx or 0.15*emx
+  local StripW  = (0.6 + WLeft + WRight)*emx + LeaderW
+  local FrameW  = 1-XL-XR
+  local Umax = NX-1
+  local Umin = 0
+  if #Labels > 0 then Umin = - Umax * StripW / (FrameW - StripW) end
+
+  -- Cut each level into pieces of equal color. Every piece is one spectrum, on an equidistant
+  -- grid, and gets its own line style, i.e. its own color.
+  local Palette = Options.Palette
+  local CRange  = Options.ColorRange or {0, 2.5}
+  if not Palette then
+    Palette = {}
+    for k,c in ipairs(DefaultPaletteColors) do
+      Palette[k] = {CRange[1] + (k-1)/(#DefaultPaletteColors-1) * (CRange[2]-CRange[1]), c}
+    end
+  end
+  local dKey = (CRange[2]-CRange[1]) / 50
+  local function ColorKey(i,j)
+    if not Color then return 0 end
+    return math.floor(Real(Color[i][j])/dKey + 0.5) * dKey
+  end
+  local Pieces, Styles = {}, {}
+  for j=1,NLev do
+    local a = 1
+    while a < NX do
+      local key = ColorKey(a,j)
+      local b = a
+      while b < NX and ColorKey(b+1,j) == key do b = b + 1 end
+      -- the piece continues to the first point of the next piece such that the line is not broken
+      local Piece = {}
+      for i=a, math.min(b+1,NX) do Piece[#Piece+1] = {i-1, Real(E[i][j])} end
+      Pieces[#Pieces+1] = Piece
+      if Color then
+        Styles[#Styles+1] = {{"LineWidth",LineWidth},{"LineColor",LineStyleColor(PaletteColor(Palette, key))}}
+      else
+        Styles[#Styles+1] = {{"LineWidth",LineWidth},{"LineColor",LineStyleColor(0,0,0)}}
+      end
+      a = b + 1
+    end
+  end
+
+  -- Graphics.Plot draws the frame, the ticks and labels of the energy axis, the axis labels and all lines.
+  -- It draws no ticks on the horizontal axis as the first of them would be beyond the frame.
+  local pl = Graphics.Plot(Spectra.FromTable(Pieces),
+               {{"plotIm",false},
+                {"LineStyle",Styles},
+                {"Frame",{{"Xmin",Umin},{"Xmax",Umax},{"Ymin",Ymin},{"Ymax",Ymax},
+                          {"XLMargin",XL},{"XRMargin",XR},{"YLMargin",YL},{"YRMargin",YR},
+                          {"FirstXTick",Umax+2},{"dXTick",1},{"NMinorXTick",0},
+                          {"FirstYTick",YTickMin},{"dYTick",dY},{"NMinorYTick",0},
+                          {"YFormat","%g"},
+                          {"XAxis",Ymin},{"YAxis",Umin},     -- no lines through x=0 or y=0
+                          {"FontSize",FontSize},
+                          {"XLabel",Options.XLabel or "10Dq (eV)"},{"YLabel",Options.YLabel or "Energy (eV)"}}}})
+  pl.SizeX = SizeX
+  pl.SizeY = SizeY
+
+  -- position on the paper of a point (index u, energy)
+  local function PX(u) return XL + (u-Umin)/(Umax-Umin) * FrameW end
+  local function PY(v) return YL + (v-Ymin)/(Ymax-Ymin) * (1-YL-YR) end
+
+  -- ticks on the horizontal axis, in the same style as the ones Graphics.Plot draws
+  local dXTick = Options.dXTick or NiceStep(math.abs(x[NX]-x1), 7)
+  local TickLen = 0.01 * math.sqrt(2)
+  local xlo, xhi = math.min(x1,x[NX]), math.max(x1,x[NX])
+  for k = math.ceil(xlo/dXTick - 1E-6), math.floor(xhi/dXTick + 1E-6) do
+    local t  = k * dXTick
+    local px = PX(U(t))
+    pl.Add({{px,YL},{px,YL+TickLen}},{{"Line Width",0.001}})
+    pl.Add({{px,1-YR},{px,1-YR-TickLen}},{{"Line Width",0.001}})
+    pl.Add(string.format("%g",t), px, YL-FontSize, {{"Size",FontSize},{"Alignment","c"}})
+  end
+
+  -- term symbols: the multiplicity as a superscript right aligned against the letter, J as a subscript
+  if #Labels > 0 then
+    pl.Add({{PX(0),PY(Ymin)},{PX(0),PY(Ymax)}},{{"Color",0xA0A0A0},{"Line Width",0.0007}})
+    local xpos = PX(0) - LeaderW - WRight*emx
+    for _,label in ipairs(Labels) do
+      local ypos = PY(label.Y) - 0.33*emy
+      pl.Add(label.mult, xpos, ypos + 0.42*emy, {{"Size",0.65*LabelSize},{"Alignment","r"}})
+      pl.Add(label.L,    xpos, ypos,            {{"Size",LabelSize},     {"Alignment","l"}})
+      if label.J then
+        pl.Add(label.J, xpos + (label.WLetter+0.05)*emx, ypos - 0.2*emy, {{"Size",0.65*LabelSize},{"Alignment","l"}})
+      end
+      if Moved then
+        pl.Add({{xpos+label.WRight*emx,PY(label.Y)},{PX(0),PY(label.E)}},{{"Color",0x808080},{"Line Width",0.0005}})
+      end
+    end
+  end
+
+  -- color bar, drawn as a bitmap. Row 1 of the bitmap is at the top.
+  if Color then
+    local BarL, BarR = 1-XR+0.035, 1-XR+0.06
+    local BarB, BarT = YL, 1-YR
+    local NBar = 256
+    local Bar = {}
+    for k=1,NBar do
+      Bar[k] = { {PaletteColor(Palette, CRange[1] + (CRange[2]-CRange[1]) * (NBar-k) / (NBar-1))} }
+    end
+    pl.Add({"BitMap", {BarL,BarB}, {BarR,BarT}, Bar})
+    pl.Add({{BarL,BarB},{BarL,BarT},{BarR,BarT},{BarR,BarB}},{{"Close",true},{"Fill alpha",0},{"Line Width",0.001}})
+    local dC = NiceStep(CRange[2]-CRange[1], 5)
+    for k = math.ceil(CRange[1]/dC - 1E-6), math.floor(CRange[2]/dC + 1E-6) do
+      local c = k * dC
+      local y = BarB + (c-CRange[1])/(CRange[2]-CRange[1]) * (BarT-BarB)
+      pl.Add({{BarL,y},{BarL+0.006,y}},{{"Line Width",0.001}})
+      pl.Add({{BarR,y},{BarR-0.006,y}},{{"Line Width",0.001}})
+      pl.Add(string.format("%g",c), BarR+0.008, y-0.3*fy, {{"Size",FontSize}})
+    end
+    pl.Add(Options.ColorName or "S", BarR+0.055, (BarB+BarT)/2, {{"Size",FontSize},{"Alignment","c"},{"Angle",0.5*math.pi}})
+  end
+  return pl
+end
+
+----------------------------------------------------------------------------------
+-- Curves: spectra and data as a function of energy
+----------------------------------------------------------------------------------
+
+-- A curve is a table {x={...}, y={...}} together with its style (Title, Color, Width, Fill,
+-- FillColor, FillAlpha). The functions Curve, SpectraCurve and DataCurve below make such a
+-- curve; the style is set when the curve is made and PlotCurves, PlotGrid and PlotSpectraGrid
+-- draw it with that style.
+
+local CurveStyleFields = {"Title","Color","Width","Fill","FillColor","FillAlpha"}
+
+-- A curve from the lists x and y (of equal length).
+--   Options  a table with any of the following fields
+--     XScale, XShift  the horizontal axis shows XScale*x + XShift (default 1 and 0)
+--     Scale, Offset   the vertical axis shows Scale*y + Offset (default 1 and 0)
+--     Title           text in the legend (without Title the curve has no legend entry).
+--                     "_{..}" and "^{..}" give a subscript and a superscript, e.g. "Re[σ_{xx}]"
+--     Color           color of the line, 0xRRGGBB (default 0x000000, black)
+--     Width           width of the line, 1 is a thin line of 0.25 mm (default 1)
+--     Fill            true fills the area between the curve and y=0 instead of drawing a line
+--                     (default false)
+--     FillColor       color of the filling, 0xRRGGBB (default Color)
+--     FillAlpha       opacity of the filling, from 0 (transparent) to 1 (default 1)
+-- returns the curve
+function Curve(x, y, Options)
+  Options = Options or {}
+  local XScale, XShift = Options.XScale or 1, Options.XShift or 0
+  local Scale,  Offset = Options.Scale  or 1, Options.Offset or 0
+  local c = {x={}, y={}}
+  for i=1,#x do
+    c.x[i] = XScale * x[i] + XShift
+    c.y[i] = Scale  * y[i] + Offset
+  end
+  for _,f in ipairs(CurveStyleFields) do c[f] = Options[f] end
+  return c
+end
+
+-- A curve from a Spectra object S, as made by CreateSpectra, as a function of the energy E.
+--   Options  a table with any of the following fields
+--     Spectrum        number of the spectrum in S, or a list of numbers whose spectra are
+--                     summed (default 1)
+--     Weights         list of prefactors of the spectra in the sum (default all 1)
+--     Part            "Im" (default) or "Re", the part of the (complex) spectrum that is plotted.
+--                     For an absorption spectrum use Part="Im" together with Scale=-1, as the
+--                     intensity is minus the imaginary part (Scale=-1 is not the default).
+--     and all options of Curve:
+--     XScale, XShift  the horizontal axis shows XScale*E + XShift (default 1 and 0)
+--     Scale, Offset   the vertical axis shows Scale*I + Offset (default 1 and 0)
+--     Title, Color, Width, Fill, FillColor, FillAlpha   the style of the curve, see Curve
+-- Compared with a file written by S.Print, spectrum n is column 2n (Re) and 2n+1 (Im); the gnuplot
+-- expression -$3-$9 corresponds to Spectrum={1,4}, Part="Im", Scale=-1.
+-- returns the curve
+function SpectraCurve(S, Options)
+  Options = Options or {}
+  local list = Options.Spectrum or 1
+  if type(list) == "number" then list = {list} end
+  local part = Options.Part or "Im"
+  local Value = (part == "Re") and Complex.Re or Complex.Im
+  local x, y = {}, {}
+  for k,n in ipairs(list) do
+    local w = (Options.Weights and Options.Weights[k]) or 1
+    local t = Spectra.ToTable(Spectra.Element(S, n))[1]
+    for i=1,#t do
+      x[i] = t[i][1]
+      y[i] = (y[i] or 0) + w * Value(t[i][2])
+    end
+  end
+  return Curve(x, y, Options)
+end
+
+-- A curve from a data file with columns of numbers separated by spaces or tabs, for example
+-- an experimental spectrum. Lines without a number in the two columns used (comments,
+-- headers) are skipped. The points do not need to be equidistant.
+--   filename  name of the file, relative to the directory Quanty is started from. Use
+--             (ScriptDirectory or "./").."name" for a file relative to the script.
+--   Options   a table with any of the following fields
+--     Columns         {column of x, column of y} (default {1,2})
+--     and all options of Curve:
+--     XScale, XShift  the horizontal axis shows XScale*x + XShift (default 1 and 0)
+--     Scale, Offset   the vertical axis shows Scale*y + Offset (default 1 and 0)
+--     Title, Color, Width, Fill, FillColor, FillAlpha   the style of the curve, see Curve
+-- returns the curve
+function DataCurve(filename, Options)
+  Options = Options or {}
+  local cx, cy = 1, 2
+  if Options.Columns then cx, cy = Options.Columns[1], Options.Columns[2] end
+  local file = io.open(filename, "r")
+  if not file then error("DataCurve: can not open the file "..filename) end
+  local x, y = {}, {}
+  for line in file:lines() do
+    local v = {}
+    for w in line:gmatch("%S+") do v[#v+1] = tonumber(w) end
+    if v[cx] and v[cy] then
+      x[#x+1] = v[cx]
+      y[#y+1] = v[cy]
+    end
+  end
+  file:close()
+  return Curve(x, y, Options)
+end
+
+----------------------------------------------------------------------------------
+-- Text with subscripts and superscripts
+----------------------------------------------------------------------------------
+
+-- approximate width of a character (Times) in units of the font size
+local function CharWidth(ch)
+  if #ch > 1 then return 0.55 end                  -- a multi-byte (UTF-8) character like σ
+  if ch:match("[ilIj%.,:;'|!]") then return 0.28 end
+  if ch:match("[mwMW]") then return 0.85 end
+  if ch:match("%u") then return 0.67 end
+  if ch:match("%d") then return 0.5 end
+  if ch:match("[%(%)%[%]%-]") then return 0.33 end
+  if ch == " " then return 0.25 end
+  return 0.45
+end
+local function TextWidth(str)
+  local w = 0
+  for ch in str:gmatch("[%z\1-\127\194-\244][\128-\191]*") do w = w + CharWidth(ch) end
+  return w
+end
+
+-- Add the text str to the Graphics object pl at x,y (fractions of the paper), with the size
+-- Size (fraction of sqrt(width*height) of the paper) and alignment "l", "c" or "r".
+-- "_{..}" and "^{..}" in str are written as subscript and superscript. EmX is the size of the
+-- font as fraction of the paper width, EmY as fraction of the paper height.
+local function AddRichText(pl, str, x, y, Size, Alignment, EmX, EmY, Color)
+  local opts = {{"Size",Size},{"Alignment",Alignment}}
+  if Color then opts[#opts+1] = {"Color",Color} end
+  if not str:find("[_^]{") then
+    pl.Add(str, x, y, opts)
+    return
+  end
+  -- cut the text into pieces of normal text, subscripts and superscripts
+  local pieces = {}
+  local pos = 1
+  while pos <= #str do
+    local a, b, kind, inner = str:find("([_^]){(.-)}", pos)
+    if not a then
+      pieces[#pieces+1] = {str:sub(pos), 0}
+      break
+    end
+    if a > pos then pieces[#pieces+1] = {str:sub(pos, a-1), 0} end
+    pieces[#pieces+1] = {inner, (kind == "_") and -1 or 1}
+    pos = b + 1
+  end
+  local width = 0
+  for _,p in ipairs(pieces) do
+    p.scale = (p[2] == 0) and 1 or 0.7
+    width = width + TextWidth(p[1]) * p.scale
+  end
+  local xnow = x
+  if Alignment == "c" then xnow = x - 0.5*width*EmX end
+  if Alignment == "r" then xnow = x - width*EmX end
+  for _,p in ipairs(pieces) do
+    local o = {{"Size",Size*p.scale},{"Alignment","l"}}
+    if Color then o[#o+1] = {"Color",Color} end
+    pl.Add(p[1], xnow, y + ((p[2] == 1) and 0.4*EmY or (p[2] == -1) and -0.25*EmY or 0), o)
+    xnow = xnow + TextWidth(p[1]) * p.scale * EmX
+  end
+end
+
+----------------------------------------------------------------------------------
+-- Figures with curves
+----------------------------------------------------------------------------------
+
+-- the part of the segment p-q inside the box [x0,x1]x[y0,y1] (Liang-Barsky), or nil
+local function ClipSegment(px, py, qx, qy, x0, x1, y0, y1)
+  local t0, t1 = 0, 1
+  local dx, dy = qx-px, qy-py
+  local p = {-dx, dx, -dy, dy}
+  local q = {px-x0, x1-px, py-y0, y1-py}
+  for k=1,4 do
+    if p[k] == 0 then
+      if q[k] < 0 then return nil end
+    else
+      local t = q[k] / p[k]
+      if p[k] < 0 then
+        if t > t1 then return nil end
+        if t > t0 then t0 = t end
+      else
+        if t < t0 then return nil end
+        if t < t1 then t1 = t end
+      end
+    end
+  end
+  return px+t0*dx, py+t0*dy, px+t1*dx, py+t1*dy, t0, t1
+end
+
+-- One figure with several curves, drawn in the order of the list, with a legend in the upper
+-- right corner that has an entry for every curve with a Title.
+--   Curves   list of curves, made with SpectraCurve, DataCurve or Curve. The style of each
+--            curve (Title, Color, Width, Fill, FillColor, FillAlpha) is set when it is made.
+--   Options  a table with any of the following fields
+--     XLabel, YLabel   labels of the axes (default "E (eV)" and "Intensity (arb. units)")
+--     Xmin, Xmax       range of the horizontal axis (default: all data, extended to the next ticks)
+--     Ymin, Ymax       range of the vertical axis (default: the data inside the range of x,
+--                      extended to the next ticks; filled curves include y=0)
+--     dXTick, dYTick   distance between the ticks (default: automatic; the ticks on the
+--                      horizontal axis get further apart when their labels would not fit)
+--     Size             {width, height} of the figure in mm (default {160,100})
+--     FontSize         height of the text in mm (default 4)
+--     Legend           false to leave out the legend (default true)
+-- returns a Graphics object
+function PlotCurves(Curves, Options)
+  Options = Options or {}
+  local SizeX, SizeY = 160, 100
+  if Options.Size then SizeX, SizeY = Options.Size[1], Options.Size[2] end
+  local em      = math.sqrt(SizeX*SizeY)
+  local FontMM  = Options.FontSize or 4
+  local FontSize = FontMM / em               -- relative to sqrt(width*height), as Graphics expects
+  local EmX, EmY = FontMM / SizeX, FontMM / SizeY
+  local LineMM  = 0.25                       -- width of a line with Width=1
+
+  -- range of the data. Without Ymin and Ymax the vertical range covers the points inside the
+  -- horizontal range (as gnuplot does), and 0 for filled curves.
+  local xmin, xmax = math.huge, -math.huge
+  for _,c in ipairs(Curves) do
+    for i=1,#c.x do
+      xmin = math.min(xmin, c.x[i]) ; xmax = math.max(xmax, c.x[i])
+    end
+  end
+  xmin = Options.Xmin or xmin
+  xmax = Options.Xmax or xmax
+  local ymin, ymax = math.huge, -math.huge
+  for _,c in ipairs(Curves) do
+    if c.Fill then ymin = math.min(ymin, 0) ; ymax = math.max(ymax, 0) end
+    for i=1,#c.x do
+      if c.x[i] >= xmin and c.x[i] <= xmax and c.y[i] == c.y[i] then
+        ymin = math.min(ymin, c.y[i]) ; ymax = math.max(ymax, c.y[i])
+      end
+    end
+  end
+  if xmax <= xmin then xmax = xmin + 1 end
+  if ymax <= ymin then ymin, ymax = ymin - 1, ymin + 1 end
+  ymin = Options.Ymin or ymin
+  ymax = Options.Ymax or ymax
+  -- ticks, and when the range is not given, a range that ends on ticks.
+  -- The ticks are k*dX and k*dY. They are drawn here and not by Graphics.Plot, which adds dX
+  -- to the previous tick and then writes for example 5.55112e-17 instead of 0.
+  local function Ticks(lo, hi, d)
+    local t = {}
+    for k = math.ceil(lo/d - 1E-6), math.floor(hi/d + 1E-6) do t[#t+1] = k*d end
+    return t
+  end
+  local dY = Options.dYTick or NiceStep(ymax-ymin, 6)
+  local Ymin = Options.Ymin or dY * math.floor(ymin/dY + 1E-9)
+  local Ymax = Options.Ymax or dY * math.ceil (ymax/dY - 1E-9)
+  local YTicks = Ticks(Ymin, Ymax, dY)
+  
+  -- margins, room for the tick labels and the labels of the axes. Graphics.Plot writes the label
+  -- of the vertical axis (rotated) at 0.8 font sizes in units of the width from the left edge,
+  -- and the label of the horizontal axis at 0.4 font sizes in units of the height from the bottom.
+  local TickLabelW = 0
+  for _,t in ipairs(YTicks) do TickLabelW = math.max(TickLabelW, TextWidth(string.format("%g", t))) end
+  local LeftMM   = FontMM * (0.8*math.sqrt(SizeX/SizeY) + 1.1 + TickLabelW)
+  local BottomMM = FontMM * (0.4*math.sqrt(SizeY/SizeX) + 2.3)
+  local XL, XR = LeftMM/SizeX, 1.2*FontMM/SizeX
+  local YL, YR = BottomMM/SizeY, 0.8*FontMM/SizeY
+  
+  -- ticks of the horizontal axis, with a larger distance when their labels would not fit
+  local dX, Xmin, Xmax, XTicks
+  local FrameMM = SizeX - LeftMM - 1.2*FontMM
+  local k = 0
+  repeat
+    dX = Options.dXTick or NiceStep(xmax-xmin, 8/2^k)
+    Xmin = Options.Xmin or dX * math.floor(xmin/dX + 1E-9)
+    Xmax = Options.Xmax or dX * math.ceil (xmax/dX - 1E-9)
+    XTicks = Ticks(Xmin, Xmax, dX)
+    local LabelW = 0
+    for _,t in ipairs(XTicks) do LabelW = math.max(LabelW, TextWidth(string.format("%g", t))) end
+    local fits = #XTicks * (LabelW + 1.0) * FontMM <= FrameMM
+    k = k + 1
+  until fits or Options.dXTick or k > 6
+  
+  -- Graphics.Plot draws the frame and the labels of the axes. It needs something to plot, a
+  -- spectrum with an invisible line, and draws no ticks as the first one is beyond the frame.
+  local Empty = Spectra.FromTable({{{0,0},{1,0}}})
+  local FrameWidth = 0.2/em
+  local pl = Graphics.Plot(Empty,
+               {{"plotIm",false},
+                {"LineStyle",{{{"LineWidth",0},{"LineColor",0}}}},
+                {"Frame",{{"Xmin",Xmin},{"Xmax",Xmax},{"Ymin",Ymin},{"Ymax",Ymax},
+                          {"XLMargin",XL},{"XRMargin",XR},{"YLMargin",YL},{"YRMargin",YR},
+                          {"FirstXTick",Xmax+2*dX},{"dXTick",dX},{"NMinorXTick",0},
+                          {"FirstYTick",Ymax+2*dY},{"dYTick",dY},{"NMinorYTick",0},
+                          {"XAxis",Ymin},{"YAxis",Xmin},     -- no lines through x=0 or y=0
+                          {"LineWidth",FrameWidth},
+                          {"FontSize",FontSize},
+                          {"XLabel",Options.XLabel or "E (eV)"},{"YLabel",Options.YLabel or "Intensity (arb. units)"}}}})
+  pl.SizeX = SizeX
+  pl.SizeY = SizeY
+  
+  -- position on the paper of a point of the plot
+  local function PX(v) return XL + (v-Xmin)/(Xmax-Xmin) * (1-XL-XR) end
+  local function PY(v) return YL + (v-Ymin)/(Ymax-Ymin) * (1-YL-YR) end
+
+  for _,c in ipairs(Curves) do
+    local color = c.Color or 0x000000
+    if c.Fill then
+      -- the area between the curve and y=0: inside the range of x, with the values of y limited
+      -- to the frame, which is the part of the area inside the frame
+      local function CY(v) return PY(math.max(Ymin, math.min(Ymax, v))) end
+      local poly = {}
+      for i=1,#c.x do
+        local xa, ya = c.x[i], c.y[i]
+        local xb, yb = c.x[i+1], c.y[i+1]
+        if xa >= Xmin and xa <= Xmax then poly[#poly+1] = {PX(xa), CY(ya)} end
+        -- where the curve crosses the edge of the frame
+        if xb then
+          for _,edge in ipairs({Xmin, Xmax}) do
+            if (xa - edge) * (xb - edge) < 0 then
+              poly[#poly+1] = {PX(edge), CY(ya + (yb-ya)*(edge-xa)/(xb-xa))}
+            end
+          end
+        end
+      end
+      if #poly >= 2 then
+        poly[#poly+1] = {poly[#poly][1], CY(0)}
+        poly[#poly+1] = {poly[1][1], CY(0)}
+        pl.Add(poly, {{"Close",true},{"Fill Color",c.FillColor or color},
+                      {"Fill alpha",math.floor(255*(c.FillAlpha or 1)+0.5)},{"alpha",0}})
+      end
+    else
+      -- a line, cut into pieces where it leaves the frame
+      local width = (c.Width or 1) * LineMM / em
+      local piece = {}
+      local function Flush()
+        if #piece >= 2 then pl.Add(piece, {{"Color",color},{"Line Width",width}}) end
+        piece = {}
+      end
+      for i=1,#c.x-1 do
+        local ax, ay, bx, by, t0, t1 = ClipSegment(c.x[i], c.y[i], c.x[i+1], c.y[i+1], Xmin, Xmax, Ymin, Ymax)
+        if ax then
+          if t0 > 0 or #piece == 0 then
+            Flush()
+            piece[1] = {PX(ax), PY(ay)}
+          end
+          piece[#piece+1] = {PX(bx), PY(by)}
+          if t1 < 1 then Flush() end
+        else
+          Flush()
+        end
+      end
+      Flush()
+    end
+  end
+
+  -- ticks on all four sides of the frame, with labels left and below
+  local TickL = 1.5 / em
+  for _,t in ipairs(XTicks) do
+    local px = PX(t)
+    pl.Add({{px,YL},{px,YL+TickL*em/SizeY}},{{"Line Width",FrameWidth}})
+    pl.Add({{px,1-YR},{px,1-YR-TickL*em/SizeY}},{{"Line Width",FrameWidth}})
+    pl.Add(string.format("%g",t), px, YL-1.1*EmY, {{"Size",FontSize},{"Alignment","c"}})
+  end
+  for _,t in ipairs(YTicks) do
+    local py = PY(t)
+    pl.Add({{XL,py},{XL+TickL*em/SizeX,py}},{{"Line Width",FrameWidth}})
+    pl.Add({{1-XR,py},{1-XR-TickL*em/SizeX,py}},{{"Line Width",FrameWidth}})
+    pl.Add(string.format("%g",t), XL-0.5*EmX, py-0.33*EmY, {{"Size",FontSize},{"Alignment","r"}})
+  end
+  
+  -- legend in the upper right corner: the title right aligned, followed by a sample of the line
+  if Options.Legend ~= false then
+    local SampleW = 3*EmX
+    local xs1 = 1 - XR - 0.6*EmX
+    local xs0 = xs1 - SampleW
+    local y   = 1 - YR - 1.1*EmY
+    for _,c in ipairs(Curves) do
+      if c.Title and c.Title ~= "" then
+        local color = c.Color or 0x000000
+        AddRichText(pl, c.Title, xs0 - 0.5*EmX, y - 0.33*EmY, FontSize, "r", EmX, EmY)
+        if c.Fill then
+          pl.Add({{xs0,y-0.3*EmY},{xs1,y-0.3*EmY},{xs1,y+0.3*EmY},{xs0,y+0.3*EmY}},
+                 {{"Close",true},{"Fill Color",c.FillColor or color},
+                  {"Fill alpha",math.floor(255*(c.FillAlpha or 1)+0.5)},{"alpha",0}})
+        else
+          pl.Add({{xs0,y},{xs1,y}}, {{"Color",color},{"Line Width",(c.Width or 1)*LineMM/em}})
+        end
+        y = y - 1.25*EmY
+      end
+    end
+  end
+  return pl
+end
+
+-- Several figures on one page, in rows and columns (like "set multiplot layout" of gnuplot).
+--   Panels   a flat list of figures, Panels[k] is figure k. The figures are placed from left
+--            to right, Columns per row, and the rows from top to bottom; the number of rows
+--            follows from the number of figures. For 9 figures and Columns=3:
+--                 Panels[1]  Panels[2]  Panels[3]
+--                 Panels[4]  Panels[5]  Panels[6]
+--                 Panels[7]  Panels[8]  Panels[9]
+--            Figure k is a list of curves, drawn together in one figure as by PlotCurves, e.g.
+--            Panels[k] = {curve1, curve2}. It can also be a table {Curves={curve1, ...},
+--            Options={...}} with options for this figure only, which overrule the common ones.
+--   Options  a table with any of the following fields
+--     Columns          number of figures next to each other (default 3)
+--     PanelSize        {width, height} of one figure in mm (default {90,60}); the page is
+--                      Columns*width by (number of rows)*height
+--     AxisLabels       "edges" (default) writes the labels of the axes only below the lowest
+--                      row and left of the first column, "all" at every figure
+--     and the options of PlotCurves, used for every figure:
+--     XLabel, YLabel   labels of the axes (default "E (eV)" and "Intensity (arb. units)")
+--     Xmin, Xmax       range of the horizontal axis (default: automatic, per figure)
+--     Ymin, Ymax       range of the vertical axis (default: automatic, per figure)
+--     dXTick, dYTick   distance between the ticks (default: automatic)
+--     FontSize         height of the text in mm (default 4)
+--     Legend           false to leave out the legends (default true)
+--     (Size is not used: the size of a figure is PanelSize.)
+-- returns a Graphics object with the figures as layers
+function PlotGrid(Panels, Options)
+  Options = Options or {}
+  local NC = Options.Columns or 3
+  local NR = math.ceil(#Panels / NC)
+  local W, H = 90, 60
+  if Options.PanelSize then W, H = Options.PanelSize[1], Options.PanelSize[2] end
+  local page = Graphics.New({{"Canvas.Size.X",NC*W},{"Canvas.Size.Y",NR*H}})
+  for k,panel in ipairs(Panels) do
+    local curves, own = panel, {}
+    if panel.Curves then curves, own = panel.Curves, panel.Options or {} end
+    local col, row = (k-1) % NC, math.floor((k-1) / NC)
+    -- options of this figure: the common ones, overruled by its own ones
+    local o = {}
+    for key,v in pairs(Options) do o[key] = v end
+    for key,v in pairs(own) do o[key] = v end
+    o.Size = {W, H}
+    if (Options.AxisLabels or "edges") == "edges" then
+      -- an empty label keeps the same margins, such that the frames line up
+      if row ~= NR-1 and not own.XLabel then o.XLabel = "" end
+      if col ~= 0    and not own.YLabel then o.YLabel = "" end
+    end
+    local pl = PlotCurves(curves, o)
+    pl.OriginX = col * W
+    pl.OriginY = (NR-1-row) * H
+    page.Add(pl)
+  end
+  return page
+end
+
+-- A page with one figure per spectrum: figure n shows spectrum n of the Spectra object S, with
+-- the title Titles[n] in its legend. The figures are placed as by PlotGrid, from left to right,
+-- Columns per row. There is one figure for every entry of Titles, so Titles can also select
+-- the first few spectra of S.
+--   Options  a table with any of the following fields
+--     the options of SpectraCurve, used for every spectrum (Spectrum and Title are set here):
+--     Part            "Im" (default) or "Re"
+--     XScale, XShift  the horizontal axis shows XScale*E + XShift (default 1 and 0)
+--     Scale, Offset   the vertical axis shows Scale*I + Offset (default 1 and 0)
+--     Color, Width, Fill, FillColor, FillAlpha   the style of the curves, see Curve
+--     and the options of PlotGrid:
+--     Columns, PanelSize, AxisLabels, XLabel, YLabel, Xmin, Xmax, Ymin, Ymax, dXTick, dYTick,
+--     FontSize, Legend
+-- returns a Graphics object with the figures as layers
+function PlotSpectraGrid(S, Titles, Options)
+  Options = Options or {}
+  local Panels = {}
+  for n,title in ipairs(Titles) do
+    local o = {}
+    for key,v in pairs(Options) do o[key] = v end
+    o.Spectrum, o.Title = n, title
+    Panels[n] = {SpectraCurve(S, o)}
+  end
+  return PlotGrid(Panels, Options)
+end
+
+-- Graphics.Plot draws no legend; AddLegend adds one to a figure pl made with Graphics.Plot.
+-- A legend in the upper right corner of a frame, whose corner is at (right, top) as fractions
+-- of the page: for every entry {title, color} a sample of the line and the title. The color is
+-- written as 0xRRGGBB (default black) and LineWidth is the width of the line sample. Size is
+-- the size of the text as fraction of sqrt(width*height) of the page (default 0.022).
+function AddLegend(pl, right, top, Entries, LineWidth, Size)
+  Size = Size or 0.022
+  local EmX  = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeX  -- font size as fraction of the page width
+  local EmY  = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeY  -- and of the page height
+  for i,entry in ipairs(Entries) do
+    local y  = top - 1.25*i*EmY
+    local x1 = right - 0.6*EmX
+    local x0 = x1 - 2.5*EmX
+    pl.Add({{x0,y},{x1,y}}, {{"Line Width",LineWidth},{"Color",entry[2] or 0x000000}})
+    pl.Add(entry[1], x0-0.5*EmX, y-0.33*EmY, {{"Size",Size},{"Alignment","r"}})
+  end
+end
+
+-- write a Graphics object to filenameroot.svg
+function SaveGraphics(pl, filenameroot)
+  local file = assert(io.open(filenameroot..".svg", "w"))
+  file:write(Graphics.ToSVG(pl,{{"RelativeSize",true}}))
+  file:close()
+  -- file = assert(io.open(filenameroot..".ps", "w"))
+  -- file:write(Graphics.ToPS(pl))
+  -- file:close()
+end

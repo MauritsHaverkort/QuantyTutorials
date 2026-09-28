@@ -1,5 +1,10 @@
 Verbosity(0)
 
+-- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
+-- for energy level diagrams and term symbols are in the file PlottingFunctions.Quanty in the
+-- main directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
+dofile((ScriptDirectory or "./").."../../../../PlottingFunctions.Quanty")
+
 -- In order to understand the physics / chemistry of a system it is often good
 -- to make energy level diagrams. i.e. plot the eigen-state energy as a function
 -- of some parameter one varies.
@@ -166,8 +171,16 @@ Npsi=190
 StartRestrictions = {NF, NB, {"1111111111 1111111111",18,18}}
 psiList = Eigensystem(Hamiltonian0, StartRestrictions, Npsi)
 
+-- define and create directories to store the plots and outputs
+plotDir   = "Plots"
+os.execute("if [ ! -d \""..plotDir.."\" ]; then mkdir "..plotDir.."; fi")
+plotDir   = plotDir.."/"
+
 file = assert( io.open("EnergyLevelDiagram", "w"))
 
+-- Besides writing to the file we keep the values in tables for the plot: x[i] is the value of
+-- lambda and E[i][j] the energy of state j
+x = {} ; E = {}
 for i=0, 30 do
   lambda = 0.1*i
   io.write(string.format("%5.3f ",lambda))
@@ -175,37 +188,27 @@ for i=0, 30 do
   file:write(string.format("%14.7E ",lambda))
   Hamiltonian=Hamiltonian0 + lambda * Hamiltonian1
   Eigensystem(Hamiltonian, psiList)
+  x[i+1] = lambda ; E[i+1] = {}
   for key,value in pairs(psiList) do
     energy = value * Hamiltonian * value
     file:write(string.format("%14.7E ",energy))
+    E[i+1][key] = energy
   end
   file:write("\n")
 end
 
 file:close()
 
-gnuplotInput = [[
-set autoscale 
-set xtic auto
-set ytic auto
-set style line  1 lt 1 lw 1 lc rgb "#000000"
+-- Plot the energy level diagram and save it as
+-- EnergyLevelDiagram_Graphics.svg (open it in a web browser) and EnergyLevelDiagram_Graphics.ps
+pl = PlotEnergyLevelDiagram(x, E, {XLabel="lambda", YLabel="Energy (eV)", Size={200,200}})
+SaveGraphics(pl, plotDir.."EnergyLevelDiagram")
 
-set xlabel "lambda" font "Times,12"
-set ylabel "Energy (eV)" font "Times,12"
-
-set out 'EnergyLevelDiagram.ps'
-set size 1.0, 1.0
-set terminal postscript portrait enhanced color  "Times" 8
-
-plot for [i=2:191] "EnergyLevelDiagram" using 1:i notitle with lines ls  1
-]]
-
--- write the gnuplot script to a file
-file = io.open("EnergyLevelDiagram.gnuplot", "w")
-file:write(gnuplotInput)
+-- if you don't have a good svg viewer, this creates one for your browser.
+SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
+file = assert(io.open(plotDir.."SVGViewer.html",'w'))
+file:write(SVGViewer)
 file:close()
-
--- call gnuplot to execute the script
-os.execute("gnuplot EnergyLevelDiagram.gnuplot")
--- change the postscript file to pdf or eps
-os.execute("ps2pdf EnergyLevelDiagram.ps")
+file = assert(io.open(plotDir.."SVGSequenceViewer.html",'w'))
+file:write(SVGSequenceViewer)
+file:close()
