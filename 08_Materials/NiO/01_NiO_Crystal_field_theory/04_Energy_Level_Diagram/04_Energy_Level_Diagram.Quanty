@@ -10,6 +10,11 @@
 -- in order to minimize the output of the calculation we set the verbosity to 0
 Verbosity(0)
 
+-- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
+-- for energy level diagrams are in the file PlottingFunctions.Quanty in the main directory of
+-- the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
+dofile((ScriptDirectory or "./").."../../../../PlottingFunctions.Quanty")
+
 -- we have a single d-shell in the bases and thus need 10 Fermions, grouped in 5 orbitals
 -- with spin down and 5 with spin up.
 NF=10
@@ -74,6 +79,11 @@ Hamiltonian0 =  F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + zeta_3d*Oppldots + Bz*(2*
 StartRestrictions = {NF, NB,  {"1111111111",8,8}}
 psiList = Eigensystem(Hamiltonian0, StartRestrictions, Npsi)
 
+-- define and create directories to store the plots and outputs
+plotDir   = "Plots"
+os.execute("if [ ! -d \""..plotDir.."\" ]; then mkdir "..plotDir.."; fi")
+plotDir   = plotDir.."/"
+
 -- We will write the eigen energies to the file EnergyLevelDiagram, which we open for writing
 -- The variable file now points to the file "EnergyLevelDiagram"
 file = assert(io.open("EnergyLevelDiagram", "w"))
@@ -92,6 +102,9 @@ file = assert(io.open("EnergyLevelDiagram", "w"))
 -- use these states as starting point.
 -- Calling Eigensystem with an operator as the first argument and a table of functions as the second
 -- will change the functions to become the lowest eigenstates of the operator.
+-- Besides writing to the file we keep the values in tables for the plot: x[i] is the value of
+-- 10Dq and E[i][j] the energy of state j
+x = {} ; E = {}
 io.write("10Dq = ")
 for i=0, 300 do
   tenDq = 0.01*i
@@ -100,39 +113,27 @@ for i=0, 300 do
   file:write(string.format("%14.7E ",tenDq))
   Hamiltonian=Hamiltonian0 + tenDq * OpptenDq
   Eigensystem(Hamiltonian, psiList)
+  x[i+1] = tenDq ; E[i+1] = {}
   for key,value in pairs(psiList) do
     energy = value * Hamiltonian * value
     file:write(string.format("%14.7E ",energy))
+    E[i+1][key] = energy
   end
   file:write("\n")
 end
 io.write("\n")
 file:close()
 
--- Once we have created a file containing the eigenenergies we can make a plot
--- A gnuplot script that would make this plot can be found below
-gnuplotInput = [[
-set autoscale 
-set xtic auto  
-set ytic auto  
-set style line  1 lt 1 lw 1 lc rgb "#000000"
+-- Once we have calculated the eigenenergies we can make a plot, which we save as
+-- EnergyLevelDiagram_Graphics.svg (open it in a web browser) and EnergyLevelDiagram_Graphics.ps
+pl = PlotEnergyLevelDiagram(x, E, {XLabel="10Dq (eV)", YLabel="Energy (eV)"})
+SaveGraphics(pl, plotDir.."EnergyLevelDiagram")
 
-set xlabel "10Dq (eV)" font "Times,12"
-set ylabel "Energy (eV)" font "Times,12"
-
-set out 'EnergyLevelDiagram.ps'
-set size 1.0, 0.625
-set terminal postscript portrait enhanced color  "Times" 12
-
-plot for [i=2:46] "EnergyLevelDiagram" using 1:i notitle with lines ls  1
-]]
-
--- write the gnuplot script to a file
-file = io.open("EnergyLevelDiagram.gnuplot", "w")
-file:write(gnuplotInput)
+-- if you don't have a good svg viewer, this creates one for your browser.
+SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
+file = assert(io.open(plotDir.."SVGViewer.html",'w'))
+file:write(SVGViewer)
 file:close()
-
--- call gnuplot to execute the script
-os.execute("gnuplot EnergyLevelDiagram.gnuplot")
--- change the postscript file to pdf or eps
-os.execute("ps2pdf EnergyLevelDiagram.ps ; ps2eps EnergyLevelDiagram.ps")
+file = assert(io.open(plotDir.."SVGSequenceViewer.html",'w'))
+file:write(SVGSequenceViewer)
+file:close()
