@@ -118,13 +118,13 @@ GammaL      =  0
 EminTick    = -3.5
 dETick      =  0.5
 
---  The band structure is drawn with the self-energy of the iteration, embedded
---  as a bath state per pole.  That matrix is diagonalized at every k point of
---  the path, so the cost grows as the cube of the number of poles of Sigma.
---  ReducePoles merges the poles with the smallest weight into their neighbours,
---  which leaves the zeroth and the first moment of Sigma untouched.  Only the
---  band plot sees the reduced self-energy; the loop keeps all of its poles
-NSigmaBands = 120
+--  The band structure is drawn with the self-energy of the iteration.  Method
+--  "Mesh" takes the residues of the resolvent on an energy grid instead of
+--  diagonalizing H(k) plus the self-energy embedded as a bath state per pole,
+--  so its cost does not grow with the number of poles of Sigma.  Every pole is
+--  split over the two grid points around it, so the spacing of the grid is the
+--  resolution of the dispersion and wants to lie well below GammaG
+NBandE      = 1000       -- points of the band grid, from Emin to Emax
 
 ColourBlue  = 0xFF800000
 ColourRed   = 0xFF000080
@@ -491,7 +491,7 @@ file:write(Graphics.ToSVG(PlS,{{"RelativeSize",true}}))
 file:close()
 
 TimeStart("6a Calcualte Bands")
-Bands = TightBinding.CalculateBands(H, Lattice[LatticeName].Path, ResponseFunction.ReducePoles(Sigma, NSigmaBands))
+Bands = TightBinding.CalculateBands(H, Lattice[LatticeName].Path, Sigma, {{"Method","Mesh"},{"Emin",Emin},{"Emax",Emax},{"NE",NBandE}})
 PLBand = Graphics.PlotBands(Lattice[LatticeName].Path, Bands, {{"GammaL",GammaL},{"GammaG",GammaG},{"Saturation",2},
                                                                {"Frame",{{"Ymin",Emin},{"Ymax",Emax},{"FirstYTick",EminTick},{"dYTick",dETick},{"YFormat","%.1f"},{"YLabel","Energy [D]"},{"XLabel","k-path"},{"XLMargin",0.14}}}})
 file = io.open(Plotdirectory.."Band_"..Tag..".svg", 'w')
