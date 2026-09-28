@@ -1,0 +1,225 @@
+-- This script calls several functions in other files
+-- these files should be present in the folder libdir
+-- we here assume that this directory is the same as the directory of the current script
+libdir = debug.getinfo(1).source:match("@?(.*/)")
+outdir = debug.getinfo(1).source:match("@?(.*/)").."Output/"
+
+dofile(libdir.."TigthBindingDefinitions.Quanty")
+
+  
+  pds   = -1.19
+  pdp   =  0.60
+  pps   =  0.62
+  ppp   = -0.1
+  edeg  = -1.01
+  edt2g = -1.57 
+  ep    = -4.75
+  
+  U       =  7.3
+  F2dd    = 11.142 
+  F4dd    =  6.874
+  F0dd    = U+(F2dd+F4dd)*2/63
+  
+  NK    = 48
+  U     = 8.0
+  kBT   = 0.001
+  NvalBath = 1
+  NconBath = 0
+  nd       = 8
+  NPsi     = 3
+  
+  Emin  =-10
+  Emax  =  5
+  NE    = 60
+
+Oppd = AngularMomentumOperators(10,{1,3,5,7,9},{0,2,4,6,8},{{"Basis","K"}})
+H1int = F0dd * Oppd.SlaterF[0] + F2dd * Oppd.SlaterF[2] + F4dd * Oppd.SlaterF[4]
+H1int.Name = "H1 interaction Hamiltonian"
+
+OppList = {Oppd.Ssqr,Oppd.Sz,Oppd.Lsqr,Oppd.Lz,Oppd.N}
+
+HTB, Md, Mp = RocksaltTightBinding("Ni", "O", pds, pdp, pps, ppp, edeg, edt2g, ep)
+
+-- write crystal structure in a CIF file to output directory
+  -- check if the structure is ok!
+CIFData = TightBinding.ExportCIF(HTB)
+file = io.open(outdir.."struct.cif",'w')
+file:write(CIFData)
+file:close()
+
+mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf = TightBinding.CalculateMu(HTB,{{"n",7},{"kBT",kBT},{"Nk",{NK,NK,NK}}})
+
+HTB.ShiftOnsiteEnergy(-mu)
+EbandMin = EbandMin - mu
+EbandMax = EbandMax - mu
+mu=0
+
+print(mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf )
+
+
+G0 = Chop(CalculateG(HTB, {{"NK",{NK,NK,NK}},{"Emin", Emin},{"Emax", Emax},{"NE",NE}}))
+
+rho0 = CalculateRho(G0,{{"kBT",kBT}})
+print(rho0)
+nocc0 = Matrix.Trace(rho0)
+print(nocc0)
+
+rhod0 = Matrix.AddSpin(Matrix.Sub(rho0,5))
+nd0 = Matrix.Trace(rhod0)
+
+H1intMFrho0 = ShellAverage(Chop(MeanFieldOperator(H1int,rhod0),1E-12))
+
+
+
+print("plot the local density of states")
+PlotPoints = 340
+Emin=-11
+Emax= 6
+dETick=5
+dYtick=2
+YRange=5
+PlG0  = Graphics.Plot(G0, {{"PlotPoints",PlotPoints},
+						  {"LineStyle",{{},
+						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"FirstXTick",-10},{"FirstYTick",-4},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG0,{{"RelativeSize",true}})
+file = io.open(outdir.."G0.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+A0 = Matrix.Zero(8)
+W1 = Matrix.Zero(8)
+for i=1,2 do
+  W1[i][i] = (U^2/4)
+end
+
+Sigma = { {A0,0}, {W1}, mu=0, type="ListOfPoles", name="Sigma"}
+setmetatable(Sigma, ResponseFunctionMeta)
+Sigma = ResponseFunction.ToUserdata(Sigma)
+
+G = Chop(CalculateG(HTB, Sigma, {{"NK",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE}}))
+
+rho = CalculateRho(G)
+print(rho)
+nocc = Matrix.Trace(rho)
+print(nocc)
+
+for i=1,2 do
+  A0[i][i] = A0[i][i] +0.3
+end
+
+Sigma = { {A0,0}, {W1}, mu=0, type="ListOfPoles", name="Sigma"}
+setmetatable(Sigma, ResponseFunctionMeta)
+Sigma = ResponseFunction.ToUserdata(Sigma)
+
+G = Chop(CalculateG(HTB, Sigma, {{"NK",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE}}))
+
+rho = CalculateRho(G)
+print(rho)
+nocc = Matrix.Trace(rho)
+print(nocc)
+
+Gd = Rotate(G,Md)
+Sigmad = Rotate(Sigma,Md)
+Gp = Rotate(G,Mp)
+
+
+
+print("plot the local density of states")
+PlotPoints = 340
+Emin=-11
+Emax= 6
+dETick=5
+dYtick=2
+YRange=5
+PlG  = Graphics.Plot(G, {{"PlotPoints",PlotPoints},
+						  {"LineStyle",{{},
+						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
+							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"FirstXTick",-10},{"FirstYTick",-4},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
+SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
+file = io.open(outdir.."G.svg",'w')
+file:write(SVGPlG)
+file:close()
+
+print("Calculate GBath")
+GBath = Chop(ResponseFunction.CalculateGbathfromGandSigma(Gd,Sigmad),1E-12)
+GBath = Chop(ResponseFunction.ChangeType(GBath,"DoubleTri",{{"EffectivekBT",kBT},{"MinimalPoleDistance",0.001},{"SingularValue",1E-8},{"NTriMaxVal",2},{"NTriMaxCon",2}}),1E-12)
+
+
+OppBath, BitMask, Tail = ResponseFunction.ToOperator(GBath,{{"Nval",NvalBath},{"Ncon",NconBath},{"AddSpin",true}})
+
+Tail.GvalBath.Chop(1E-5)
+Tail.GconBath.Chop(1E-5)
+OppBath.Chop(1E-5)
+Vval={}
+for iVval=1,#Tail.GvalBathIndex do
+  Vval[iVval] = NewOperator(OppBath.NF,0,{{ Tail.GvalBathIndex[iVval],1}})
+end
+Vcon={}
+for iVcon=1,#Tail.GconBathIndex do
+  Vcon[iVcon] = NewOperator(OppBath.NF,0,{{-Tail.GconBathIndex[iVcon],1}})
+end
+
+
+print("Calculate The impurity eigenstates")
+
+StartRestrictions = {OppBath.NF,0,{BitMask.Impurity,nd,nd},{BitMask.BathVal,10*NvalBath,10*NvalBath}}
+Restrictions = {OppBath.NF,0,{BitMask.Impurity,nd,nd+2}}
+
+local _, IndexUp = BitMaskToIndex(BitMask.ImpurityUp)
+local _, IndexDn = BitMaskToIndex(BitMask.ImpurityDn)
+
+
+H1intMFrho0.NF = OppBath.NF
+H1int.NF       = OppBath.NF
+H0 = OppBath
+H1 = H1int - H1intMFrho0
+H = H0 + H1
+
+
+H.Name="E"
+
+for i=1, #OppList do
+  OppList[i].NF = H.NF
+end
+
+Oppd.Sz.NF = H.NF
+
+PsiList = Eigensystem(H + 1E-6 * Oppd.Sz,StartRestrictions,NPsi)
+PrintExpectationValues(PsiList,OppList,H)
+
+
+print("Calculate The impurity spectral function")
+
+local NF, Index = BitMaskToIndex(BitMask.Impurity)
+OppCr={}
+OppAn={}
+for i=1,#Index do
+  OppCr[i] = NewOperator(NF,0,{{ Index[i],1}})
+  OppAn[i] = NewOperator(NF,0,{{-Index[i],1}})
+end
+for i=1,#Index do
+  OppCr[i+#Index] = H1 * OppCr[i] - OppCr[i] * H1
+  OppAn[i+#Index] = OppAn[i] * H1 - H1 * OppAn[i]
+end
+
+Tail.GvalBath = ResponseFunction.InvertEnergy(Tail.GvalBath)
+print("Start IPES")
+Specp1, Gp1 = CreateSpectra(H,OppCr,PsiList[1],{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true}, {"NTri", 10}, {"DenseBorder", 0}, {"Emin", -10}, {"Emax", 10}, {"NE", 2000}, {"Gamma", 0.1}})
+print("Start PES")
+Specm1, Gm1 = CreateSpectra(H,OppAn,PsiList[1],{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true}, {"NTri", 10}, {"DenseBorder", 0}, {"Emin", -10}, {"Emax", 10}, {"NE", 2000}, {"Gamma", 0.1}})
+
+
+
+
+
+
+
+
+
+
+
+
+
