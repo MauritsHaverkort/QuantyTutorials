@@ -8,6 +8,11 @@
 -- The first part is an exact copy of the example on XAS
  
 Verbosity(0)
+
+-- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
+-- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
+-- here. (ScriptDirectory is the directory of this script.)
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
  
 -- here we calculate the 2p to 3d x-ray absorption of NiO within the Ligand-field theory
 -- approximation. The first part of the script is very much the same as calculating
@@ -344,45 +349,33 @@ XASSpectraT1000 = Spectra.Sum(XASSpectra,{p[1]/Z,p[2]/Z,p[3]/Z, 0,0,0, 0,0,0},{0
  
  
 -- We can print the spectra to file
-XASSpectraT100.Print({{"file","XASSpectraT100.dat"}})
-XASSpectraT1000.Print({{"file","XASSpectraT1000.dat"}})
- 
- 
-gnuplotInput = [[
-set autoscale 
-set xtic auto 
-set ytic auto 
-set style line  1 lt 1 lw 1 lc rgb "#0000FF"
-set style line  2 lt 1 lw 1 lc rgb "#FF0000"
-set style line  3 lt 1 lw 1 lc rgb "#00FF00"
- 
-set xlabel "E (eV)" font "Times,12"
-set ylabel "Intensity (arb. units)" font "Times,12"
- 
-set out 'XASSpecT.ps'
-set size 1.0, 0.6
-set terminal postscript portrait enhanced color  "Times" 12
- 
+XASSpectraT100.Print({{"file",ScriptDirectory.."XASSpectraT100.dat"}})
+XASSpectraT1000.Print({{"file",ScriptDirectory.."XASSpectraT1000.dat"}})
+
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
+-- as .svg files, which can be opened in any web browser.
+-- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
+-- the imaginary part and Negate=true plots it with a minus sign.
+-- The color of a line in a LineStyle is written as 0xAABBGGRR: alpha (opacity), blue, green, red.
+-- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
+-- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- The comparisons to experiment further down use the functions of PlottingFunctions.Quanty
+-- (loaded at the start of this script), as Graphics.Plot can only plot spectra.
+-- Here Color (option of function SpectraCurve) is not in LineStyle format, but in format 0xRRGGBB.
+
+
 energyshift=857.6
 intensityscale=48
-set xrange [847:877]
- 
-plot "XASSpectraT100.dat"  using ($1+energyshift):((-$3-$5-$7) * intensityscale) title 'isotropic theory T=100K' with lines ls 1,\
-     "XASSpectraT1000.dat" using ($1+energyshift):((-$3-$5-$7) * intensityscale) title 'isotropic theory T=1000K' with lines ls 2,\
-     "../../NiO Experiment/XAS_L23_PRB_57_11623_1998" using 1:2 title 'isotropic experiment' with lines ls 3,\
-     "XASSpectraT100.dat"  using ($1+energyshift):(($5-$7) * intensityscale) title 'XMCD theory T=100K' with lines ls 1,\
-     "XASSpectraT1000.dat" using ($1+energyshift):(($5-$7) * intensityscale) title 'XMCD theory T=1000K' with lines ls 2
- 
- 
- 
-]]
- 
--- write the gnuplot script to a file
-file = io.open("XASSpecT.gnuplot", "w")
-file:write(gnuplotInput)
-file:close()
- 
--- and finally call gnuplot to execute the script
-os.execute("gnuplot XASSpecT.gnuplot")
--- as I like pdf to view and eps to include in the manuel I transform the format
-os.execute(" ps2pdf XASSpecT.ps")
+Experiment = ScriptDirectory.."../../NiO Experiment/XAS_L23_PRB_57_11623_1998"
+pl = PlotCurves({DataCurve(Experiment, {Title="isotropic experiment", Width=3, Color=0x00FF00}),
+                 SpectraCurve(Spectra.Sum(XASSpectraT100,{1,1,1}), {Part="Im", Scale=-intensityscale, XShift=energyshift,
+                                              Title="isotropic theory T=100K", Color=0xFFAA00, Width=1}),
+                 SpectraCurve(Spectra.Sum(XASSpectraT1000,{1,1,1}), {Part="Im", Scale=-intensityscale, XShift=energyshift,
+                                              Title="isotropic theory T=1000K", Color=0x00AAFF, Width=1}),
+                 SpectraCurve(Spectra.Sum(XASSpectraT100,{0,1,-1}), {Part="Im", Scale=intensityscale, XShift=energyshift,
+                                              Title="XMCD theory T=100K", Color=0xFF0000, Width=1}),
+                 SpectraCurve(Spectra.Sum(XASSpectraT1000,{0,1,-1}), {Part="Im", Scale=intensityscale, XShift=energyshift,
+                                              Title="XMCD theory T=1000K", Color=0x0000FF, Width=1})},
+                {Xmin=847, Xmax=877})
+
+SaveGraphics(pl, ScriptDirectory.."XASSpecT")

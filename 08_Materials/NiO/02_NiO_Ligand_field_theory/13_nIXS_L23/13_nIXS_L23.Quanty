@@ -4,6 +4,11 @@
 
 Verbosity(0)
 
+-- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
+-- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
+-- here. (ScriptDirectory is the directory of this script.)
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
+
 NF=26
 NB=0
 IndexDn_2p={ 0, 2, 4}
@@ -238,7 +243,7 @@ end
 -- read the radial wave functions
 -- order of functions
 -- r	1S	2S	2P	3S	3P	3D
-file = io.open( "../../NiO Radial/RnlNi_Atomic_Hartree_Fock", "r")
+file = io.open( ScriptDirectory.."../../NiO Radial/RnlNi_Atomic_Hartree_Fock", "r")
 Rnl = {}
 for line in file:lines() do
   RnlLine={}
@@ -318,42 +323,38 @@ Tq123 = TnIXS_pd(q,qtheta,qphi)
 nIXSSpectra = CreateSpectra(XASHamiltonian, {Tq001, Tq110, Tq111, Tq123}, psiList, {{"Emin",-10}, {"Emax",20}, {"NE",6000}, {"Gamma",1.0}})
 
 -- print the spectra to a file
-nIXSSpectra.Print({{"file","NiOnIXS_L23.dat"}});
+nIXSSpectra.Print({{"file",ScriptDirectory.."NiOnIXS_L23.dat"}});
 
--- a gnuplot script to make the plots
-gnuplotInput = [[
-set autoscale  
-set xtic auto
-set ytic auto  
-set style line  1 lt 1 lw 1 lc rgb "#FF0000"
-set style line  2 lt 1 lw 1 lc rgb "#0000FF"
-set style line  3 lt 1 lw 1 lc rgb "#00C000"
-set style line  4 lt 1 lw 1 lc rgb "#000000"
-set style line  5 lt 1 lw 3 lc rgb "#808080"
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
+-- as .svg files, which can be opened in any web browser.
+-- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
+-- the imaginary part and Negate=true plots it with a minus sign.
+-- The color of a line in a LineStyle is written as 0xAABBGGRR: alpha (opacity), blue, green, red.
+-- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
+-- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
 
-set xlabel "E (eV)" font "Times,12"
-set ylabel "Intensity (arb. units)" font "Times,12"
-
-set out 'NiOnIXS_L23.ps'
-set size 1.0, 0.3
-set terminal postscript portrait enhanced color  "Times" 8
-
+ML, MB = 0.10, 0.08*sqrt(2)
+MR, MT = 0.01, 0.01*sqrt(2)
+-- nIXSSpectra contains 12 spectra: the three eigenstates for each direction of q, 001, 110,
+-- 111 and 123. For each direction we sum over the three eigenstates with Spectra.Sum and shift
+-- the energy. A table of spectra is plotted in one figure; WatterfallShift moves the n-th
+-- spectrum up by (n-1) times its value, so the table goes from the lowest to the highest curve.
 energyshift=857.6
-
-plot "NiOnIXS_L23.dat" using ($1+energyshift):(-$9  -$11 -$13 +0.16) title '011' with lines ls  2,\
-     "NiOnIXS_L23.dat" using ($1+energyshift):(-$15 -$17 -$19 +0.11) title '111' with lines ls  3,\
-     "NiOnIXS_L23.dat" using ($1+energyshift):(-$21 -$23 -$25 +0.06) title '123' with lines ls  4,\
-     "NiOnIXS_L23.dat" using ($1+energyshift):(-$3   -$5  -$7 +0.01) title '001' with lines ls  1
-
-]]
-
--- write the gnuplot script to a file
-file = io.open("NiOnIXS_L23.gnuplot", "w")
-file:write(gnuplotInput)
-file:close()
-
--- call gnuplot to execute the script
-os.execute("gnuplot NiOnIXS_L23.gnuplot")
--- transform to pdf and eps
-os.execute("ps2pdf NiOnIXS_L23.ps")
+q001 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {1,1,1, 0,0,0, 0,0,0, 0,0,0}), energyshift)
+q110 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 1,1,1, 0,0,0, 0,0,0}), energyshift)
+q111 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 1,1,1, 0,0,0}), energyshift)
+q123 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 0,0,0, 1,1,1}), energyshift)
+pl = Graphics.Plot({q001, q123, q111, q110}, {{"Negate",true},{"plotRe",false},{"WatterfallShift",0.05},
+                   {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0xFF0000FF}},    -- red
+                                 {{"LineWidth",0.002},{"LineColor",0xFF000000}},    -- black
+                                 {{"LineWidth",0.002},{"LineColor",0xFF00C000}},    -- green
+                                 {{"LineWidth",0.002},{"LineColor",0xFFFF0000}}}},  -- blue
+                   {"Frame",{{"Xmin",energyshift-10},{"Xmax",energyshift+20},{"FirstXTick",850},{"dXTick",5},{"NMinorXTick",0},
+                             {"Ymin",-0.01},{"Ymax",0.25},{"FirstYTick",0},{"dYTick",0.05},{"NMinorYTick",0},
+                             {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                             {"XAxis",-0.01},{"YAxis",energyshift-10},   -- no lines through y=0 and x=0
+                             {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
+                             {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+AddLegend(pl, 1-MR, 1-MT, {{"011",0x0000FF},{"111",0x00C000},{"123",0x000000},{"001",0xFF0000}}, 0.002, 0.028)
+SaveGraphics(pl, ScriptDirectory.."NiOnIXS_L23")
 
