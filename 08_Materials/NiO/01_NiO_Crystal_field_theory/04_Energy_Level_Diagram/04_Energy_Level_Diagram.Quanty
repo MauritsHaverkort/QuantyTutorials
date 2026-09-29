@@ -13,7 +13,7 @@ Verbosity(0)
 -- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
 -- for energy level diagrams are in the file PlottingFunctions.Quanty in the main directory of
 -- the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile((ScriptDirectory or "./").."../../../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
 
 -- we have a single d-shell in the bases and thus need 10 Fermions, grouped in 5 orbitals
 -- with spin down and 5 with spin up.
@@ -79,14 +79,9 @@ Hamiltonian0 =  F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + zeta_3d*Oppldots + Bz*(2*
 StartRestrictions = {NF, NB,  {"1111111111",8,8}}
 psiList = Eigensystem(Hamiltonian0, StartRestrictions, Npsi)
 
--- define and create directories to store the plots and outputs
-plotDir   = "Plots"
-os.execute("if [ ! -d \""..plotDir.."\" ]; then mkdir "..plotDir.."; fi")
-plotDir   = plotDir.."/"
-
 -- We will write the eigen energies to the file EnergyLevelDiagram, which we open for writing
 -- The variable file now points to the file "EnergyLevelDiagram"
-file = assert(io.open("EnergyLevelDiagram", "w"))
+file = assert(io.open(ScriptDirectory.."EnergyLevelDiagram", "w"))
 
 -- no we need to loop over the value of 10Dq and for each value diagonalize the Hamiltonian
 -- and save the eigenvalues to the file EnergyLevelDiagram
@@ -127,13 +122,13 @@ file:close()
 -- Once we have calculated the eigenenergies we can make a plot, which we save as
 -- EnergyLevelDiagram_Graphics.svg (open it in a web browser) and EnergyLevelDiagram_Graphics.ps
 pl = PlotEnergyLevelDiagram(x, E, {XLabel="10Dq (eV)", YLabel="Energy (eV)"})
-SaveGraphics(pl, plotDir.."EnergyLevelDiagram")
+SaveGraphics(pl, ScriptDirectory.."EnergyLevelDiagram")
 
 -- if you don't have a good svg viewer, this creates one for your browser.
 SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
-file = assert(io.open(plotDir.."SVGViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGViewer.html",'w'))
 file:write(SVGViewer)
 file:close()
-file = assert(io.open(plotDir.."SVGSequenceViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGSequenceViewer.html",'w'))
 file:write(SVGSequenceViewer)
 file:close()
