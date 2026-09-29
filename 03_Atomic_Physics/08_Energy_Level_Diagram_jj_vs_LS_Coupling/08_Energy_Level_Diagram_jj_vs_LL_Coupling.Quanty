@@ -6,7 +6,7 @@ Verbosity(0)
 -- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
 -- for energy level diagrams and term symbols are in the file PlottingFunctions.Quanty in the
 -- main directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile((ScriptDirectory or "./").."../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
 
 -- In this example we will calculate the energy level diagrams for a d1 to d9 system
 -- going from LS coupled multiplets (no soc) to jj coupled states (SOC much bigger then 
@@ -65,14 +65,6 @@ Hamiltonian1 = Oppldots
 -- red, magenta, blue, cyan, green, yellow, black, white spread evenly over the color range.
 PaletteColors = { {0,{255,0,0}}, {1,{255,0,255}}, {2,{0,0,255}}, {3,{0,255,255}}, {4,{0,255,0}}, {5,{255,255,0}}, {6,{0,0,0}}, {7,{255,255,255}} }
 
--- define and create directories to store the plots and outputs
-plotDir   = "Plots"
-outputDir = "Derived"
-os.execute("if [ ! -d \""..plotDir.."\" ]; then mkdir "..plotDir.."; fi")
-os.execute("if [ ! -d \""..outputDir.."\" ]; then mkdir "..outputDir.."; fi")
-plotDir   = plotDir.."/"
-outputDir = outputDir.."/"
-
 -- we now loop over nd from 1 to 9
 for nd=1,9 do
   -- find the ground-state of Hamiltonian0
@@ -83,11 +75,11 @@ for nd=1,9 do
   -- the energy differs by more than 0.1 eV from the previous state and the term symbol is different.
   Labels = TermSymbolLabels(psiList, Hamiltonian0, OppSsqr, OppLsqr, OppJsqr, 0.1)
 
-  filenameroot    = "EnergyLevelDiagram_d"..nd
+  filenameroot    = ScriptDirectory.."EnergyLevelDiagram_d"..nd
   datafilename    = filenameroot..".dat"
 
   -- Open the file, where the data will be stored
-  file = assert(io.open(outputDir..datafilename, "w"))
+  file = assert(io.open(datafilename, "w"))
 
   print("================",nd)
   print("--> Mixing Coulomb and spin-obit interaction H' = (1-x) * H_Coulomb + x * H_SOC")
@@ -128,15 +120,15 @@ for nd=1,9 do
 -- EnergyLevelDiagram_Graphics.svg (open it in a web browser)
 -- The color scale runs from J=0 (red) to J=5 (yellow); values outside the range get the color of the end.
   pl = PlotEnergyLevelDiagram(xList, E, {Color=JList, ColorRange={0,13/2}, Palette=PaletteColors, ColorName="J", Labels=Labels, XLabel="x"})
-  SaveGraphics(pl, plotDir..filenameroot)
+  SaveGraphics(pl, filenameroot)
 end
 
 -- if you don't have a good svg viewer, this creates one for your browser.
 SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
-file = assert(io.open(plotDir.."SVGViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGViewer.html",'w'))
 file:write(SVGViewer)
 file:close()
-file = assert(io.open(plotDir.."SVGSequenceViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGSequenceViewer.html",'w'))
 file:write(SVGSequenceViewer)
 file:close()
 

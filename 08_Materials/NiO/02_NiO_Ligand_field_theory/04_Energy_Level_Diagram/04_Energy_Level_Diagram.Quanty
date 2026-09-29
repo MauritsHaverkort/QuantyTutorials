@@ -3,7 +3,7 @@ Verbosity(0)
 -- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
 -- for energy level diagrams and term symbols are in the file PlottingFunctions.Quanty in the
 -- main directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile((ScriptDirectory or "./").."../../../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
 
 -- In order to understand the physics / chemistry of a system it is often good
 -- to make energy level diagrams. i.e. plot the eigen-state energy as a function
@@ -171,12 +171,7 @@ Npsi=190
 StartRestrictions = {NF, NB, {"1111111111 1111111111",18,18}}
 psiList = Eigensystem(Hamiltonian0, StartRestrictions, Npsi)
 
--- define and create directories to store the plots and outputs
-plotDir   = "Plots"
-os.execute("if [ ! -d \""..plotDir.."\" ]; then mkdir "..plotDir.."; fi")
-plotDir   = plotDir.."/"
-
-file = assert( io.open("EnergyLevelDiagram", "w"))
+file = assert( io.open(ScriptDirectory.."EnergyLevelDiagram", "w"))
 
 -- Besides writing to the file we keep the values in tables for the plot: x[i] is the value of
 -- lambda and E[i][j] the energy of state j
@@ -202,13 +197,13 @@ file:close()
 -- Plot the energy level diagram and save it as
 -- EnergyLevelDiagram_Graphics.svg (open it in a web browser) and EnergyLevelDiagram_Graphics.ps
 pl = PlotEnergyLevelDiagram(x, E, {XLabel="lambda", YLabel="Energy (eV)", Size={200,200}})
-SaveGraphics(pl, plotDir.."EnergyLevelDiagram")
+SaveGraphics(pl, ScriptDirectory.."EnergyLevelDiagram")
 
 -- if you don't have a good svg viewer, this creates one for your browser.
 SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
-file = assert(io.open(plotDir.."SVGViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGViewer.html",'w'))
 file:write(SVGViewer)
 file:close()
-file = assert(io.open(plotDir.."SVGSequenceViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGSequenceViewer.html",'w'))
 file:write(SVGSequenceViewer)
 file:close()

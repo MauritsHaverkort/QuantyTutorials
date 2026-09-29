@@ -10,7 +10,7 @@
 -- needed; the diagrams are written as .svg (open them in any web browser) and .ps.
 -- The functions for the plot are in the file PlottingFunctions.Quanty in the main
 -- directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile((ScriptDirectory or "./").."../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
 
 -- We minimize the output of the program, i.e. for longer calculations
 -- the program tells the user what it is doing. For these short
@@ -82,15 +82,6 @@ Bz      = 0.000001
 Hamiltonian0 = F0dd*OppF0 + F2dd*OppF2 + F4dd*OppF4 + Bz*(2*OppSz + OppLz);
 Hamiltonian1 = OpptenDq
 
--- define and create directories to store the plots and outputs
-plotDir   = "Plots"
-outputDir = "Derived"
-os.execute("if [ ! -d \""..plotDir.."\" ]; then mkdir "..plotDir.."; fi")
-os.execute("if [ ! -d \""..outputDir.."\" ]; then mkdir "..outputDir.."; fi")
-plotDir   = plotDir.."/"
-outputDir = outputDir.."/"
-
-
 -- we now loop over nd from 1 to 9
 for nd=1,9 do
   -- find the ground-state of Hamiltonian0
@@ -101,11 +92,11 @@ for nd=1,9 do
   -- The term symbols of the free ion, one label per multiplet (without J)
   Labels = TermSymbolLabels(psiList, Hamiltonian0, OppSsqr, OppLsqr, nil, 0.1)
 
-  filenameroot    = "EnergyLevelDiagram_d"..nd
+  filenameroot    = ScriptDirectory.."EnergyLevelDiagram_d"..nd
   datafilename    = filenameroot..".dat"
 
   -- Open up the file, where the data will be stored
-  file = assert(io.open(outputDir..datafilename, "w"))
+  file = assert(io.open(datafilename, "w"))
 
   print("================",nd)
   print("--> Adding the Crystal field as a perturbation: H' = H0 + x * H_CF")
@@ -143,14 +134,14 @@ for nd=1,9 do
 
   -- Plot the diagram with the lines colored by S and save it as svg and PostScript
   pl = PlotEnergyLevelDiagram(x, E, {Color=S, ColorRange={0,2.5}, ColorName="S", Labels=Labels})
-  SaveGraphics(pl, plotDir..filenameroot)
+  SaveGraphics(pl, filenameroot)
 end
 
 -- if you don't have a good svg viewer, this creates one for your browser.
 SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
-file = assert(io.open(plotDir.."SVGViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGViewer.html",'w'))
 file:write(SVGViewer)
 file:close()
-file = assert(io.open(plotDir.."SVGSequenceViewer.html",'w'))
+file = assert(io.open(ScriptDirectory.."SVGSequenceViewer.html",'w'))
 file:write(SVGSequenceViewer)
 file:close()
