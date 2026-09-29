@@ -10,6 +10,11 @@
 -- direction of the detector one finds a different intensity  
 -- Here we define the transition operator, depending on the polarisation and detector position
 
+-- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
+-- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
+-- here. (ScriptDirectory is the directory of this script.)
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
+
 function YlmClmYlm (l1,m1,l2,m2,l3,m3)
   return (-1)^m1 * sqrt((2*l1+1)*(2*l3+1)) * ThreeJSymbol({l1,0},{l2,0},{l3,0}) * ThreeJSymbol({l1,-m1},{l2,m2},{l3,m3})
 end
@@ -226,60 +231,59 @@ cPESSpectra.Broaden(0.4,1.0)
 -- in order to plot the spectra we write them to file in ASCII format
 -- note that the calculated object, i.e. <psi | T^dag 1/(w-H+IG/2) T | psi>
 -- is complex. Minus the imaginary part is the photo-emission intensity.
-cPESSpectra.Print({{"file","cPESSpectra.dat"}})
+cPESSpectra.Print({{"file",ScriptDirectory.."cPESSpectra.dat"}})
 
--- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
--- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
-gnuplotInput = [[
-set autoscale 
-set xtic auto 
-set ytic auto 
-set style line  1 lt 1 lw 3 lc rgb "#000000"
-set style line  2 lt 1 lw 3 lc rgb "#FF0000"
-set style line  3 lt 1 lw 3 lc rgb "#000000"
-
-set xlabel "E (eV)" font "Times,12"
-set ylabel "Intensity (arb. units)" font "Times,12"
-
-set out 'cPESSpectra.ps'
-set size 0.7, 1.0
-set terminal postscript enhanced color  "Times" 12
-
-set xrange [850:890]
-
+-- We plot the spectra with the plotting functions loaded at the start of this script (see
+-- PlottingFunctions.Quanty in the main directory of the tutorials). The plots are saved as
+-- .svg files, which can be opened in any web browser.
+-- SpectraCurve and PlotSpectraGrid take spectrum number n of a Spectra object. The calculated
+-- object is complex and minus the imaginary part is the intensity, hence Part="Im" and Scale=-1.
+-- Compare the spectrum of the ground state for excitation into s and d (spectrum 1) with the
+-- experiment for Ni impurities in MgO. The experiment has the kinetic energy in column 3,
+-- which is converted to binding energy.
 BindingEnergy=865.8
 Shift=1
 Scale=-900
-ofsetA=5.8
 ofsetB=5.8
+Experiment = ScriptDirectory.."../../NiO Experiment/L23_PES_Impurity"
+pl = PlotCurves({DataCurve(Experiment, {Columns={3,4}, XScale=-1, XShift=850+930, Title="Exp. Ni in MgO", Width=3}),
+                 SpectraCurve(cPESSpectra, {Spectrum=1, Part="Im", Scale=Scale, Offset=ofsetB, XShift=BindingEnergy+Shift,
+                                            Title="Theory", Color=0xFF0000, Width=3})},
+                {Xmin=850, Xmax=890, Size={140,140}})
+SaveGraphics(pl, ScriptDirectory.."cPESSpectra")
 
-plot "../../NiO Experiment/L23_PES_Impurity" using (850+930-$3):($4) with lines title "Exp. Ni in MgO" ls 1,\
-     "cPESSpectra.dat" using (BindingEnergy+Shift+$1):(Scale*$3+ofsetB) with lines title "Theory" ls 2
-     
-     
-unset xrange    
-set multiplot layout 3, 3
+-- All spectra with Graphics.Plot, the plotting function of Quanty.
+-- plotRe=false plots only the imaginary part and Negate=true plots it with a minus sign.
+-- The color of a line in a LineStyle is written as 0xAABBGGRR: alpha (opacity), blue, green, red.
+-- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
+-- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
+-- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
+-- ML (left) and MB (bottom) are the margins of the page, with room for the tick labels and the
+-- labels of the axes; MR and MT are the margins inside each figure, used on all four sides.
+ML, MB = 0.10, 0.08*sqrt(2)
+MR, MT = 0.01, 0.01*sqrt(2)
 
-plot "cPESSpectra.dat"  u 1:(-$3 ) title '  s Sz=-1' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$5 ) title '  s Sz= 0' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$7 ) title '  s Sz= 1' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$9 ) title '  d Sz=-1' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$11) title '  d Sz= 0' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$13) title '  d Sz= 1' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$15) title 's+d Sz=-1' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$17) title 's+d Sz= 0' with lines ls  1
-plot "cPESSpectra.dat"  u 1:(-$19) title 's+d Sz= 1' with lines ls  1
-
-unset multiplot
-
-]]
-
--- next we save this string to a file
-file = io.open("cPESSpectra.gnuplot", "w")
-file:write(gnuplotInput)
-file:close()
-
--- and finally call gnuplot to execute the script
-os.execute("gnuplot cPESSpectra.gnuplot")
--- as I like pdf to view I transform the format
-os.execute(" ps2pdf cPESSpectra.ps ; ps2pdf cPESSpectra.ps")
+-- cPESSpectra contains 9 spectra: the three eigenstates for excitation into s, into d, and into s+d
+Titles = {}
+for _,channel in ipairs({"s","d","s+d"}) do
+  for _,Sz in ipairs({"-1"," 0"," 1"}) do
+    Titles[#Titles+1] = channel.." Sz="..Sz
+  end
+end
+NR, NC = 3, 3
+pl = Graphics.Plot(cPESSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
+                                 {"LineStyle",{{{"LineWidth",0.008},{"LineColor",0xFF000000}}}},
+                                 {"Frame",{{"Xmin",-20},{"Xmax",25},{"FirstXTick",-20},{"dXTick",10},{"NMinorXTick",0},
+                                           {"Ymin",-0.002},{"Ymax",0.04},{"FirstYTick",0},{"dYTick",0.01},{"NMinorYTick",0},
+                                           {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                                           {"XAxis",-0.002},{"YAxis",-20},   -- no lines through y=0 and x=0
+                                           {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
+                                           {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+-- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC
+W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
+for k=1,NR*NC do
+  local col, row = (k-1) % NC, math.floor((k-1) / NC)
+  AddLegend(pl, ML + (col+1-MR)*W, MB + (NR-row-MT)*H, {{Titles[k]}}, 0.008*sqrt(W*H))
+end
+SaveGraphics(pl, ScriptDirectory.."cPESSpectra_channels")

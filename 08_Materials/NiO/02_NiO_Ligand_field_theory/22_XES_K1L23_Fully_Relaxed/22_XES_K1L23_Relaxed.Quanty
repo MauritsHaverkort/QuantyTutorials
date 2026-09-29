@@ -2,6 +2,11 @@
 -- ligand field theory. We assume that the decay of the 1s core hole is fast such
 -- that the 3d state is unchanged by the 1s core hole.
 
+-- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
+-- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
+-- here. (ScriptDirectory is the directory of this script.)
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
+
 -- The basis
 
 NF=28
@@ -324,69 +329,30 @@ XESIsoSpectra.Broaden(0.4,1.0)
 -- in order to plot the spectra we write them to file in ASCII format
 -- note that the calculated object, i.e. <psi | T^dag 1/(w-H+IG/2) T | psi>
 -- is complex. Minus the imaginary part is the absorption.
-XESSpectra.Print({{"file","XESSpec.dat"}})
-XESIsoSpectra.Print({{"file","XESIsoSpec.dat"}})
+XESSpectra.Print({{"file",ScriptDirectory.."XESSpec.dat"}})
+XESIsoSpectra.Print({{"file",ScriptDirectory.."XESIsoSpec.dat"}})
 
--- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
--- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
-gnuplotInput = [[
-set autoscale 
-set xtic auto 
-set ytic auto 
-set style line  1 lt 1 lw 1 lc rgb "#000000"
-set style line  2 lt 1 lw 1 lc rgb "#FF0000"
-set style line  3 lt 1 lw 3 lc rgb "#000000"
-
-set xlabel "E (eV)" font "Times,12"
-set ylabel "Intensity (arb. units)" font "Times,8"
-
-set out 'XESSpec.ps'
-set size 1.0, 1.0
-set terminal postscript landscape enhanced color  "Times" 8
-
+-- We plot the spectra with the plotting functions loaded at the start of this script (see
+-- PlottingFunctions.Quanty in the main directory of the tutorials). The plots are saved as
+-- .svg files, which can be opened in any web browser.
+-- SpectraCurve and PlotSpectraGrid take spectrum number n of a Spectra object. The calculated
+-- object is complex and minus the imaginary part is the intensity, hence Part="Im" and Scale=-1.
+-- XESSpectra contains 18 spectra: for the polarizations x, y and z and each of the three
+-- eigenstates, the emission of a spin down and a spin up electron. The emitted photon energy
+-- is energyshift minus the energy of the spectrum, hence XScale=-1 and XShift=energyshift.
 energyshift=7475
+Titles = {}
+for _,pol in ipairs({"x","y","z"}) do
+  for _,Sz in ipairs({"-1"," 0"," 1"}) do
+    for _,spin in ipairs({"dn","up"}) do
+      Titles[#Titles+1] = pol.."-polarized "..spin.." Sz="..Sz
+    end
+  end
+end
+SaveGraphics(PlotSpectraGrid(XESSpectra, Titles, {Part="Im", Scale=-1, XScale=-1, XShift=energyshift, Xmin=7450, Xmax=7495, Columns=3}), ScriptDirectory.."XESSpec")
 
-set multiplot layout 6, 3
-
-plot "XESSpec.dat"  u (-$1+energyshift):(-$3 ) title 'x-polarized dn Sz=-1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$5 ) title 'x-polarized up Sz=-1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$7 ) title 'x-polarized dn Sz= 0' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$9 ) title 'x-polarized up Sz= 0' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$11) title 'x-polarized dn Sz= 1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$13) title 'x-polarized up Sz= 1' with lines ls  1
-
-plot "XESSpec.dat"  u (-$1+energyshift):(-$15) title 'y-polarized dn Sz=-1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$17) title 'y-polarized up Sz=-1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$19) title 'y-polarized dn Sz= 0' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$21) title 'y-polarized up Sz= 0' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$23) title 'y-polarized dn Sz= 1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$25) title 'y-polarized up Sz= 1' with lines ls  1
-
-plot "XESSpec.dat"  u (-$1+energyshift):(-$27) title 'z-polarized dn Sz=-1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$29) title 'z-polarized up Sz=-1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$31) title 'z-polarized dn Sz= 0' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$33) title 'z-polarized up Sz= 0' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$35) title 'z-polarized dn Sz= 1' with lines ls  1
-plot "XESSpec.dat"  u (-$1+energyshift):(-$37) title 'z-polarized up Sz= 1' with lines ls  1
-
-
-unset multiplot
-
-
-set size 1.0, 0.6
+-- the isotropic spectrum
 intensityscale=48
-set out 'XESIsoSpec.ps'
-
-plot "XESIsoSpec.dat" using (-$1+energyshift):((-$3) * intensityscale) title 'isotropic theory' with lines ls 3
-
-]]
-
--- next we save this string to a file
-file = io.open("XESSpec.gnuplot", "w")
-file:write(gnuplotInput)
-file:close()
-
--- and finally call gnuplot to execute the script
-os.execute("gnuplot XESSpec.gnuplot")
--- as I like pdf to view I transform the format
-os.execute(" ps2pdf XESSpec.ps ; ps2pdf XESIsoSpec.ps")
+pl = PlotCurves({SpectraCurve(XESIsoSpectra, {Part="Im", Scale=-intensityscale, XScale=-1, XShift=energyshift,
+                                              Title="isotropic theory", Width=3})}, {Xmin=7450, Xmax=7495})
+SaveGraphics(pl, ScriptDirectory.."XESIsoSpec")
