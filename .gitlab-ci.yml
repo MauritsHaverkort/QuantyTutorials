@@ -1,11 +1,7 @@
 sync:
-  before_script:
-    - |
-      printf "machine git.quanty.org\nlogin oauth2\npassword %s\n" "$QUANTY_SYNC_TOKEN" > ~/.netrc
-    - chmod 600 ~/.netrc
-
   script:
-    - git push -o ci.skip https://git.quanty.org/Quanty/tutorials.git HEAD:main
+    - test -n "$QUANTY_SYNC_TOKEN" || { echo "QUANTY_SYNC_TOKEN is empty"; exit 1; }
+    - git push -o ci.skip "https://oauth2:${QUANTY_SYNC_TOKEN}@git.quanty.org/Quanty/tutorials.git" HEAD:main
 
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
