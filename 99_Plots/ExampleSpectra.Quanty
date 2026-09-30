@@ -1,0 +1,54 @@
+-- Made-up spectra for the plot examples, so that these run in seconds and need no physics.
+--
+-- Load them with dofile(ScriptDirectory.."../ExampleSpectra.Quanty") from a folder in 99_Plots.
+
+-- a Lorentzian of area 1 and full width at half maximum Gamma
+local function Lorentzian(x, Gamma) return (Gamma/2) / (x*x + Gamma*Gamma/4) / math.pi end
+
+-- A made-up RIXS intensity at energy loss w, for the incoming energy Ein (relative to the
+-- absorption edge) and the polarisation p (1 or 2). It has an elastic line and a low lying
+-- excitation at 1.1 eV that resonate at Ein = 0, an excitation at 1.8 eV that resonates at
+-- Ein = 2 and is stronger for polarisation 2, and above Ein = 1 a fluorescence line at the
+-- constant emission energy, that is at an energy loss that grows with Ein.
+function RIXSIntensity(Ein, w, p)
+  local Edge    = 1 / ((Ein-0)^2 + 0.6^2)
+  local Satellite = 1 / ((Ein-2)^2 + 0.9^2)
+  local I = ((p==1) and 0.5 or 0.2) * Edge * Lorentzian(w, 0.15)
+          + 0.6 * Edge * Lorentzian(w-1.1, 0.2)
+          + ((p==2) and 2.0 or 0.6) * Satellite * Lorentzian(w-1.8, 0.25)
+  if Ein > 1 then I = I + 0.6 * (1 - math.exp(-(Ein-1))) * Lorentzian(w-(Ein+1.5), 0.5) end
+  return I
+end
+
+-- A Spectra object with the made-up RIXS spectra for each incoming energy in the list EinList
+-- and each polarisation in the list Polarisations, stored as CreateResonantSpectra stores them:
+-- the incoming energy runs fastest, so spectrum (k-1)*#EinList + j is polarisation k at the
+-- incoming energy EinList[j]. Each spectrum carries its incoming energy as ResonantEnergy.
+-- The energy loss runs from -1 to 7 eV in NW steps. As for a calculated spectrum the intensity
+-- is minus the imaginary part, so plot it with {"plotRe",false} and {"Negate",true}.
+function RIXSSpectra(EinList, Polarisations, NW)
+  local All = {}
+  for _, p in ipairs(Polarisations) do
+    for _, Ein in ipairs(EinList) do
+      local S = {ResonantEnergy = Ein}
+      for k = 0, NW do
+        local w = -1 + 8*k/NW
+        S[#S+1] = {w, -RIXSIntensity(Ein, w, p) * I}
+      end
+      All[#All+1] = S
+    end
+  end
+  return Spectra.ToUserdata(All)
+end
+
+-- A list of response functions, the density of states of two levels that split with a parameter
+-- Delta, as a crystal field splits the d levels: two poles at -0.4 Delta and 0.6 Delta with
+-- weights 0.4 and 0.6, divided by pi, for each Delta in the list Deltas. The list has the field
+-- GammaL, so that Graphics.Plot broadens the response functions by it.
+function SplittingSeries(Deltas, GammaL)
+  local Series = {GammaL = GammaL}
+  for _, Delta in ipairs(Deltas) do
+    Series[#Series+1] = ResponseFunction.New({ {0, -0.4*Delta, 0.6*Delta}, {0.4, 0.6}, mu = 0, type = "ListOfPoles" }) / Pi
+  end
+  return Series
+end

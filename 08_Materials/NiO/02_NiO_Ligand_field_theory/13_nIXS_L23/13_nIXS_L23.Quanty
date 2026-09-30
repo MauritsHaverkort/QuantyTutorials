@@ -329,7 +329,8 @@ nIXSSpectra.Print({{"file",ScriptDirectory.."NiOnIXS_L23.dat"}});
 -- as .svg files, which can be opened in any web browser.
 -- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
 -- the imaginary part and Negate=true plots it with a minus sign.
--- The color of a line in a LineStyle is written as 0xAABBGGRR: alpha (opacity), blue, green, red.
+-- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
+-- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
 -- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
 
@@ -345,10 +346,10 @@ q110 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 1,1,1, 0,0,0, 0,0,0}), ene
 q111 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 1,1,1, 0,0,0}), energyshift)
 q123 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 0,0,0, 1,1,1}), energyshift)
 pl = Graphics.Plot({q001, q123, q111, q110}, {{"Negate",true},{"plotRe",false},{"WatterfallShift",0.05},
-                   {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0xFF0000FF}},    -- red
-                                 {{"LineWidth",0.002},{"LineColor",0xFF000000}},    -- black
-                                 {{"LineWidth",0.002},{"LineColor",0xFF00C000}},    -- green
-                                 {{"LineWidth",0.002},{"LineColor",0xFFFF0000}}}},  -- blue
+                   {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0x00FF0000}},    -- red
+                                 {{"LineWidth",0.002},{"LineColor",0x00000000}},    -- black
+                                 {{"LineWidth",0.002},{"LineColor",0x0000C000}},    -- green
+                                 {{"LineWidth",0.002},{"LineColor",0x000000FF}}}},  -- blue
                    {"Frame",{{"Xmin",energyshift-10},{"Xmax",energyshift+20},{"FirstXTick",850},{"dXTick",5},{"NMinorXTick",0},
                              {"Ymin",-0.01},{"Ymax",0.25},{"FirstYTick",0},{"dYTick",0.05},{"NMinorYTick",0},
                              {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},

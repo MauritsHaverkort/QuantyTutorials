@@ -1,0 +1,73 @@
+-- A colour map of RIXS spectra
+--
+-- Everything that Graphics.Plot draws as a waterfall plot (see 02_Waterfall_Plots) it can also
+-- draw as a colour map, with the option {"ColorMap",true}. Each spectrum lies at the height it
+-- would have in the waterfall plot: with UseResonantEnergy at its incoming energy, otherwise at
+-- WaterfallOffset + (n-1) WaterfallShift, or, without these options, at its number n. The map
+-- is a bitmap inside the frame, with the options
+--   NPixelX, NPixelY   the number of pixels, 600 by 600 by default
+--   Interpolate        true (the default): linear interpolation in energy and between neighbouring
+--                      spectra; false: each pixel takes the nearest point, the boundary between two
+--                      spectra lies half way between them, and the pixels are drawn as sharp squares
+--   Color, Saturation  the colour scale: from white to Color (0xRRGGBB, black by default) as
+--                      Saturation times the value goes from 0 to 1
+-- The value is the imaginary part, or the real part with {"plotIm",false}, after Negate and Scale.
+-- Without Ymin and Ymax the map covers all spectra. For other colour scales see 02_Colour_Functions.
+--
+-- The spectra are the made-up RIXS spectra of ExampleSpectra.Quanty in the folder 99_Plots.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+dofile(ScriptDirectory.."../ExampleSpectra.Quanty")
+
+-- 81 incoming energies from -3 to 5 eV relative to the edge, 0.1 eV apart
+EinList = {}
+for k = 0, 80 do EinList[#EinList+1] = -3 + 0.1*k end
+RIXS = RIXSSpectra(EinList, {1}, 400)
+EdgeEnergy = 852.7
+
+Frame = {{"Xmin",-1}, {"Xmax",7}, {"dYTick",2}, {"XAxis",-10}, {"YAxis",-10},
+         {"XLabel","energy loss (eV)"}, {"YLabel","incoming energy (eV)"}, {"XLMargin",0.1}}
+
+-- 1. the map with the default colour scale, white to black. The intensity at the edge goes up to
+--    about 6; Saturation = 0.25 makes everything above 4 black.
+pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy},
+                          {"ColorMap",true}, {"Saturation",0.25}, {"Frame",Frame}})
+Save(pl, "RIXSMap_1_default")
+
+-- 2. a larger Saturation shows the weak features, the fluorescence line and the excitation at
+--    1.8 eV, and saturates the strong ones; in blue
+pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy},
+                          {"ColorMap",true}, {"Saturation",2}, {"Color",0x0000C0}, {"Frame",Frame}})
+Save(pl, "RIXSMap_2_saturated")
+
+-- 3. without interpolation and with few pixels: each pixel shows the nearest calculated point.
+--    The incoming energies here are 0.5 eV apart away from the edge and 0.1 eV near it; the
+--    boundaries between the spectra lie half way, so the rows have different heights.
+Uneven = {}
+for k = 0, 3  do Uneven[#Uneven+1] = -3 + 0.5*k end
+for k = 0, 19 do Uneven[#Uneven+1] = -1 + 0.1*k end
+for k = 0, 8  do Uneven[#Uneven+1] =  1 + 0.5*k end
+RIXSUneven = RIXSSpectra(Uneven, {1}, 400)
+pl = Graphics.Plot(RIXSUneven, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy},
+                                {"ColorMap",true}, {"Saturation",0.5}, {"Interpolate",false}, {"NPixelX",80}, {"NPixelY",160}, {"Frame",Frame}})
+Save(pl, "RIXSMap_3_nearest_uneven")
+
+-- 4. the same spectra interpolated. Between two incoming energies the map mixes the two spectra
+--    linearly; it does not move a peak. The fluorescence line, which moves with the incoming
+--    energy, therefore shows as a chain of spots where the steps are 0.5 eV: interpolation makes
+--    the map smooth, but it does not replace a finer mesh of incoming energies.
+pl = Graphics.Plot(RIXSUneven, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy},
+                                {"ColorMap",true}, {"Saturation",0.5}, {"Frame",Frame}})
+Save(pl, "RIXSMap_4_interpolated_uneven")

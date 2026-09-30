@@ -154,8 +154,8 @@ for i=0,10 do
   for j=0, 10 do
     D = 1.0*j
     -- valence band PES / IPES
-    Pl1 = Graphics.Plot(GF[11*i+j+1], GammaL, GammaG, {{"LineStyle",{ [0]={{"LineColor",0xFF0040FF}} } },{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
-    Pl2 = Graphics.Plot(G[11*i+j+1],  GammaL, GammaG, {{"LineStyle",{ [0]={{"LineColor",0xFFFF0000}} } },{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Pl1 = Graphics.Plot(GF[11*i+j+1], GammaL, GammaG, {{"LineStyle",{ {{"LineColor",0x00FF4000}} }},{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
+    Pl2 = Graphics.Plot(G[11*i+j+1],  GammaL, GammaG, {{"LineStyle",{ {{"LineColor",0x000000FF}} }},{"Negate",true},{"plotRe",false},{"PlotPoints",1000},{"Frame",{{"Ymin",0},{"Ymax",3.5},{"Xmin",-10},{"Xmax",10},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.0f"},{"XFormat","%3.0f"},{"XLabel","E [t]"},{"YLabel","-Im[G]"}}}})
     Pl = Pl1+Pl2
     Graphics.Add(Pl, "U="..U.." D="..D, 0.75, 0.9)
     PlSVG = Graphics.ToSVG(Pl)

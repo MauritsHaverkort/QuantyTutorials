@@ -1,0 +1,61 @@
+-- A waterfall plot: several spectra above each other
+--
+-- A series of spectra, for example calculated for a series of values of a parameter, is best
+-- shown with each spectrum shifted up a little from the one before. Graphics.Plot does this
+-- for any list of curves (see 01_Line_Plots/05_Several_Curves) with the options
+--   WaterfallShift   spectrum n is shifted up by (n-1) times WaterfallShift
+--   WaterfallOffset  and all spectra by WaterfallOffset
+--   Scale            the spectra are multiplied by Scale before they are shifted
+-- Without Ymin and Ymax the plot range covers all spectra.
+--
+-- The spectra here are the density of states of two levels that split with a parameter
+-- Delta, as a crystal field splits the d levels: two poles at -0.4 Delta and 0.6 Delta with
+-- weights 0.4 and 0.6, for Delta from 0 to 3 eV in steps of 0.25 eV.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- a list of response functions, one for each Delta, broadened by the GammaL of the list
+Series = {GammaL = 0.2}
+for k = 0, 12 do
+  local Delta = 0.25*k
+  Series[#Series+1] = ResponseFunction.New({ {0, -0.4*Delta, 0.6*Delta}, {0.4, 0.6}, mu = 0, type = "ListOfPoles" }) / Pi
+end
+
+-- 1. each spectrum shifted up by 1 from the one before. The heights of the shifted spectra
+--    mean nothing, so the vertical axis gets no numbers (YTicks=false) and XAxis moves the line
+--    at y=0 out of sight. A negative WaterfallShift would put the first spectrum at the top.
+pl = Graphics.Plot(Series, {{"plotRe",false}, {"Negate",true}, {"WaterfallShift",1},
+                            {"Frame",{{"Xmin",-2}, {"Xmax",3}, {"YTicks",false}, {"XAxis",-10}, {"YAxis",-10},
+                                      {"XLabel","energy (eV)"}, {"YLabel","density of states, shifted"}, {"XLMargin",0.06}}}})
+Save(pl, "Waterfall_1_shifted")
+
+-- 2. the base line of each spectrum at its value of Delta: the first at WaterfallOffset = 0,
+--    the next ones WaterfallShift = 0.25 higher, the step in Delta. The vertical axis now reads
+--    Delta. The peaks are 0.6/(pi 0.1) = 1.9 high, so Scale = 0.12 keeps them below the next
+--    base line.
+pl = Graphics.Plot(Series, {{"plotRe",false}, {"Negate",true}, {"WaterfallOffset",0}, {"WaterfallShift",0.25}, {"Scale",0.12},
+                            {"Frame",{{"Xmin",-2}, {"Xmax",3}, {"dYTick",0.5}, {"YFormat","%.1f"}, {"XAxis",-10}, {"YAxis",-10},
+                                      {"XLabel","energy (eV)"}, {"YLabel","Delta (eV)"}, {"XLMargin",0.1}}}})
+Save(pl, "Waterfall_2_at_Delta")
+
+-- 3. all curves in one style. The curves take the styles of LineStyle in turn, and there are
+--    always at least three styles: styles not given keep their default (black, red, blue). So
+--    one style for all curves is given three times.
+OneStyle = {}
+for k = 1, 3 do OneStyle[k] = {{"LineWidth",0.002}, {"LineColor",0x00000080}} end
+pl = Graphics.Plot(Series, {{"plotRe",false}, {"Negate",true}, {"WaterfallOffset",0}, {"WaterfallShift",0.25}, {"Scale",0.12},
+                            {"LineStyle",OneStyle},
+                            {"Frame",{{"Xmin",-2}, {"Xmax",3}, {"dYTick",0.5}, {"YFormat","%.1f"}, {"XAxis",-10}, {"YAxis",-10},
+                                      {"XLabel","energy (eV)"}, {"YLabel","Delta (eV)"}, {"XLMargin",0.1}}}})
+Save(pl, "Waterfall_3_one_style")

@@ -103,10 +103,10 @@ local function PaletteColor(Palette, v)
   end
 end
 
--- Note that the two kinds of color options of the Graphics object take a different byte order:
--- the option "LineColor" of a "LineStyle" in Graphics.Plot is 0xAABBGGRR (alpha, blue, green, red),
--- the option "Color" of Graphics.Add is 0xRRGGBB (with the transparency set by "alpha")
-local function LineStyleColor(r,g,b) return 0xFF000000 + b*0x10000 + g*0x100 + r end
+-- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red, green
+-- and blue, both for the option "LineColor" of a "LineStyle" in Graphics.Plot and for the option
+-- "Color" of Graphics.Add; 0xRRGGBB is opaque. The options "alpha" of Graphics.Add are opacities.
+local function LineStyleColor(r,g,b) return r*0x10000 + g*0x100 + b end
 
 ----------------------------------------------------------------------------------
 -- Energy level diagram

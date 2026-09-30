@@ -1,0 +1,29 @@
+-- Functions to read data from a text file, used by several of the plot examples.
+--
+-- Load them with dofile(ScriptDirectory.."../ReadData.Quanty") from a folder in 99_Plots.
+
+-- the first two numbers of each line of a text file, as a list {{x_1, y_1}, {x_2, y_2}, ...};
+-- lines that do not start with two numbers, such as comments, are skipped
+function ReadTwoColumns(filename)
+  local Data = {}
+  for line in io.lines(filename) do
+    local x, y = line:match("^%s*(%S+)%s+(%S+)")
+    if tonumber(x) and tonumber(y) then Data[#Data+1] = {tonumber(x), tonumber(y)} end
+  end
+  return Data
+end
+
+-- the data at N+1 equally spaced energies from Emin to Emax, by linear interpolation between
+-- the two neighbouring data points. The energies of Data must increase, and Emin and Emax
+-- should lie inside the range of the data.
+function Resample(Data, Emin, Emax, N)
+  local Even = {}
+  local k = 1
+  for i = 0, N do
+    local E = Emin + i*(Emax-Emin)/N
+    while (k < #Data-1) and (Data[k+1][1] < E) do k = k+1 end
+    local w = (E - Data[k][1]) / (Data[k+1][1] - Data[k][1])
+    Even[#Even+1] = {E, (1-w)*Data[k][2] + w*Data[k+1][2]}
+  end
+  return Even
+end

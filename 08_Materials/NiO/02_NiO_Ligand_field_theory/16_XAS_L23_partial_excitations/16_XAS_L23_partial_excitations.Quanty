@@ -502,7 +502,8 @@ XASSpectra.Print({{"file",ScriptDirectory.."XASSpec.dat"}})
 -- as .svg files, which can be opened in any web browser.
 -- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
 -- the imaginary part and Negate=true plots it with a minus sign.
--- The color of a line in a LineStyle is written as 0xAABBGGRR: alpha (opacity), blue, green, red.
+-- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
+-- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
 -- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
 
@@ -516,9 +517,9 @@ MR, MT = 0.01, 0.01*sqrt(2)
 function PartialSpectra(list, Titles, SizeX, SizeY)
   local pl = Graphics.Plot({Spectra.Element(XASSpectra,list[1]), Spectra.Element(XASSpectra,list[2]), Spectra.Element(XASSpectra,list[3])},
                            {{"Negate",true},{"plotRe",false},
-                            {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0xFF000000}},
-                                          {{"LineWidth",0.002},{"LineColor",0xFF0000FF}},
-                                          {{"LineWidth",0.002},{"LineColor",0xFF008000}}}},
+                            {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0x00000000}},
+                                          {{"LineWidth",0.002},{"LineColor",0x00FF0000}},
+                                          {{"LineWidth",0.002},{"LineColor",0x00008000}}}},
                             {"Frame",{{"Xmin",-10},{"Xmax",20},{"FirstXTick",-10},{"dXTick",5},{"NMinorXTick",0},
                                       {"Ymin",-0.02},{"Ymax",0.42},{"FirstYTick",0},{"dYTick",0.1},{"NMinorYTick",0},
                                       {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
