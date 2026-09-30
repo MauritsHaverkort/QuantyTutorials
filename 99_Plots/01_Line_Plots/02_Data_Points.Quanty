@@ -1,0 +1,51 @@
+-- Plotting data points, for example a measurement read from a file
+--
+-- Graphics.Plot plots Spectra objects (and response functions, see 03_Response_Functions).
+-- A list of data points {{E_1, I_1}, {E_2, I_2}, ...} becomes a Spectra object with
+-- Spectra.ToUserdata. A Spectra object keeps only the first and the last energy and assumes
+-- the points in between are equally spaced. Data on an uneven energy mesh must therefore first
+-- be put on an even one, else they are drawn at the wrong energies. The function Resample
+-- does that by linear interpolation.
+--
+-- The file ExperimentalData.dat next to this script holds a made-up measurement, with steps
+-- of 0.05 eV near the peaks and of 0.2 eV elsewhere, as a scan often is.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- The functions ReadTwoColumns and Resample are in the file ReadData.Quanty in the folder
+-- 99_Plots, so that other examples can use them as well:
+--   ReadTwoColumns(filename)       the first two numbers of each line, as {{x_1, y_1}, ...}
+--   Resample(Data, Emin, Emax, N)  the data at N+1 equally spaced energies, linearly interpolated
+dofile(ScriptDirectory.."../ReadData.Quanty")
+
+Data = ReadTwoColumns(ScriptDirectory.."ExperimentalData.dat")
+print("read "..#Data.." data points from ExperimentalData.dat, from "..Data[1][1].." to "..Data[#Data][1].." eV")
+
+-- Spectra.ToUserdata takes a list of spectra, here a list with one. The intensities are real
+-- numbers; they become the real part of the spectrum, so we plot the real part (plotIm=false).
+-- 500 steps of 0.02 eV are finer than the finest step of the data.
+Measurement = Spectra.ToUserdata({ Resample(Data, -5, 5, 500) })
+
+Frame = {{"Xmin",-5}, {"Xmax",5}, {"Ymin",-0.2}, {"Ymax",4.5}, {"FirstYTick",0}, {"dYTick",1}, {"YFormat","%.1f"},
+         {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}, {"YAxis",-10}}
+
+-- 1. the data as a line
+pl = Graphics.Plot(Measurement, {{"plotIm",false}, {"Frame",Frame}})
+Save(pl, "Data_1_line")
+
+-- 2. the data as dots and no line (LineWidth 0). The dots are drawn at the 501 points of the
+--    even mesh, not at the energies of the file. On a coarse mesh they show the scatter of the data.
+Coarse = Spectra.ToUserdata({ Resample(Data, -5, 5, 100) })
+pl = Graphics.Plot(Coarse, {{"plotIm",false}, {"Frame",Frame},
+                            {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.005}, {"PointColor",0xFF000000}} }}})
+Save(pl, "Data_2_points")

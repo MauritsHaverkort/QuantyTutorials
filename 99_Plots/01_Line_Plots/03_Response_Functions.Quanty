@@ -1,0 +1,49 @@
+-- Plotting a response function
+--
+-- A response function, for example a Green's function G(w) as CalculateG or CreateSpectra
+-- (with the option {"Tri",true}) return it, can be plotted directly, without first making a
+-- Spectra object. Graphics.Plot evaluates G on a mesh of energies, broadened by a Lorentzian
+-- and a Gaussian:
+--   Graphics.Plot(G, GammaL, GammaG, NE, Options)
+-- with the full widths GammaL and GammaG and the number of points NE; these three can be left
+-- out from the right. Without NE the mesh has 1 + 10 (Xmax-Xmin) / Gamma points, fine enough
+-- for the peaks. The energies are those of the plot range: set Xmin and Xmax, the default
+-- range is -1 to 1.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- three poles at -2, 0.5 and 3 with weights 0.3, 0.5 and 0.2, as in 01_Spectra
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" })
+
+Frame = {{"Xmin",-4}, {"Xmax",4}, {"Ymin",-5.5}, {"Ymax",5.5}, {"FirstYTick",-4}, {"dYTick",2},
+         {"XLabel","energy (eV)"}, {"YLabel","G(E)"}, {"XLMargin",0.1}}
+
+-- 1. G broadened by a Lorentzian of 0.2, real part red and imaginary part blue
+pl = Graphics.Plot(G, 0.2, {{"Frame",Frame}})
+Save(pl, "ResponseFunction_1_Lorentzian")
+
+-- 2. the density of states -Im G / pi, with a Lorentzian of 0.2 and with a Gaussian of 0.2.
+--    The Gaussian peaks are higher and fall off faster. Dividing G by pi is done on G itself.
+DOSFrame = {{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.1}, {"Ymax",2.6}, {"FirstYTick",0}, {"dYTick",0.5}, {"YFormat","%.1f"},
+            {"XLabel","energy (eV)"}, {"YLabel","density of states"}, {"XLMargin",0.1}, {"YAxis",-10}}
+pl = Graphics.Plot(G/Pi, 0.2, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame}})
+Save(pl, "ResponseFunction_2_Lorentzian_DOS")
+pl = Graphics.Plot(G/Pi, 0, 0.2, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame}})
+Save(pl, "ResponseFunction_3_Gaussian_DOS")
+
+-- 3. A response function can be stored in several forms, a list of poles, a tridiagonal
+--    matrix (continued fraction), an Anderson impurity or natural impurity orbitals. They all
+--    plot the same way, and the same response function gives the same plot.
+GTri = ResponseFunction.ChangeType(G, "Tri")
+pl = Graphics.Plot(GTri/Pi, 0.2, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame}})
+Save(pl, "ResponseFunction_4_tridiagonal_DOS")

@@ -1,0 +1,81 @@
+-- Plotting a spectrum
+--
+-- Quanty makes its plots itself, no gnuplot or other program is needed. The function
+-- Graphics.Plot turns a spectrum into a Graphics object. Graphics.ToSVG and Graphics.ToPS
+-- turn a Graphics object into the text of an .svg or a .ps file. An .svg file can be opened
+-- in any web browser, a .ps file with a PostScript viewer or be converted to pdf.
+--
+-- The spectrum here is a Spectra object, the kind of object CreateSpectra returns. To keep
+-- the example short and independent of any physics we do not calculate one, but make it from
+-- a response function with three poles, at -2, 0.5 and 3 with weights 0.3, 0.5 and 0.2,
+-- broadened by a Lorentzian of 0.2 (full width at half maximum).
+--
+-- The plots are written to the folder Output next to this script.
+
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" })
+Spectrum = ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",1000}, {"GammaL",0.2}})
+
+-- write a Graphics object as name.svg and name.ps to the folder Output
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- 1. Without options. A spectrum is complex, Graphics.Plot draws the real part in red and the
+--    imaginary part in blue. The energy axis covers the spectrum, the vertical axis runs from
+--    -1 to 1 whatever the data are, and there are thin lines through x=0 and y=0.
+pl = Graphics.Plot(Spectrum)
+Save(pl, "Spectra_1_default")
+
+-- 2. The spectrum as one would show it: minus the imaginary part, with a frame chosen by hand.
+--    plotRe=false leaves out the real part, Negate=true draws -Im instead of Im.
+--    The options of the frame:
+--      Xmin, Xmax, Ymin, Ymax     the plot range
+--      XLabel, YLabel             the labels of the axes
+--      FirstXTick, dXTick         the first labelled tick and the distance between the labelled ticks
+--      NMinorXTick                the number of small ticks between two labelled ones
+--      XFormat                    how the numbers at the ticks are written, as in C's printf
+--      XAxis, YAxis               the height of the horizontal line and the position of the
+--                                 vertical line; outside the plot range they are not drawn
+--      XLMargin, XRMargin         the room left and right of the frame, as a fraction of the width,
+--      YLMargin, YRMargin         and below and above it, as a fraction of the height; the labels of
+--                                 the axes are written in the left and bottom margins
+--    and the same for Y. A tick that lies exactly on the edge of the frame gets no number,
+--    so here the frame starts a little below 0 and XAxis draws the line at 0.
+--    The peaks of a Lorentzian with a full width Gamma are w/(Gamma/2) high, here 3, 5 and 2.
+pl = Graphics.Plot(Spectrum, {{"plotRe",false}, {"Negate",true},
+                              {"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.2}, {"Ymax",5.5},
+                                        {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1},
+                                        {"FirstXTick",-4}, {"dXTick",2}, {"NMinorXTick",3},
+                                        {"FirstYTick",0}, {"dYTick",1}, {"NMinorYTick",4}, {"YFormat","%.1f"},
+                                        {"XAxis",0}, {"YAxis",-5}}}})
+Save(pl, "Spectra_2_intensity")
+
+-- 3. The style of the lines. LineStyle is a list of styles, each with
+--      LineWidth     the width of the line, as a fraction of the height of the plot (0 for no line)
+--      LineColor     the colour as 0xAABBGGRR: alpha (opacity), blue, green, red, two hexadecimal
+--                    digits each; 0xFF0000FF is red, 0xFF00A000 green, 0xFFFF0000 blue
+--      PointSize     the radius of a dot at each data point (0 for no dots)
+--      PointColor    the colour of the dots
+--    Which style goes to which curve: a single spectrum with only its real or its imaginary
+--    part uses style 1. A single spectrum with both parts uses style 2 for the real part and
+--    style 3 for the imaginary part. (For several spectra see 05_Several_Curves.Quanty.)
+pl = Graphics.Plot(Spectrum, {{"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-5.5}, {"Ymax",5.5}, {"FirstYTick",-4}, {"dYTick",2},
+                                        {"XLabel","energy (eV)"}, {"YLabel","G(E)"}, {"XLMargin",0.1}}},
+                              {"LineStyle",{ {},
+                                             {{"LineWidth",0.004}, {"LineColor",0xFF00A000}},
+                                             {{"LineWidth",0.002}, {"LineColor",0xFF000000}} }}})
+Save(pl, "Spectra_3_line_style")
+
+-- 4. Dots at the data points instead of a line. With 1000 points dots look like a thick line,
+--    so we make a coarse spectrum of 50 points first.
+Coarse = ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",50}, {"GammaL",0.4}})
+pl = Graphics.Plot(Coarse, {{"plotRe",false}, {"Negate",true},
+                            {"Frame",{{"Xmin",-5}, {"Xmax",5}, {"Ymin",-0.1}, {"Ymax",2.75}, {"FirstYTick",0}, {"dYTick",0.5}, {"YFormat","%.1f"},
+                                      {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}, {"YAxis",-10}}},
+                            {"LineStyle",{ {{"LineWidth",0.001}, {"LineColor",0xFF808080}, {"PointSize",0.006}, {"PointColor",0xFF0000FF}} }}})
+Save(pl, "Spectra_4_points")

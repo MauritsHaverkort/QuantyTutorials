@@ -1,0 +1,57 @@
+-- Plotting a matrix valued response function
+--
+-- A Green's function of several orbitals, G_ij(w), is a matrix at each energy. Graphics.Plot
+-- draws such a block response function as a grid of plots, one for each matrix element, with
+-- G_11 in the top left corner. As for a single response function (03_Response_Functions) the
+-- broadening follows the response function, Graphics.Plot(G, GammaL, GammaG, NE, Options), and
+-- the energies are those of the plot range.
+--
+-- The elements can also be drawn together in one plot, or a single element on its own, with
+-- the options SpectraStart, SpectraStep and SpectraStop. They count the matrix elements row
+-- by row: element (i,j) of an N by N matrix is number (i-1)*N + j, so for 2 by 2 the diagonal
+-- elements are 1 and 4.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- two orbitals and three poles at -2, 0.5 and 3; each pole has a 2 by 2 matrix of weights
+G = ResponseFunction.New({ {Matrix.New({{0, 0}, {0, 0}}), -2, 0.5, 3},
+                           {Matrix.New({{0.3, 0.1}, {0.1, 0.1}}), Matrix.New({{0.2, -0.1}, {-0.1, 0.3}}), Matrix.New({{0.1, 0.05}, {0.05, 0.4}})},
+                           mu = 0, type = "ListOfPoles" })
+
+-- the peaks of -Im G/pi are w/(pi Gamma/2) high; the off-diagonal elements can be negative
+Frame = {{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.4}, {"Ymax",1.5}, {"FirstYTick",0}, {"dYTick",0.5}, {"YFormat","%.1f"},
+         {"XLabel","energy (eV)"}}
+
+-- 1. the four elements of -Im G/pi, broadened by a Lorentzian of 0.2, as a 2 by 2 grid
+pl = Graphics.Plot(G/Pi, 0.2, {{"plotRe",false}, {"Negate",true}, {"Frame",Frame}})
+Save(pl, "BlockResponseFunction_1_grid")
+
+-- 2. the same with the real and the imaginary part of G/pi
+pl = Graphics.Plot(G/Pi, 0.2, {{"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-1.5}, {"Ymax",1.5}, {"FirstYTick",-1}, {"dYTick",1},
+                                         {"XLabel","energy (eV)"}}}})
+Save(pl, "BlockResponseFunction_2_grid_Re_Im")
+
+-- 3. the two diagonal elements, the densities of states of the two orbitals, in one plot:
+--    element 1 and every third element after it, which for 2 by 2 is element 4. Each drawn curve
+--    takes the next style of LineStyle.
+DOSFrame = {{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.1}, {"Ymax",1.5}, {"FirstYTick",0}, {"dYTick",0.5}, {"YFormat","%.1f"},
+            {"XLabel","energy (eV)"}, {"YLabel","density of states"}, {"XLMargin",0.1}, {"YAxis",-10}}
+pl = Graphics.Plot(G/Pi, 0.2, {{"plotRe",false}, {"Negate",true}, {"SpectraStart",1}, {"SpectraStep",3}, {"Frame",DOSFrame},
+                               {"LineStyle",{ {{"LineColor",0xFF0000FF}}, {{"LineColor",0xFFFF0000}} }}})
+Save(pl, "BlockResponseFunction_3_diagonal")
+
+-- 4. a single element, G_12 = element 2
+pl = Graphics.Plot(G/Pi, 0.2, {{"plotRe",false}, {"Negate",true}, {"SpectraStart",2}, {"SpectraStop",2},
+                               {"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.4}, {"Ymax",0.4}, {"FirstYTick",-0.2}, {"dYTick",0.2}, {"YFormat","%.1f"},
+                                         {"XLabel","energy (eV)"}, {"YLabel","-Im G_12 / pi"}, {"XLMargin",0.12}}}})
+Save(pl, "BlockResponseFunction_4_element_12")

@@ -1,0 +1,4 @@
+# The scripts write their plots here. The folder is part of the tutorials, so that it
+# exists before the scripts run; the plots themselves are not.
+*
+!.gitignore
