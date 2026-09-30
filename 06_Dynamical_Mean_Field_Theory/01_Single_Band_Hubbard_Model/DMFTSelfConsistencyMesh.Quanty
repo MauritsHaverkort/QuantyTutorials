@@ -127,8 +127,8 @@ dETick      =  0.5
 --  resolution of the dispersion and wants to lie well below GammaG
 NBandE      = 1000       -- points of the band grid, from Emin to Emax
 
-ColourBlue  = 0xFF800000
-ColourRed   = 0xFF000080
+ColourBlue  = 0x00000080
+ColourRed   = 0x00800000
 
 -- ---------------------------------------------------------------------------
 --  (0) the onsite energy from the filling

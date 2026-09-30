@@ -127,8 +127,8 @@ dETick      =  0.5
 
 
 
-ColourBlue  = 0xFF800000
-ColourRed   = 0xFF000080
+ColourBlue  = 0x00000080
+ColourRed   = 0x00800000
 
 -- ---------------------------------------------------------------------------
 --  (0) the onsite energy from the filling

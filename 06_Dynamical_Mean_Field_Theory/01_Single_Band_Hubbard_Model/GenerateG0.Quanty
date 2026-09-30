@@ -116,13 +116,14 @@ epsilon =  0
 t       = -1
 tp      =  0
 
--- Quanty writes colours as 0xAABBGGRR: alpha, then blue, green, red.
-ColourBlue   = 0xFF800000
-ColourRed    = 0xFF000080
-ColourGreen  = 0xFF008000
-ColourOrange = 0xFF0080FF
-ColourCyan   = 0xFFC0C000
-ColourPurple = 0xFF800080
+-- Quanty writes colours as 0xAARRGGBB: the transparency (00 opaque), then red, green, blue;
+-- 0xRRGGBB is opaque.
+ColourBlue   = 0x00000080
+ColourRed    = 0x00800000
+ColourGreen  = 0x00008000
+ColourOrange = 0x00FF8000
+ColourCyan   = 0x0000C0C0
+ColourPurple = 0x00800080
 
 -- ---------------------------------------------------------------------------
 --  Plot the bands and DOS for each of the 6 lattices

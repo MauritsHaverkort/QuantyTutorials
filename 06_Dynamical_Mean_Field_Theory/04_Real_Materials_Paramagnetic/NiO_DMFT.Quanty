@@ -80,8 +80,8 @@ dYtick=2
 YRange=5
 PlG0  = Graphics.Plot(G0, {{"PlotPoints",PlotPoints},
 						  {"LineStyle",{{},
-						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
-							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						                {{"LineWidth",0.008},{"LineColor",0x00800000}},
+							            {{"LineWidth",0.008},{"LineColor",0x00000080}}}},
 						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"FirstXTick",-10},{"FirstYTick",-4},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
 SVGPlG = Graphics.ToSVG(PlG0,{{"RelativeSize",true}})
 file = io.open(outdir.."G0.svg",'w')
@@ -135,8 +135,8 @@ dYtick=2
 YRange=5
 PlG  = Graphics.Plot(G, {{"PlotPoints",PlotPoints},
 						  {"LineStyle",{{},
-						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
-							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						                {{"LineWidth",0.008},{"LineColor",0x00800000}},
+							            {{"LineWidth",0.008},{"LineColor",0x00000080}}}},
 						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"FirstXTick",-10},{"FirstYTick",-4},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
 SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
 file = io.open(outdir.."G.svg",'w')
