@@ -67,8 +67,8 @@ dYtick=0.2
 YRange=0.5
 PlG  = Graphics.Plot(G0, {{"PlotPoints",PlotPoints},
 						  {"LineStyle",{{},
-						                {{"LineWidth",0.008},{"LineColor",0xFF000080}},
-							            {{"LineWidth",0.008},{"LineColor",0xFF800000}}}},
+						                {{"LineWidth",0.008},{"LineColor",0x00800000}},
+							            {{"LineWidth",0.008},{"LineColor",0x00000080}}}},
 						  {"Frame",{{"Ymin",-YRange},{"Ymax",YRange},{"dYTick",dYtick},{"Xmin",Emin},{"Xmax",Emax},{"dXTick",dETick},{"XLabel","Energy [t]"},{"YLabel","Intensity"},{"FontSize",0.02},{"YFormat","%3.1f"}}}})
 SVGPlG = Graphics.ToSVG(PlG,{{"RelativeSize",true}})
 file = io.open("FullG0.svg",'w')

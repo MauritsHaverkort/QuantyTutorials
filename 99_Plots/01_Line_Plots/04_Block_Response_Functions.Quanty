@@ -48,7 +48,7 @@ Save(pl, "BlockResponseFunction_2_grid_Re_Im")
 DOSFrame = {{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.1}, {"Ymax",1.5}, {"FirstYTick",0}, {"dYTick",0.5}, {"YFormat","%.1f"},
             {"XLabel","energy (eV)"}, {"YLabel","density of states"}, {"XLMargin",0.1}, {"YAxis",-10}}
 pl = Graphics.Plot(G/Pi, 0.2, {{"plotRe",false}, {"Negate",true}, {"SpectraStart",1}, {"SpectraStep",3}, {"Frame",DOSFrame},
-                               {"LineStyle",{ {{"LineColor",0xFF0000FF}}, {{"LineColor",0xFFFF0000}} }}})
+                               {"LineStyle",{ {{"LineColor",0x00FF0000}}, {{"LineColor",0x000000FF}} }}})
 Save(pl, "BlockResponseFunction_3_diagonal")
 
 -- 4. a single element, G_12 = element 2

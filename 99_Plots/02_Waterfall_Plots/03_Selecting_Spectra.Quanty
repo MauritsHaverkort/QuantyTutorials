@@ -60,7 +60,7 @@ Save(pl, "Selecting_3_every_fourth")
 --    16 and 16 + 41 = 57. Without the waterfall options they lie on top of each other.
 Edge = 16
 pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"SpectraStart",Edge}, {"SpectraStep",NEin},
-                          {"LineStyle",{ {{"LineColor",0xFF0000FF}}, {{"LineColor",0xFFFF0000}} }},
+                          {"LineStyle",{ {{"LineColor",0x00FF0000}}, {{"LineColor",0x000000FF}} }},
                           {"Frame",{{"Xmin",-1}, {"Xmax",7}, {"Ymin",-0.2}, {"Ymax",6.5}, {"FirstYTick",0}, {"dYTick",1}, {"YAxis",-10},
                                     {"XLabel","energy loss (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}}}})
 Save(pl, "Selecting_4_both_polarisations_at_the_edge")

@@ -11,9 +11,9 @@
 -- for the colour maps of 03_Colour_Maps. These bitmaps are drawn with sharp pixels.
 --
 -- Graphics.Add has no frame and no axes. The function MatrixPlot below adds a frame, thin lines
--- between the elements and the names of the rows and columns, each with Graphics.Add. The colours
--- of lines and text in Graphics.Add are written 0xRRGGBB (red, green, blue), not 0xAABBGGRR as
--- the LineColor of Graphics.Plot; their opacity is the option "Transparancy" (0 to 255).
+-- between the elements and the names of the rows and columns, each with Graphics.Add. Colours of
+-- lines and text are written as everywhere, 0xAARRGGBB with AA the transparency (00 opaque, FF
+-- fully transparent), so 0xRRGGBB is opaque; the option "Transparancy" (0 to 255) adds to it.
 --
 -- The matrices are those of operators on the ten spin orbitals of a d shell, as
 -- OperatorToMatrix returns them (see 01_Introduction_To_Quanty/09_Operators_as_matrices).

@@ -41,9 +41,9 @@ Save(pl, "SeveralCurves_1_default_styles")
 
 -- 2. the same with styles of our own
 pl = Graphics.Plot({Broadened(0.1), Broadened(0.3), Broadened(0.6)}, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame},
-                   {"LineStyle",{ {{"LineWidth",0.001}, {"LineColor",0xFF808080}},
-                                  {{"LineWidth",0.003}, {"LineColor",0xFF0000FF}},
-                                  {{"LineWidth",0.003}, {"LineColor",0xFF00A000}} }}})
+                   {"LineStyle",{ {{"LineWidth",0.001}, {"LineColor",0x00808080}},
+                                  {{"LineWidth",0.003}, {"LineColor",0x00FF0000}},
+                                  {{"LineWidth",0.003}, {"LineColor",0x0000A000}} }}})
 Save(pl, "SeveralCurves_2_own_styles")
 
 -- 3. a Spectra object and a response function in one list; the response function is broadened
@@ -56,8 +56,8 @@ Save(pl, "SeveralCurves_3_spectrum_and_response_function")
 pl = Graphics.Plot({Broadened(0.2), G2/Pi, GammaL = 0.2},
                    {{"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-1.8}, {"Ymax",1.8}, {"FirstYTick",-1.5}, {"dYTick",0.5}, {"YFormat","%.1f"},
                               {"XLabel","energy (eV)"}, {"YLabel","G(E) / pi"}, {"XLMargin",0.1}}},
-                    {"LineStyle",{ {{"LineColor",0xFF0000FF}}, {{"LineColor",0xFF000080}},
-                                   {{"LineColor",0xFFFF8000}}, {{"LineColor",0xFF800000}} }}})
+                    {"LineStyle",{ {{"LineColor",0x00FF0000}}, {{"LineColor",0x00800000}},
+                                   {{"LineColor",0x000080FF}}, {{"LineColor",0x00000080}} }}})
 Save(pl, "SeveralCurves_4_Re_and_Im")
 
 -- 5. a calculation and a measurement, the measured points drawn at their own energies. The
@@ -74,6 +74,6 @@ Calculation = ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",1000
 pl = Graphics.Plot({Calculation, Measurement}, {{"plotIm",false},
                    {"Frame",{{"Xmin",-5}, {"Xmax",5}, {"Ymin",-0.2}, {"Ymax",4.5}, {"FirstYTick",0}, {"dYTick",1}, {"YFormat","%.1f"},
                              {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}, {"YAxis",-10}}},
-                   {"LineStyle",{ {{"LineWidth",0.002}, {"LineColor",0xFF0000FF}},
-                                  {{"LineWidth",0}, {"PointSize",0.004}, {"PointColor",0xFF000000}} }}})
+                   {"LineStyle",{ {{"LineWidth",0.002}, {"LineColor",0x00FF0000}},
+                                  {{"LineWidth",0}, {"PointSize",0.004}, {"PointColor",0x00000000}} }}})
 Save(pl, "SeveralCurves_5_calculation_and_measurement")

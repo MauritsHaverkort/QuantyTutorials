@@ -58,8 +58,10 @@ Save(pl, "Spectra_2_intensity")
 
 -- 3. The style of the lines. LineStyle is a list of styles, each with
 --      LineWidth     the width of the line, as a fraction of the height of the plot (0 for no line)
---      LineColor     the colour as 0xAABBGGRR: alpha (opacity), blue, green, red, two hexadecimal
---                    digits each; 0xFF0000FF is red, 0xFF00A000 green, 0xFFFF0000 blue
+--      LineColor     the colour as 0xAARRGGBB: the transparency AA (00 opaque, FF fully
+--                    transparent), red, green and blue, two hexadecimal digits each. A colour
+--                    written 0xRRGGBB is opaque: 0xFF0000 is red, 0x00A000 green, 0x0000FF blue,
+--                    and 0x80FF0000 a half transparent red
 --      PointSize     the radius of a dot at each data point (0 for no dots)
 --      PointColor    the colour of the dots
 --    Which style goes to which curve: a single spectrum with only its real or its imaginary
@@ -68,8 +70,8 @@ Save(pl, "Spectra_2_intensity")
 pl = Graphics.Plot(Spectrum, {{"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-5.5}, {"Ymax",5.5}, {"FirstYTick",-4}, {"dYTick",2},
                                         {"XLabel","energy (eV)"}, {"YLabel","G(E)"}, {"XLMargin",0.1}}},
                               {"LineStyle",{ {},
-                                             {{"LineWidth",0.004}, {"LineColor",0xFF00A000}},
-                                             {{"LineWidth",0.002}, {"LineColor",0xFF000000}} }}})
+                                             {{"LineWidth",0.004}, {"LineColor",0x0000A000}},
+                                             {{"LineWidth",0.002}, {"LineColor",0x00000000}} }}})
 Save(pl, "Spectra_3_line_style")
 
 -- 4. Dots at the data points instead of a line. With 1000 points dots look like a thick line,
@@ -78,5 +80,5 @@ Coarse = ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",50}, {"Ga
 pl = Graphics.Plot(Coarse, {{"plotRe",false}, {"Negate",true},
                             {"Frame",{{"Xmin",-5}, {"Xmax",5}, {"Ymin",-0.1}, {"Ymax",2.75}, {"FirstYTick",0}, {"dYTick",0.5}, {"YFormat","%.1f"},
                                       {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}, {"YAxis",-10}}},
-                            {"LineStyle",{ {{"LineWidth",0.001}, {"LineColor",0xFF808080}, {"PointSize",0.006}, {"PointColor",0xFF0000FF}} }}})
+                            {"LineStyle",{ {{"LineWidth",0.001}, {"LineColor",0x00808080}, {"PointSize",0.006}, {"PointColor",0x00FF0000}} }}})
 Save(pl, "Spectra_4_points")

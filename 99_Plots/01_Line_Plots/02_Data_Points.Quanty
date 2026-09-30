@@ -45,7 +45,7 @@ Save(pl, "Data_1_line")
 -- 2. the data as dots and no line (LineWidth 0), at the measured energies: the finer steps
 --    near the peaks can be seen
 pl = Graphics.Plot(Data, {{"plotIm",false}, {"Frame",Frame},
-                          {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.005}, {"PointColor",0xFF000000}} }}})
+                          {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.005}, {"PointColor",0x00000000}} }}})
 Save(pl, "Data_2_points")
 
 -- 3. the data minus a background of 0.1 + 0.02 E. Subtracting needs two Spectra objects on the
@@ -57,6 +57,6 @@ Background = {}
 for k = 0, 500 do local E = -5 + 10*k/500 Background[#Background+1] = {E, 0.1 + 0.02*E} end
 Subtracted = Spectra.ToUserdata({ Resample(Data, -5, 5, 500) }) - Spectra.ToUserdata({ Background })
 pl = Graphics.Plot({Data, Subtracted}, {{"plotIm",false}, {"Frame",Frame},
-                   {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.004}, {"PointColor",0xFF808080}},
-                                  {{"LineWidth",0.002}, {"LineColor",0xFF0000FF}} }}})
+                   {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.004}, {"PointColor",0x00808080}},
+                                  {{"LineWidth",0.002}, {"LineColor",0x00FF0000}} }}})
 Save(pl, "Data_3_background_subtracted")

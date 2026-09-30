@@ -9,7 +9,7 @@
 --   Interpolate        true (the default): linear interpolation in energy and between neighbouring
 --                      spectra; false: each pixel takes the nearest point, the boundary between two
 --                      spectra lies half way between them, and the pixels are drawn as sharp squares
---   Color, Saturation  the colour scale: from white to Color (0xAABBGGRR, black by default) as
+--   Color, Saturation  the colour scale: from white to Color (0xRRGGBB, black by default) as
 --                      Saturation times the value goes from 0 to 1
 -- The value is the imaginary part, or the real part with {"plotIm",false}, after Negate and Scale.
 -- Without Ymin and Ymax the map covers all spectra. For other colour scales see 02_Colour_Functions.
@@ -49,7 +49,7 @@ Save(pl, "RIXSMap_1_default")
 -- 2. a larger Saturation shows the weak features, the fluorescence line and the excitation at
 --    1.8 eV, and saturates the strong ones; in blue
 pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy},
-                          {"ColorMap",true}, {"Saturation",2}, {"Color",0xFFC00000}, {"Frame",Frame}})
+                          {"ColorMap",true}, {"Saturation",2}, {"Color",0x0000C0}, {"Frame",Frame}})
 Save(pl, "RIXSMap_2_saturated")
 
 -- 3. without interpolation and with few pixels: each pixel shows the nearest calculated point.
