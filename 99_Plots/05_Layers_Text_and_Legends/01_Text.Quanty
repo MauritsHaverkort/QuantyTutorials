@@ -1,0 +1,109 @@
+-- Text, lines and arrows on a plot
+--
+-- pl.Add adds to a Graphics object pl, for example a plot made by Graphics.Plot:
+--   pl.Add("text", x, y, Options)            a text at the point x, y
+--   pl.Add({{x1,y1}, {x2,y2}, ...}, Options) a line through the points
+-- The points are fractions of the page: (0,0) is its lower left corner and (1,1) its upper
+-- right corner. The options of a text are
+--   Size       the height of the letters, as a fraction of sqrt(width * height) of the page
+--   Alignment  "l", "c" or "r": the point x, y is the left end, the middle or the right end of
+--              the text. y is the base line of the letters.
+--   Angle      the text is turned by Angle (in radians) counterclockwise around the point
+--   Color      0xRRGGBB, see 04_Matrix_Plots for the transparency
+--   Font       the PostScript name of a font, for example "TimesNewRomanPSMT" (the default),
+--              "ArialMT" or "CourierNewPSMT". The ps files use it; many svg viewers do not know
+--              these names and show the text in a font of their own.
+-- and of a line
+--   Color, Line Width (a fraction of sqrt(width * height) of the page), Close (true joins the
+--   last point to the first) and Fill Color (the inside of a closed line).
+--
+-- A point of the plot, x on the horizontal axis and y on the vertical axis, lies on the page at
+-- a fraction XLMargin + (x-Xmin)/(Xmax-Xmin) (1-XLMargin-XRMargin) of the width, and the same for
+-- the height with YLMargin and YRMargin. The function PagePoint below does this, so text can be
+-- written at a point of the plot. The margins of Graphics.Plot are XLMargin = 0.08,
+-- XRMargin = 0.01, YLMargin = 0.113 and YRMargin = 0.014 unless the Frame gives others.
+--
+-- Letters outside ASCII (Greek letters, accents) are written correctly in the svg files but not
+-- in the ps files. Write "omega" or "Delta" in text meant for both.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- the plot range and the margins, used for the Frame and by PagePoint
+Xmin, Xmax, Ymin, Ymax = -4, 4, -0.05, 1.4
+XLMargin, XRMargin, YLMargin, YRMargin = 0.1, 0.01, 0.113, 0.08
+
+-- the point x, y of the plot as a point {px, py} of the page
+function PagePoint(x, y)
+  return {XLMargin + (x-Xmin)/(Xmax-Xmin) * (1-XLMargin-XRMargin),
+          YLMargin + (y-Ymin)/(Ymax-Ymin) * (1-YLMargin-YRMargin)}
+end
+
+-- an arrow on the page pl from the point p0 to the point p1 (points of the page) with a head
+-- of length Head (a fraction of sqrt(width * height) of the page). The head is computed in mm,
+-- as the page is wider than high and a fraction of the width is longer than one of the height.
+function Arrow(pl, p0, p1, Head, Color)
+  local W, H = pl.SizeX, pl.SizeY
+  local dx, dy = (p1[1]-p0[1])*W, (p1[2]-p0[2])*H
+  local L = sqrt(dx*dx + dy*dy)
+  local h = Head * sqrt(W*H)
+  local ux, uy = dx/L, dy/L
+  local function P(a, b) return {p1[1] + (a*ux - b*uy)/W, p1[2] + (a*uy + b*ux)/H} end
+  pl.Add({p0, P(-h,0)}, {{"Color",Color}, {"Line Width",0.002}})
+  pl.Add({p1, P(-h,0.35*h), P(-h,-0.35*h)}, {{"Close",true}, {"Color",Color}, {"Fill Color",Color}, {"Line Width",0.0005}})
+end
+
+-- three poles at -2, 0.5 and 3 with weights 0.3, 0.5 and 0.2, broadened by 0.3
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" }) / Pi
+DOS = ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",1000}, {"GammaL",0.3}})
+Frame = {{"Xmin",Xmin}, {"Xmax",Xmax}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstYTick",0}, {"dYTick",0.2}, {"YFormat","%.1f"},
+         {"XLMargin",XLMargin}, {"XRMargin",XRMargin}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}, {"YAxis",-10},
+         {"XLabel","energy (eV)"}, {"YLabel","density of states"}}
+function PlotDOS() return Graphics.Plot(DOS, {{"plotRe",false}, {"Negate",true}, {"Frame",Frame}}) end
+
+-- 1. a title above the frame, in the middle of the page, and a label above each peak. The
+--    peaks are 2 w / (pi Gamma) high for a pole of weight w.
+pl = PlotDOS()
+pl.Add("Three poles broadened by 0.3 eV", 0.5, 1-0.6*YRMargin, {{"Size",0.035}, {"Alignment","c"}})
+for _, Peak in ipairs({{-2, 0.3, "A"}, {0.5, 0.5, "B"}, {3, 0.2, "C"}}) do
+  local p = PagePoint(Peak[1], 2*Peak[2]/(Pi*0.3) + 0.05)
+  pl.Add(Peak[3], p[1], p[2], {{"Size",0.03}, {"Alignment","c"}})
+end
+Save(pl, "Text_1_title_and_labels")
+
+-- 2. an arrow from a text to a peak, a dashed line at the Fermi energy with a turned label, and
+--    a coloured text. A dashed line is a series of short lines.
+pl = PlotDOS()
+Arrow(pl, PagePoint(-3.2, 1.0), PagePoint(-2.15, 0.66), 0.012, 0x00FF0000)
+local p = PagePoint(-3.2, 1.04)
+pl.Add("weight 0.3", p[1], p[2], {{"Size",0.028}, {"Alignment","c"}, {"Color",0x00FF0000}})
+EF = 1.5
+for y = 0, 1.3, 0.08 do pl.Add({PagePoint(EF, y), PagePoint(EF, y+0.04)}, {{"Color",0x00808080}, {"Line Width",0.0015}}) end
+p = PagePoint(EF-0.08, 1.0)
+pl.Add("Fermi energy", p[1], p[2], {{"Size",0.025}, {"Alignment","c"}, {"Angle",Pi/2}, {"Color",0x00808080}})
+Save(pl, "Text_2_arrow_and_line")
+
+-- 3. what Alignment and Angle do: each text is written at the red point. A page of its own,
+--    made with Graphics.New, 160 mm wide and 100 mm high.
+pl = Graphics.New({{"Canvas.Size.X",160}, {"Canvas.Size.Y",100}})
+function Dot(x, y) pl.Add({"Arc", {x, y}, 0.006}, {{"Close",true}, {"Color",0x00FF0000}, {"Fill Color",0x00FF0000}}) end
+for k, a in ipairs({"l", "c", "r"}) do
+  local y = 0.95 - 0.13*k
+  Dot(0.25, y)
+  pl.Add("Alignment "..a, 0.25, y, {{"Size",0.05}, {"Alignment",a}})
+end
+for _, t in ipairs({{0.05, 0, "0"}, {0.33, Pi/6, "pi/6"}, {0.63, Pi/2, "pi/2"}, {0.72, -Pi/6, "-pi/6"}}) do
+  Dot(t[1], 0.3)
+  pl.Add("Angle "..t[3], t[1], 0.3, {{"Size",0.045}, {"Angle",t[2]}})
+end
+Save(pl, "Text_3_alignment_and_angle")
