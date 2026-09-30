@@ -254,7 +254,8 @@ SaveGraphics(pl, ScriptDirectory.."cPESSpectra")
 
 -- All spectra with Graphics.Plot, the plotting function of Quanty.
 -- plotRe=false plots only the imaginary part and Negate=true plots it with a minus sign.
--- The color of a line in a LineStyle is written as 0xAABBGGRR: alpha (opacity), blue, green, red.
+-- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
+-- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
 -- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
 -- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
@@ -273,7 +274,7 @@ for _,channel in ipairs({"s","d","s+d"}) do
 end
 NR, NC = 3, 3
 pl = Graphics.Plot(cPESSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
-                                 {"LineStyle",{{{"LineWidth",0.008},{"LineColor",0xFF000000}}}},
+                                 {"LineStyle",{{{"LineWidth",0.008},{"LineColor",0x00000000}}}},
                                  {"Frame",{{"Xmin",-20},{"Xmax",25},{"FirstXTick",-20},{"dXTick",10},{"NMinorXTick",0},
                                            {"Ymin",-0.002},{"Ymax",0.04},{"FirstYTick",0},{"dYTick",0.01},{"NMinorYTick",0},
                                            {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},

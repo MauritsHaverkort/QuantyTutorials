@@ -1,0 +1,79 @@
+-- Several curves in one plot
+--
+-- Graphics.Plot draws several curves in one frame when it gets a list of them. The list can
+-- hold Spectra objects of one spectrum each, response functions and lists of points (see
+-- 02_Data_Points), mixed. The response functions are broadened by the fields GammaL and GammaG
+-- of the list and evaluated at PlotPoints (600) energies of the plot range; the Spectra objects
+-- and the lists of points are drawn as they are.
+-- A Spectra object that holds several spectra, as a block response function gives with
+-- ResponseFunction.ToSpectra, is plotted the same way.
+--
+-- The curves take their styles from the list LineStyle in turn. With only the real or only
+-- the imaginary part, curve n takes style n. With both parts, curve n takes style 2n-1 for its
+-- real part and style 2n for its imaginary part. When the list of styles runs out it starts
+-- again from the first; without LineStyle there are three styles, black, red and blue.
+--
+-- The last plot compares a calculation with the measurement of 02_Data_Points.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- three poles at -2, 0.5 and 3 with weights 0.3, 0.5 and 0.2, as in 01_Spectra
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" })
+function Broadened(GammaL) return ResponseFunction.ToSpectra(G/Pi, {{"Emin",-5}, {"Emax",5}, {"NE",1000}, {"GammaL",GammaL}}) end
+
+DOSFrame = {{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.1}, {"Ymax",3.4}, {"FirstYTick",0}, {"dYTick",1}, {"YFormat","%.1f"},
+            {"XLabel","energy (eV)"}, {"YLabel","density of states"}, {"XLMargin",0.1}, {"YAxis",-10}}
+
+-- 1. the same density of states broadened by 0.1, 0.3 and 0.6, in the three default styles
+pl = Graphics.Plot({Broadened(0.1), Broadened(0.3), Broadened(0.6)}, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame}})
+Save(pl, "SeveralCurves_1_default_styles")
+
+-- 2. the same with styles of our own
+pl = Graphics.Plot({Broadened(0.1), Broadened(0.3), Broadened(0.6)}, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame},
+                   {"LineStyle",{ {{"LineWidth",0.001}, {"LineColor",0x00808080}},
+                                  {{"LineWidth",0.003}, {"LineColor",0x00FF0000}},
+                                  {{"LineWidth",0.003}, {"LineColor",0x0000A000}} }}})
+Save(pl, "SeveralCurves_2_own_styles")
+
+-- 3. a Spectra object and a response function in one list; the response function is broadened
+--    by the GammaL of the list. G2 has its poles 0.3 higher than G.
+G2 = ResponseFunction.New({ {0, -1.7, 0.8, 3.3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" })
+pl = Graphics.Plot({Broadened(0.2), G2/Pi, GammaL = 0.2}, {{"plotRe",false}, {"Negate",true}, {"Frame",DOSFrame}})
+Save(pl, "SeveralCurves_3_spectrum_and_response_function")
+
+-- 4. the real and the imaginary part of two curves: styles 1 and 2 for the first, 3 and 4 for the second
+pl = Graphics.Plot({Broadened(0.2), G2/Pi, GammaL = 0.2},
+                   {{"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-1.8}, {"Ymax",1.8}, {"FirstYTick",-1.5}, {"dYTick",0.5}, {"YFormat","%.1f"},
+                              {"XLabel","energy (eV)"}, {"YLabel","G(E) / pi"}, {"XLMargin",0.1}}},
+                    {"LineStyle",{ {{"LineColor",0x00FF0000}}, {{"LineColor",0x00800000}},
+                                   {{"LineColor",0x000080FF}}, {{"LineColor",0x00000080}} }}})
+Save(pl, "SeveralCurves_4_Re_and_Im")
+
+-- 5. a calculation and a measurement, the measured points drawn at their own energies. The
+--    measurement is real, so it is the real part of its points; the calculated spectrum is -Im.
+--    Multiplying a spectrum by I makes -Im its real part, so that both are the real part and one
+--    plot takes them with plotIm=false. The calculation is broadened to the width of the
+--    measurement and put on its background.
+dofile(ScriptDirectory.."../ReadData.Quanty")
+Measurement = ReadTwoColumns(ScriptDirectory.."ExperimentalData.dat")
+-- the background 0.1 + 0.02 E, on the same 1001 energies as the calculation, so the two can be added
+Background = {}
+for k = 0, 1000 do local E = -5 + 10*k/1000 Background[#Background+1] = {E, 0.1 + 0.02*E} end
+Calculation = ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",1000}, {"GammaL",0.25}}) * I + Spectra.ToUserdata({Background})
+pl = Graphics.Plot({Calculation, Measurement}, {{"plotIm",false},
+                   {"Frame",{{"Xmin",-5}, {"Xmax",5}, {"Ymin",-0.2}, {"Ymax",4.5}, {"FirstYTick",0}, {"dYTick",1}, {"YFormat","%.1f"},
+                             {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}, {"YAxis",-10}}},
+                   {"LineStyle",{ {{"LineWidth",0.002}, {"LineColor",0x00FF0000}},
+                                  {{"LineWidth",0}, {"PointSize",0.004}, {"PointColor",0x00000000}} }}})
+Save(pl, "SeveralCurves_5_calculation_and_measurement")

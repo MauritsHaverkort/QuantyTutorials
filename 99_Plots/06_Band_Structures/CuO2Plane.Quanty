@@ -1,0 +1,49 @@
+-- A tight binding model of the CuO2 plane of the cuprates, for the band structure examples:
+-- the Cu dx2-y2 orbital and the O px and py orbitals that point to it (the three band model).
+-- Load it with dofile(ScriptDirectory.."CuO2Plane.Quanty"). It defines
+--   HTB      the tight binding model
+--   kpath    the path G - X - M - G through the Brillouin zone
+--   fCu, fOx, fOy
+--            the characters: the weight of the Cu, the Ox and the Oy orbital in an eigenvector
+--
+-- The lattice constant is the unit of length; Cu is at the origin, one O halfway to the next Cu
+-- along x and one along y. The orbitals are in the order of HTB.Atoms: 1 Cu dx2-y2, 2 Ox px,
+-- 3 Oy py. The energies are in eV.
+
+ed, ep  = -1.0, -3.6    -- the on-site energies of Cu d and O p
+tpd     =  1.3          -- the hopping between Cu dx2-y2 and O p
+tpp     =  0.65         -- the hopping between O px and O py
+
+HTB = NewTightBinding()
+HTB.Name = "CuO2 plane"
+HTB.Cell = {{1,0,0}, {0,1,0}, {0,0,1}}
+HTB.Atoms = { {"Cu", {0,   0,   0}, {{"d", {"x2y2"}}}},
+              {"Ox", {0.5, 0,   0}, {{"p", {"x"}}}},
+              {"Oy", {0,   0.5, 0}, {{"p", {"y"}}}} }
+
+-- Each hopping is {from, to, the vector from the first atom to the second, value}. Quanty adds
+-- every entry once, so a hopping from A to B is given also from B to A, with the opposite vector.
+-- The signs are those of the lobes of the orbitals that overlap.
+Hop = {{"Cu.d", "Cu.d", {0,0,0}, {{ed}}}, {"Ox.p", "Ox.p", {0,0,0}, {{ep}}}, {"Oy.p", "Oy.p", {0,0,0}, {{ep}}}}
+function Bond(a, b, v, t)
+  Hop[#Hop+1] = {a, b, v, {{t}}}
+  Hop[#Hop+1] = {b, a, {-v[1], -v[2], -v[3]}, {{t}}}
+end
+Bond("Cu.d", "Ox.p", { 0.5, 0,   0},  tpd)
+Bond("Cu.d", "Ox.p", {-0.5, 0,   0}, -tpd)
+Bond("Cu.d", "Oy.p", { 0,   0.5, 0}, -tpd)
+Bond("Cu.d", "Oy.p", { 0,  -0.5, 0},  tpd)
+Bond("Ox.p", "Oy.p", {-0.5, 0.5, 0},  tpp)
+Bond("Ox.p", "Oy.p", { 0.5,-0.5, 0},  tpp)
+Bond("Ox.p", "Oy.p", { 0.5, 0.5, 0}, -tpp)
+Bond("Ox.p", "Oy.p", {-0.5,-0.5, 0}, -tpp)
+HTB.Hopping = Hop
+
+-- the path through the Brillouin zone: a label (one letter, see below), the k-point, the number
+-- of points between it and the next one, and so on. G is Gamma, the centre of the zone.
+kpath = { {"G", {0,0,0}}, 100, {"X", {pi,0,0}}, 100, {"M", {pi,pi,0}}, 140, {"G", {0,0,0}} }
+
+-- the characters, functions of the eigenvector p at each k-point: the weight of one orbital
+function fCu(p) return Complex.Re(p[1]*Conjugate(p[1])) end
+function fOx(p) return Complex.Re(p[2]*Conjugate(p[2])) end
+function fOy(p) return Complex.Re(p[3]*Conjugate(p[3])) end

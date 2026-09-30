@@ -1,0 +1,78 @@
+-- Writing plots to files: svg, ps and a viewer for svg files
+--
+-- A Graphics object becomes the text of a file with
+--   Graphics.ToSVG(pl)                         svg, a fixed size
+--   Graphics.ToSVG(pl, {{"RelativeSize",true}}) svg that fills the window it is shown in
+--   Graphics.ToPS(pl)                          encapsulated PostScript (eps)
+-- Quanty does not write the file itself; io.open does, as in the function Save below.
+--
+-- An svg file can be opened in any web browser, and in drawing programs such as Inkscape (to
+-- edit it, or to turn it into a pdf). The examples use RelativeSize, so that a plot fills the
+-- browser window; it is stretched to the shape of the window. The ps file is for LaTeX
+-- (\includegraphics, give the width of the figure) and for printing; ps2pdf -dEPSCrop turns it
+-- into a pdf. PostScript knows no transparency and only the letters of ASCII.
+-- Quanty writes both files in units of 1/10 point, so that a zoom keeps them sharp. Their own
+-- size is therefore ten times the page: 2.97 m by 2.10 m for a page of Graphics.Plot. Give the
+-- size you want, as the width in \includegraphics, or scale the pdf when you print it.
+--
+-- The shape of the page, pl.SizeX by pl.SizeY in mm, is the shape of the plot in both files.
+-- Everything on the page is a fraction of its width, its height or sqrt(width * height), so
+-- a page of another size gives the same plot, larger or smaller, and a page of another shape
+-- the same plot stretched.
+--
+-- Graphics.SVGHTMLViewer() returns two web pages that need no internet connection: a viewer for
+-- one svg file, with buttons for the background and to keep the shape of the plot, and a player
+-- that shows several svg files one after the other, a film. Open them in a browser and choose the
+-- svg files with the button of the page.
+--
+-- The plots and the web pages are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- write a text to the file name in the folder Output
+function WriteFile(name, text)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name, "w"))
+  file:write(text)
+  file:close()
+end
+
+dofile(ScriptDirectory.."../ExampleSpectra.Quanty")
+
+-- the density of states of two levels split by Delta (see 02_Waterfall_Plots)
+function Plot(Delta)
+  return Graphics.Plot(SplittingSeries({Delta}, 0.2), {{"plotRe",false}, {"Negate",true},
+                       {"Frame",{{"Xmin",-2}, {"Xmax",3}, {"Ymin",-0.1}, {"Ymax",3.4}, {"FirstYTick",0}, {"dYTick",1}, {"YFormat","%.1f"},
+                                 {"XLMargin",0.12}, {"YAxis",-10}, {"XLabel","energy (eV)"}, {"YLabel","density of states"}}}})
+end
+
+-- 1. a plot as svg and ps, on the page of Graphics.Plot: A4 in landscape, 297 mm by 210 mm
+pl = Plot(1.5)
+Save(pl, "Export_1_A4")
+print(string.format("the page of Graphics.Plot is %.1f mm by %.1f mm", pl.SizeX, pl.SizeY))
+
+-- 2. the same plot on a page of another shape, 150 mm by 150 mm: the frame, the curves and the
+--    text are stretched with the page
+pl.SizeX, pl.SizeY = 150, 150
+Save(pl, "Export_2_square_page")
+
+-- 3. the same svg file without RelativeSize, of a fixed size of 8427 by 5959 pixels: a browser
+--    shows it at that size, and one scrolls to see all of it
+pl = Plot(1.5)
+WriteFile("Export_3_fixed_size.svg", Graphics.ToSVG(pl))
+
+-- 4. the two web pages of Graphics.SVGHTMLViewer, and a film for the second one: the splitting
+--    Delta from 0 to 3 eV in 13 svg files. In the player choose all Film_*.svg files at once.
+Viewer, Player = Graphics.SVGHTMLViewer()
+WriteFile("Viewer.html", Viewer)
+WriteFile("Player.html", Player)
+for k = 0, 12 do
+  WriteFile(string.format("Film_%02d.svg", k), Graphics.ToSVG(Plot(0.25*k), {{"RelativeSize",true}}))
+end

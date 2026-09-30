@@ -1,0 +1,83 @@
+-- Band structures with a self energy
+--
+-- With a self energy Sigma(omega), for example from a DMFT calculation, a band has no single
+-- energy at each k-point any more: its weight is spread over the poles of the spectral function
+-- A(k, omega) = -Im Tr G(k, omega) / pi, with G(k, omega) = (omega - H(k) - Sigma(omega))^-1.
+-- TightBinding.CalculateBands takes the self energy after the path and returns, for each k-point,
+-- the spectral function as a list of poles, and the characters, Tr[P A(k, omega)] for a character
+-- P, in the same form:
+--   G = TightBinding.CalculateBands(HTB, kpath, Sigma)
+--   G, g1 = TightBinding.CalculateBands(HTB, kpath, Sigma, f1)
+--   G, g1, g2, g3 = TightBinding.CalculateBands(HTB, kpath, Sigma, f1, f2, f3)
+-- Sigma is a response function with the dimension of all orbitals, or a list with one self
+-- energy per atom, 0 for an atom without one. Graphics.PlotBands draws these spectral functions
+-- broadened by GammaL (Lorentzian) and GammaG (Gaussian), with the same colours as for the bands
+-- of 01_Bands, and with the option
+--   Saturation   a band of weight 1 at a k-point is drawn fully in its colour, a band of less
+--                weight fainter; with Saturation s, a weight of 1/s or more is drawn fully
+--                (default 1)
+-- A self energy with many poles makes CalculateBands slow, as it diagonalises a matrix of the
+-- orbitals and all poles at each k-point. Its option {"Method","Mesh"} (with Emin, Emax and NE)
+-- calculates on an energy mesh instead, at a cost that does not depend on the number of poles.
+--
+-- The model, the path and the characters are in the file CuO2Plane.Quanty next to this script.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+dofile(ScriptDirectory.."CuO2Plane.Quanty")
+
+-- The self energy of a Cu d level with a Coulomb repulsion U, filled with one of two electrons,
+-- in the atomic limit: Sigma = U/2 + (U^2/4) / (omega - ed - U/2). It splits the level ed into two
+-- of half the weight, at ed and at ed + U, the lower and the upper Hubbard band. As a list of
+-- poles: the constant U/2, one pole at ed + U/2 with weight U^2/4. The O atoms have none.
+U = 4
+SigmaCu = ResponseFunction.New({ {U/2, ed+U/2}, {U^2/4}, mu = 0, type = "ListOfPoles" })
+Sigma = {SigmaCu, 0, 0}
+
+G, gCu, gOx, gOy = TightBinding.CalculateBands(HTB, kpath, Sigma, fCu, fOx, fOy)
+
+Frame = {{"Ymin",-9}, {"Ymax",5}, {"FirstYTick",-8}, {"dYTick",2}, {"YLabel","energy (eV)"}, {"XLMargin",0.1}}
+Cu = {{"Color",0xFF0000}, {"SecondColor",0x000080}}
+function Options(Extra)
+  local Opt = {{"Frame",Frame}, {"NPixelX",800}, {"NPixelY",500}, {"GammaL",0.1}}
+  for _, o in ipairs(Extra) do Opt[#Opt+1] = o end
+  return Opt
+end
+
+-- 1. the self energy itself, broadened by 0.1 eV: Re Sigma (red), which goes to U/2 far from the
+--    pole at ed + U/2 = 1 eV, and Im Sigma (blue). The real and the imaginary part of one
+--    response function take the styles 2 and 3 of Graphics.Plot, see 01_Line_Plots.
+pl = Graphics.Plot({SigmaCu, GammaL = 0.1}, {{"Frame",{{"Xmin",-9}, {"Xmax",5}, {"Ymin",-12}, {"Ymax",12}, {"FirstYTick",-12}, {"dYTick",4},
+                                                        {"FirstXTick",-8}, {"dXTick",2}, {"XLMargin",0.1}, {"YAxis",-10},
+                                                        {"XLabel","energy (eV)"}, {"YLabel","Sigma (eV)"}}}})
+Save(pl, "SelfEnergy_1_Sigma")
+
+-- 2. the spectral function of the bands. The Cu rich antibonding band of 01_Bands is split in a
+--    lower Hubbard band, between -1 and 0 eV, and an upper Hubbard band, near ed + U = 3 eV. Each
+--    has about half the weight, and is drawn fainter.
+pl = Graphics.PlotBands(kpath, G, Options({}))
+Save(pl, "SelfEnergy_2_spectral_function")
+
+-- 3. with the Cu character, red for Cu and dark blue for O, as in 01_Bands
+pl = Graphics.PlotBands(kpath, G, gCu, Options({Cu[1], Cu[2]}))
+Save(pl, "SelfEnergy_3_Cu_character")
+
+-- 4. with three characters, red (Cu), green (Ox) and blue (Oy)
+pl = Graphics.PlotBands(kpath, G, gCu, gOx, gOy, Options({}))
+Save(pl, "SelfEnergy_4_three_characters")
+
+-- 5. Saturation = 4: bands with a weight of 1/4 or more are drawn fully, which shows the parts of
+--    the Hubbard bands with little weight
+pl = Graphics.PlotBands(kpath, G, gCu, Options({Cu[1], Cu[2], {"Saturation",4}}))
+Save(pl, "SelfEnergy_5_saturation")

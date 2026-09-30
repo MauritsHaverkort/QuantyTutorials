@@ -1,0 +1,57 @@
+-- A waterfall plot of RIXS spectra at their incoming energies
+--
+-- CreateResonantSpectra returns a Spectra object with one spectrum for each incoming energy,
+-- and each spectrum knows its incoming energy, its ResonantEnergy. With the option
+-- UseResonantEnergy Graphics.Plot puts the base line of each spectrum at
+--   WaterfallOffset + ResonantEnergy
+-- so the vertical axis reads the incoming energy, also when the incoming energies are not
+-- equally spaced. WaterfallOffset moves the energies relative to the edge to the energies of
+-- an experiment. UseResonantEnergy needs a Spectra object as the first argument; spectra made
+-- another way get their resonant energy from the field ResonantEnergy of each spectrum in
+-- Spectra.ToUserdata, as in ExampleSpectra.Quanty.
+--
+-- The spectra here are made up (see ExampleSpectra.Quanty in the folder 99_Plots): an elastic
+-- line and an excitation at 1.1 eV that resonate at the edge, an excitation at 1.8 eV that
+-- resonates 2 eV above it, and a fluorescence line at a loss that grows with the incoming
+-- energy. The incoming energies are 0.2 eV apart near the edge and 0.5 eV apart elsewhere.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+dofile(ScriptDirectory.."../ExampleSpectra.Quanty")
+
+-- incoming energies relative to the edge: -3 to -1 in steps of 0.5, -1 to 1 in steps of 0.2,
+-- 1 to 5 in steps of 0.5
+EinList = {}
+for k = 0, 3  do EinList[#EinList+1] = -3 + 0.5*k end
+for k = 0, 9  do EinList[#EinList+1] = -1 + 0.2*k end
+for k = 0, 8  do EinList[#EinList+1] =  1 + 0.5*k end
+RIXS = RIXSSpectra(EinList, {1}, 400)
+
+-- the edge of the experiment, for example the Ni L3 edge of NiO
+EdgeEnergy = 852.7
+
+-- 1. each spectrum at its incoming energy. The spectra are close together near the edge, so
+--    they are drawn small (Scale); their heights are not read from the axis.
+pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy}, {"Scale",0.1},
+                          {"Frame",{{"Xmin",-1}, {"Xmax",7}, {"dYTick",2}, {"XAxis",0}, {"YAxis",-10},
+                                    {"XLabel","energy loss (eV)"}, {"YLabel","incoming energy (eV)"}, {"XLMargin",0.1}}}})
+Save(pl, "Waterfall_4_resonant_energy")
+
+-- 2. the same spectra equally spaced, one above the other with WaterfallShift. The steps in the
+--    incoming energy are no longer visible, the resonances look wider than they are, and the
+--    vertical axis has no meaning.
+pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"WaterfallShift",0.3}, {"Scale",0.1},
+                          {"Frame",{{"Xmin",-1}, {"Xmax",7}, {"YTicks",false}, {"XAxis",-10}, {"YAxis",-10},
+                                    {"XLabel","energy loss (eV)"}, {"YLabel","spectra, equally shifted"}, {"XLMargin",0.06}}}})
+Save(pl, "Waterfall_5_equally_spaced")

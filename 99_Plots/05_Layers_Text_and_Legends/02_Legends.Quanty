@@ -1,0 +1,115 @@
+-- Legends
+--
+-- Graphics.Plot draws no legend. A legend is text and a short piece of line added to the plot
+-- with pl.Add (see 01_Text). The function AddLegend in the file PlottingFunctions.Quanty in the
+-- root of the tutorials does this:
+--   AddLegend(pl, right, top, Entries, LineWidth, Size)
+-- writes a legend whose upper right corner is at the point right, top of the page (fractions
+-- of the page, as for pl.Add). Entries is a list {{title, colour}, ...}: for each a line of
+-- the colour 0xRRGGBB and to the left of it the title. LineWidth is the width of the lines and
+-- Size the size of the text (default 0.022), both as fractions of sqrt(width * height) of the
+-- page. The curves of Graphics.Plot are 0.002 wide unless LineStyle gives other widths.
+--
+-- The second plot has a legend made here, with a box, for lines and for data points; the third
+-- writes a label next to each curve of a waterfall plot instead of a legend.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."../ReadData.Quanty")
+dofile(ScriptDirectory.."../ExampleSpectra.Quanty")
+
+-- the plot range and the margins, used for the Frame and by PagePoint
+Xmin, Xmax, Ymin, Ymax = -4, 4, -0.1, 3.5
+XLMargin, XRMargin, YLMargin, YRMargin = 0.1, 0.01, 0.113, 0.014
+
+-- the point x, y of the plot as a point {px, py} of the page (see 01_Text)
+function PagePoint(x, y)
+  return {XLMargin + (x-Xmin)/(Xmax-Xmin) * (1-XLMargin-XRMargin),
+          YLMargin + (y-Ymin)/(Ymax-Ymin) * (1-YLMargin-YRMargin)}
+end
+
+-- the Frame for the present range and margins, with the options in the list Extra added
+function Frame(YLabel, Extra)
+  local F = {{"Xmin",Xmin}, {"Xmax",Xmax}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstYTick",0}, {"YFormat","%.1f"},
+             {"XLMargin",XLMargin}, {"XRMargin",XRMargin}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}, {"YAxis",-10},
+             {"XLabel","energy (eV)"}, {"YLabel",YLabel}}
+  for _, o in ipairs(Extra) do F[#F+1] = o end
+  return F
+end
+
+-- three poles at -2, 0.5 and 3 with weights 0.3, 0.5 and 0.2
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" }) / Pi
+function Broadened(GammaL) return ResponseFunction.ToSpectra(G, {{"Emin",-5}, {"Emax",5}, {"NE",1000}, {"GammaL",GammaL}}) end
+
+-- 1. three curves in the default styles of Graphics.Plot (black, red, blue, 0.002 wide) and
+--    AddLegend in the upper right corner of the frame, which is at 1-XRMargin, 1-YRMargin
+pl = Graphics.Plot({Broadened(0.1), Broadened(0.3), Broadened(0.6)}, {{"plotRe",false}, {"Negate",true}, {"Frame",Frame("density of states", {{"dYTick",0.5}})}})
+AddLegend(pl, 1-XRMargin, 1-YRMargin, {{"Gamma = 0.1 eV", 0x000000}, {"Gamma = 0.3 eV", 0xFF0000}, {"Gamma = 0.6 eV", 0x0000FF}}, 0.002, 0.028)
+Save(pl, "Legend_1_AddLegend")
+
+-- 2. a legend of our own: a white box with a thin frame and for each entry a piece of line or a
+--    point and the title to its right. The box hides the curves below it, as it is added after
+--    them (see 03_Layers). x, y is the upper left corner of the box and Width its width, as
+--    fractions of the page. Each entry is a table with the fields Title and LineColor and
+--    LineWidth for a line, or PointColor and PointSize for a point, as in LineStyle.
+function Legend(pl, x, y, Width, Entries, Size)
+  Size = Size or 0.022
+  local EmX = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeX   -- the size of the text as a fraction of the page width
+  local EmY = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeY   -- and of the page height
+  local Bottom = y - (1.4*#Entries + 0.6)*EmY
+  pl.Add({{x,y}, {x+Width,y}, {x+Width,Bottom}, {x,Bottom}},
+         {{"Close",true}, {"Color",0x00808080}, {"Fill Color",0x00FFFFFF}, {"Line Width",0.0008}})
+  for i, e in ipairs(Entries) do
+    local ym = y - 1.4*i*EmY + 0.2*EmY               -- the middle of the line of text
+    if e.LineWidth then
+      pl.Add({{x+0.6*EmX,ym}, {x+3.1*EmX,ym}}, {{"Color",e.LineColor or 0x000000}, {"Line Width",e.LineWidth}})
+    end
+    if e.PointSize then
+      pl.Add({"Arc", {x+1.85*EmX,ym}, e.PointSize}, {{"Close",true}, {"Color",e.PointColor or 0x000000}, {"Fill Color",e.PointColor or 0x000000}})
+    end
+    pl.Add(e.Title, x+3.7*EmX, ym-0.33*EmY, {{"Size",Size}, {"Alignment","l"}})
+  end
+end
+
+-- a calculation, broadened to the width of the measurement of 01_Line_Plots/02_Data_Points and
+-- put on its background, and the measurement. See 01_Line_Plots/05_Several_Curves.
+Measurement = ReadTwoColumns(ScriptDirectory.."../01_Line_Plots/ExperimentalData.dat")
+Background = {}
+for k = 0, 1000 do local E = -5 + 10*k/1000 Background[#Background+1] = {E, 0.1 + 0.02*E} end
+Calculation = Pi * Broadened(0.25) * I + Spectra.ToUserdata({Background})
+Styles = { {Title="calculation", LineColor=0x00FF0000, LineWidth=0.002},
+           {Title="measurement", PointColor=0x00000000, PointSize=0.004} }
+Ymin, Ymax = -0.2, 4.5
+pl = Graphics.Plot({Calculation, Measurement}, {{"plotIm",false},
+                   {"Frame",Frame("intensity", {{"dYTick",1}})},
+                   {"LineStyle",{ {{"LineWidth",Styles[1].LineWidth}, {"LineColor",Styles[1].LineColor}},
+                                  {{"LineWidth",0}, {"PointSize",Styles[2].PointSize}, {"PointColor",Styles[2].PointColor}} }}})
+local p = PagePoint(-3.8, 4.3)
+Legend(pl, p[1], p[2], 0.2, Styles, 0.028)
+Save(pl, "Legend_2_own_legend")
+
+-- 3. a waterfall plot with a label at the right of each curve instead of a legend. Curve n has
+--    its base line at WaterfallOffset + (n-1) WaterfallShift, here n-1. There is room for the
+--    labels right of the frame, as XRMargin is larger.
+Deltas = {0, 0.5, 1, 1.5, 2, 2.5, 3}
+Xmin, Xmax, Ymin, Ymax = -2, 3, -0.2, 7
+XRMargin = 0.17
+pl = Graphics.Plot(SplittingSeries(Deltas, 0.2), {{"plotRe",false}, {"Negate",true}, {"WaterfallOffset",0}, {"WaterfallShift",1}, {"Scale",0.3},
+                   {"Frame",Frame("density of states, shifted", {{"YTicks",false}, {"XAxis",-10}})}})
+for n, Delta in ipairs(Deltas) do
+  local p = PagePoint(Xmax, n-1)
+  pl.Add(string.format("Delta = %.1f eV", Delta), p[1]+0.01, p[2], {{"Size",0.028}, {"Alignment","l"}})
+end
+Save(pl, "Legend_3_labels_at_the_curves")
