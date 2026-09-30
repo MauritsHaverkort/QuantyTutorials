@@ -40,3 +40,15 @@ function RIXSSpectra(EinList, Polarisations, NW)
   end
   return Spectra.ToUserdata(All)
 end
+
+-- A list of response functions, the density of states of two levels that split with a parameter
+-- Delta, as a crystal field splits the d levels: two poles at -0.4 Delta and 0.6 Delta with
+-- weights 0.4 and 0.6, divided by pi, for each Delta in the list Deltas. The list has the field
+-- GammaL, so that Graphics.Plot broadens the response functions by it.
+function SplittingSeries(Deltas, GammaL)
+  local Series = {GammaL = GammaL}
+  for _, Delta in ipairs(Deltas) do
+    Series[#Series+1] = ResponseFunction.New({ {0, -0.4*Delta, 0.6*Delta}, {0.4, 0.6}, mu = 0, type = "ListOfPoles" }) / Pi
+  end
+  return Series
+end
