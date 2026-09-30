@@ -1,0 +1,109 @@
+-- Plotting matrices, here the matrices of operators
+--
+-- Graphics.Add adds elements to a Graphics object: lines, curves, arcs, text, and bitmaps. A
+-- matrix becomes a bitmap with one pixel for each element, row 1 at the top, with
+--   Graphics.Add(pl, {"BitMap", {x0, y0}, {x1, y1}, ColorFunction, M})
+-- The bitmap fills the rectangle from the left bottom corner (x0, y0) to the right top corner
+-- (x1, y1). These are fractions of the canvas, which is A4 landscape: 0 to 1 from left to right
+-- and from bottom to top, with the canvas sqrt(2) times wider than high. M is a Matrix object or
+-- a Lua table of tables of real or complex numbers. ColorFunction(Re, Im) gets the real and the
+-- imaginary part of an element and returns its red, green and blue, each between 0 and 1, as
+-- for the colour maps of 03_Colour_Maps. These bitmaps are drawn with sharp pixels.
+--
+-- Graphics.Add has no frame and no axes. The function MatrixPlot below adds a frame, thin lines
+-- between the elements and the names of the rows and columns, each with Graphics.Add. The colours
+-- of lines and text in Graphics.Add are written 0xRRGGBB (red, green, blue), not 0xAABBGGRR as
+-- the LineColor of Graphics.Plot; their opacity is the option "Transparancy" (0 to 255).
+--
+-- The matrices are those of operators on the ten spin orbitals of a d shell, as
+-- OperatorToMatrix returns them (see 01_Introduction_To_Quanty/09_Operators_as_matrices).
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- A Graphics object with the N by N matrices in the list Matrices drawn by the colour function f
+-- as a square with its left bottom corner at (x0, y0) and a width w, a frame, thin lines between
+-- the elements, the names Labels[i] of the rows and columns and a title above it.
+function MatrixPlot(Matrices, N, Labels, f, x0, y0, w, Title)
+  local h = math.sqrt(2) * w        -- the canvas is sqrt(2) times wider than high
+  local Size = 0.022                -- the size of the text
+  local pl = Graphics.New()
+  local BitMap = {"BitMap", {x0, y0}, {x0+w, y0+h}, f}
+  for _, M in ipairs(Matrices) do BitMap[#BitMap+1] = M end
+  pl = Graphics.Add(pl, BitMap)
+  for k = 1, N-1 do
+    pl = Graphics.Add(pl, {{x0 + k*w/N, y0}, {x0 + k*w/N, y0+h}}, {{"Line Width",0.0005}, {"Color",0xC0C0C0}})
+    pl = Graphics.Add(pl, {{x0, y0 + k*h/N}, {x0+w, y0 + k*h/N}}, {{"Line Width",0.0005}, {"Color",0xC0C0C0}})
+  end
+  pl = Graphics.Add(pl, {{x0, y0}, {x0+w, y0}, {x0+w, y0+h}, {x0, y0+h}, {x0, y0}}, {{"Line Width",0.001}})
+  for i = 1, N do
+    -- row i from the top, and column i from the left written upwards
+    pl = Graphics.Add(pl, Labels[i], x0 - 0.01, y0 + h - (i-0.5)*h/N - 0.3*Size, {{"Size",Size}, {"Alignment","r"}})
+    pl = Graphics.Add(pl, Labels[i], x0 + (i-0.5)*w/N + 0.3*Size/math.sqrt(2), y0 + h + 0.01, {{"Size",Size}, {"Alignment","l"}, {"Angle",math.pi/2}})
+  end
+  pl = Graphics.Add(pl, Title, x0 + w/2, y0 + h + 0.13, {{"Size",1.3*Size}, {"Alignment","c"}})
+  return pl
+end
+
+-- the ten spin orbitals of a d shell: index 2k is spin down and 2k+1 spin up, both with m = k-2
+NF = 10
+IndexDn = {0, 2, 4, 6, 8}
+IndexUp = {1, 3, 5, 7, 9}
+Labels = {}
+for k = 0, 4 do
+  Labels[2*k+1] = "m="..(k-2).." dn"
+  Labels[2*k+2] = "m="..(k-2).." up"
+end
+
+-- 1. the one particle Hamiltonian of a d shell with a spin-orbit coupling of 0.08 eV and a cubic
+--    crystal field with 10Dq = 1 eV. Its elements are real, from -0.44 to 0.6 eV; the colour scale
+--    runs from blue (-0.6) over white (0) to red (0.6).
+H = 0.08 * NewOperator("ldots", NF, IndexUp, IndexDn)
+  + NewOperator("CF", NF, IndexUp, IndexDn, PotentialExpandedOnClm("Oh", 2, {0.6, -0.4}))
+Signed = function(Re, Im)
+  local v = math.max(-1, math.min(1, Re/0.6))
+  if v > 0 then return 1, 1-v, 1-v else return 1+v, 1+v, 1 end
+end
+pl = MatrixPlot({OperatorToMatrix(H)}, NF, Labels, Signed, 0.28, 0.07, 0.5, "H (blue -0.6 eV, white 0, red 0.6 eV)")
+Save(pl, "Matrix_1_Hamiltonian")
+
+-- 2. the operator Ly, whose elements are imaginary. The colour shows the phase of an element,
+--    its brightness the size: +i is violet, -i green, 0 black. The element in row 1 and column 3,
+--    <m=-2 dn| Ly |m=-1 dn>, is +i.
+function HSV(h, s, v)
+  -- h from 0 to 1 around the colour circle, s and v from 0 to 1
+  local i = math.floor(6*h) % 6
+  local f = 6*h - math.floor(6*h)
+  local p, q, t = v*(1-s), v*(1-f*s), v*(1-(1-f)*s)
+  if i == 0 then return v, t, p elseif i == 1 then return q, v, p elseif i == 2 then return p, v, t
+  elseif i == 3 then return p, q, v elseif i == 4 then return t, p, v else return v, p, q end
+end
+PhaseAndSize = function(Re, Im)
+  return HSV((math.atan2(Im, Re) + math.pi) / (2*math.pi), 1, math.min(1, math.sqrt(Re*Re + Im*Im) / 1.5))
+end
+Ly = NewOperator("Ly", NF, IndexUp, IndexDn)
+pl = MatrixPlot({OperatorToMatrix(Ly)}, NF, Labels, PhaseAndSize, 0.28, 0.07, 0.5, "Ly (colour: phase, brightness: size)")
+Save(pl, "Matrix_2_Ly_phase_and_size")
+
+-- 3. one picture of three matrices: the colour function gets the real and imaginary parts of the
+--    element of each matrix, (Re M1, Im M1, Re M2, Im M2, Re M3, Im M3). Here the size of an
+--    element of Lx gives the red, of Ly the green and of Lz the blue: Lz is diagonal (blue),
+--    Lx and Ly couple m to m+1 and m-1 alike (red and green together give yellow).
+Lx = NewOperator("Lx", NF, IndexUp, IndexDn)
+Lz = NewOperator("Lz", NF, IndexUp, IndexDn)
+LxLyLz = function(ReX, ImX, ReY, ImY, ReZ, ImZ)
+  return math.sqrt(ReX^2 + ImX^2) / 2, math.sqrt(ReY^2 + ImY^2) / 2, math.sqrt(ReZ^2 + ImZ^2) / 2
+end
+pl = MatrixPlot({OperatorToMatrix(Lx), OperatorToMatrix(Ly), OperatorToMatrix(Lz)}, NF, Labels, LxLyLz, 0.28, 0.07, 0.5,
+                "|Lx| red, |Ly| green, |Lz| blue")
+Save(pl, "Matrix_3_Lx_Ly_Lz")

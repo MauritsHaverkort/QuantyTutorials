@@ -1,0 +1,86 @@
+-- Bitmaps from tables of pixels, transparency, and bitmaps in layers above and below a plot
+--
+-- A bitmap can also be given pixel by pixel:
+--   Graphics.Add(pl, {"BitMap", {x0, y0}, {x1, y1}, Pixels})
+--   Graphics.Add(pl, {"BitMap", {x0, y0}, {x1, y1}, Pixels, TransparentColour})
+-- Pixels is a table of rows, row 1 at the top, and each pixel is a grey value g, {g}, {r, g, b}
+-- or {r, g, b, alpha}, whole numbers from 0 to 255 (values outside are clipped). The pixels with
+-- the red, green and blue of TransparentColour, given as a pixel, become transparent, or get the
+-- alpha of TransparentColour if it has one. These bitmaps are drawn smoothed; the option
+-- {{"Pixelated",true}} of Graphics.Add draws them with sharp pixels.
+--
+-- Two Graphics objects are combined with +: in G1 + G2 the elements of G2 are drawn on top of
+-- those of G1. Within one Graphics object bitmaps are drawn first, then lines and text.
+--
+-- Transparency works in the svg files. PostScript has no transparency: there transparent and
+-- partly transparent pixels are drawn opaque. A bitmap in a layer below a plot needs none.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- 1. two bitmaps given pixel by pixel: grey values of cos(x) cos(y), and colours that change from
+--    red to green to the right and get more blue to the bottom
+Grey, Colour = {}, {}
+for i = 1, 40 do
+  Grey[i], Colour[i] = {}, {}
+  for j = 1, 40 do
+    Grey[i][j]   = math.floor(127.5 * (1 + math.cos(j/40*2*math.pi) * math.cos(i/40*2*math.pi)))
+    Colour[i][j] = {math.floor(255*(1-j/40)), math.floor(255*j/40), math.floor(255*i/40)}
+  end
+end
+w = 0.35
+pl = Graphics.New()
+pl = Graphics.Add(pl, {"BitMap", {0.1, 0.2}, {0.1+w, 0.2+math.sqrt(2)*w}, Grey})
+pl = Graphics.Add(pl, {"BitMap", {0.55, 0.2}, {0.55+w, 0.2+math.sqrt(2)*w}, Colour})
+pl = Graphics.Add(pl, "grey values", 0.1+w/2, 0.12, {{"Size",0.03}, {"Alignment","c"}})
+pl = Graphics.Add(pl, "red, green and blue", 0.55+w/2, 0.12, {{"Size",0.03}, {"Alignment","c"}})
+Save(pl, "Pixels_1_grey_and_colour")
+
+-- A spectrum to draw bitmaps below and above: three peaks, as in 01_Line_Plots/01_Spectra
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" }) / Pi
+Xmin, Xmax, Ymin, Ymax = -4, 4, -0.1, 1.8
+XLMargin = 0.1
+Spectrum = Graphics.Plot(G, 0.2, {{"plotRe",false}, {"Negate",true},
+                                  {"Frame",{{"Xmin",Xmin}, {"Xmax",Xmax}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstYTick",0}, {"dYTick",0.5},
+                                            {"YFormat","%.1f"}, {"XAxis",0}, {"YAxis",-10}, {"XLMargin",XLMargin},
+                                            {"XLabel","energy (eV)"}, {"YLabel","intensity"}}}})
+-- Graphics.Add works in fractions of the canvas, Graphics.Plot in the units of the data. With the
+-- margins of the frame (XLMargin left and the default 0.01 right of the width, the default
+-- 0.08 sqrt(2) below and 0.01 sqrt(2) above of the height) a point of the data lies on the canvas at
+function CanvasX(x) return XLMargin + (1 - XLMargin - 0.01) * (x - Xmin) / (Xmax - Xmin) end
+function CanvasY(y) return 0.08*math.sqrt(2) + (1 - 0.09*math.sqrt(2)) * (y - Ymin) / (Ymax - Ymin) end
+
+-- 2. a light yellow band behind the energies from 0 to 1 eV: a bitmap of one pixel in a layer
+--    below the plot. It covers nothing, so it needs no transparency and looks the same in PostScript.
+Band = Graphics.Add(Graphics.New(), {"BitMap", {CanvasX(0), CanvasY(Ymin)}, {CanvasX(1), CanvasY(Ymax)}, {{{255, 240, 170}}}})
+Save(Band + Spectrum, "Pixels_2_band_below")
+
+-- 3. on top of the plot: an arrow of pixels on a white background, pointing at the middle peak,
+--    with white as the transparent colour, and a half transparent band (alpha 80 of 255) over the
+--    peak at 3 eV. The arrow overlaps the top of the peak, which shows through its white pixels.
+--    Both let the plot shine through in the svg file; in the ps file they are opaque.
+Picture = { "...XXX...",
+            "...XXX...",
+            "...XXX...",
+            ".XXXXXXX.",
+            "..XXXXX..",
+            "...XXX...",
+            "....X...." }
+Arrow = {}
+for i, Row in ipairs(Picture) do
+  Arrow[i] = {}
+  for j = 1, #Row do Arrow[i][j] = (Row:sub(j, j) == "X") and {200, 0, 0} or {255, 255, 255} end
+end
+Top = Graphics.Add(Graphics.New(), {"BitMap", {CanvasX(0.1), CanvasY(1.3)}, {CanvasX(0.9), CanvasY(1.75)}, Arrow, {255, 255, 255}}, {{"Pixelated",true}})
+Top = Graphics.Add(Top, {"BitMap", {CanvasX(2.5), CanvasY(Ymin)}, {CanvasX(3.5), CanvasY(Ymax)}, {{{0, 120, 255, 80}}}})
+Save(Spectrum + Top, "Pixels_3_transparency_above")
