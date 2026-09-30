@@ -1,0 +1,75 @@
+-- Band structures
+--
+-- TightBinding.CalculateBands(HTB, kpath) calculates the band energies of a tight binding model
+-- along a path through the Brillouin zone, and Graphics.PlotBands(kpath, E, Options) plots them:
+--   E = TightBinding.CalculateBands(HTB, kpath)                    the energies
+--   E, c1 = TightBinding.CalculateBands(HTB, kpath, f1)            and one character
+--   E, c1, c2, c3 = TightBinding.CalculateBands(HTB, kpath, f1, f2, f3)
+-- A character f is a function of the eigenvector p at a k-point that returns a number between 0
+-- and 1, for example the weight of one orbital, or a Matrix P, whose character is p^dag P p.
+--
+-- Graphics.PlotBands(kpath, E, c1, Options) colours a band with character c1 = 1 in Color and one
+-- with c1 = 0 in SecondColor, and mixes the two in between. Graphics.PlotBands(kpath, E, c1, c2,
+-- c3, Options) mixes red, green and blue in the amounts c1, c2 and c3. The options are
+--   Color                 0xRRGGBB, the colour of the bands, or with one character the colour
+--                         of character 1 (default dark blue 0x000080)
+--   SecondColor           the colour of character 0 (default red 0xFF0000)
+--   LineWidth             the width of the bands, a fraction of sqrt(width * height) of the page
+--                         (default 0.002)
+--   GammaL, GammaG        broaden the bands by a Lorentzian and a Gaussian, see the last plot
+--   Frame                 the frame as for Graphics.Plot, with Ymin, Ymax, dYTick, YLabel, ...;
+--                         the horizontal axis is the path, with a tick at each of its points
+--   NPixelX, NPixelY      the bands are a bitmap of NPixelX by NPixelY pixels (default 1000 by
+--                         1000, an svg file of 5 MB; 800 by 500, as below, give 2 MB)
+-- The labels of the points of the path are written with one letter: "Gamma" would be "G".
+--
+-- The model, the path and the characters are in the file CuO2Plane.Quanty next to this script.
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+dofile(ScriptDirectory.."CuO2Plane.Quanty")
+
+E, cCu, cOx, cOy = TightBinding.CalculateBands(HTB, kpath, fCu, fOx, fOy)
+
+Frame = {{"Ymin",-9}, {"Ymax",2}, {"FirstYTick",-8}, {"dYTick",2}, {"YLabel","energy (eV)"}, {"XLMargin",0.1}}
+Pixels = {{"NPixelX",800}, {"NPixelY",500}}
+function Options(Extra)
+  local Opt = {{"Frame",Frame}}
+  for _, o in ipairs(Pixels) do Opt[#Opt+1] = o end
+  for _, o in ipairs(Extra) do Opt[#Opt+1] = o end
+  return Opt
+end
+
+-- 1. the three bands: bonding (lowest), non bonding and antibonding (highest) combinations of
+--    Cu d and O p
+pl = Graphics.PlotBands(kpath, E, Options({}))
+Save(pl, "Bands_1_energies")
+
+-- 2. the Cu character, red for Cu (Color, character 1) and dark blue for O (SecondColor,
+--    character 0). The antibonding band, at the top, is mostly Cu, and all Cu at G, where
+--    dx2-y2 does not mix with the O orbitals; the non bonding band has no Cu at all.
+Cu = {{"Color",0xFF0000}, {"SecondColor",0x000080}}
+pl = Graphics.PlotBands(kpath, E, cCu, Options({{"LineWidth",0.004}, Cu[1], Cu[2]}))
+Save(pl, "Bands_2_Cu_character")
+
+-- 3. three characters as red (Cu), green (Ox) and blue (Oy): along G-X the non bonding band is
+--    Oy, the bonding and antibonding bands mix Cu with Ox
+pl = Graphics.PlotBands(kpath, E, cCu, cOx, cOy, Options({{"LineWidth",0.004}}))
+Save(pl, "Bands_3_three_characters")
+
+-- 4. the bands broadened by a Lorentzian of GammaL = 0.1 eV (full width at half maximum), as a
+--    spectral function: the intensity shows how much weight is at each energy. With a
+--    character the colour goes from SecondColor to Color as before.
+pl = Graphics.PlotBands(kpath, E, cCu, Options({{"GammaL",0.1}, Cu[1], Cu[2]}))
+Save(pl, "Bands_4_broadened")
