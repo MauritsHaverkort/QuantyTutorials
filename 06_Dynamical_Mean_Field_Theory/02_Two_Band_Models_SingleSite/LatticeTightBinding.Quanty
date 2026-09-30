@@ -1,0 +1,145 @@
+-- ---------------------------------------------------------------------------
+--  LatticeTightBinding.Quanty
+--
+--  XXX tight binding models, two orbitals per site, no spin:
+--
+--      H = HTB.spchain(epsilons, epsilonp, sssigma, ppsigma, spsigma)        1D chain with an even and odd orbital
+--
+--  with epsilon the onsite energy, ll'lambda the hopping to the nearest neighbours
+--
+--  Hopping between two s orbitals gives t = sssigma < 0
+--  For other orbitals one needs to look at the sign of the lobes of the angular 
+--  wave functions. We use the Slater Koster parametrization
+--
+--  Each of the XXX cases defines the tight binding model using the build in
+--  methods of Quanty: TightBinding.New, then Cell, Atoms and Hopping.  
+--
+--  Two conventions, both of which bite if you get them wrong.
+--
+--  Quanty builds, in Tight_Binding/Tight_Binding_lib.cpp,
+--
+--      H(k)_ij = sum_T Hop_ij(T) exp( I k . (r_i - r_j + T) )
+--
+--  and it adds each entry of the hopping list exactly once.  It does NOT add
+--  the hermitian conjugate for you, so every bond appears twice below, once
+--  as +T and once as -T.  Leaving out the second one gives a non hermitian
+--  H(k) and no warning.
+--
+--  Units are set to "Absolute", the Quanty default, so T is a cartesian
+--  vector.  Quanty checks that every T is a lattice vector, an integer
+--  combination of the cell vectors, and stops with an error if it is not.
+--
+--  Sign convention: the hopping matrix element is ll'lambd, so
+--
+--      E(k) = epsilon + \sum_{l,l'} sum_{d in NN} ll'lambda exp(I k.d) 
+--
+--  A negative (positive) ll'sigma puts the band minimum (maximum) at Gamma on the 
+--  chain, the square and the simple cubic lattice.
+-- ---------------------------------------------------------------------------
+
+HTB     = {}    -- the six constructors
+Lattice = {}    -- what the rest of the tutorial needs to know about each
+
+Lattice.Names = {"spchain","PAMsc"}
+
+-- Dim  is the number of directions along which the lattice disperses.  A one
+--      or two dimensional lattice still has three cell vectors, Quanty always
+--      works in three dimensions, but there is no hopping along the others,
+--      so a single k point suffices there.
+-- EBand is the band, in units of t, for tp = 0 and t > 0.  Dividing t by
+--      EBand[2] - EBand[1] gives a band of width one.  Negative t mirrors the
+--      band, which changes nothing for the first four lattices and everything
+--      for the triangular and the fcc one.
+-- Path is a high symmetry path, ready to hand to TightBinding.CalculateBands
+--      and Graphics.PlotBands.  Quanty wants
+--          {label, k}, N, {label, k}, N, ... , {label, k}
+--      with k cartesian and N the number of points on the segment that
+--      follows, so the list always has an odd length.  N is roughly 100 per
+--      Pi of path length, which keeps the horizontal axis of a band plot to
+--      scale.  The labels are single characters because Quanty stores the
+--      label of a band structure point as one char.
+
+-- ---------------------------------------------------------------------------
+--  1D chain with s and p orbital.  z = 2, z' = 2, band -2t .. 2t, W = 4|t|
+-- ---------------------------------------------------------------------------
+
+Lattice.spchain = {Dim = 1, EBand = {-2,2}, Path = {{"X",{-Pi,0,0}}, 100, {"G",{0,0,0}}, 100, {"X",{Pi,0,0}}}}
+
+function HTB.spchain(epsilons, epsilonp, sssigma, ppsigma, spsigma)
+  local H = TightBinding.New()
+  H.Name  = "1D chain with s and p orbital"
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
+  H.Cell  = {{1,0,0},
+             {0,1,0},
+             {0,0,1}}
+  H.Atoms = {{"A", {0,0,0}, {{"s", {"0"}}, {"p", {"0"}}}}}
+  H.Hopping = {{"A.s","A.s",{ 0,0,0},{{epsilons}}},
+               {"A.p","A.p",{ 0,0,0},{{epsilonp}}},
+               -- two nearest neighbours, at +-x for the s orbital
+               {"A.s","A.s",{ 1,0,0},{{sssigma}}},
+               {"A.s","A.s",{-1,0,0},{{sssigma}}},
+               -- two nearest neighbours, at +-x for the p orbital
+               {"A.p","A.p",{ 1,0,0},{{ppsigma}}},
+               {"A.p","A.p",{-1,0,0},{{ppsigma}}},
+               -- two nearest neighbours with two orders of the s and p orbital, at +-x for the s-p orbital
+               -- note that hopping from an s to p orbital in the positive direction is spsigma, in the negative directin -spsigma
+               {"A.s","A.p",{ 1,0,0},{{ spsigma}}},
+               {"A.s","A.p",{-1,0,0},{{-spsigma}}},
+               {"A.p","A.s",{ 1,0,0},{{-spsigma}}},
+               {"A.p","A.s",{-1,0,0},{{ spsigma}}}
+               }
+  return H
+end
+
+-- ---------------------------------------------------------------------------
+--  3D simple cubic lattice with flat band and dispersive band.  z = 6, z' = 12, band -6t .. 6t, W = 12|t|
+-- ---------------------------------------------------------------------------
+
+Lattice.PAMsc = {Dim = 3, EBand = {-6,6},
+              Path = {{"G",{0,0,0}},    100,
+                      {"X",{Pi,0,0}},   100,
+                      {"M",{Pi,Pi,0}},  141,
+                      {"G",{0,0,0}},    173,
+                      {"R",{Pi,Pi,Pi}}, 141,
+                      {"X",{Pi,0,0}}}}
+
+function HTB.PAMsc(epsilon1, epsilon2, t1, t2, t12)
+  local H = TightBinding.New()
+  H.Name  = "2-band 3D simple cubic lattice"
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
+  H.Cell  = {{1,0,0},
+             {0,1,0},
+             {0,0,1}}
+  H.Atoms = {{"A", {0,0,0}, {{"s1", {"0"}}, {"s2", {"0"}}}}}
+  H.Hopping = {{"A.s1","A.s1",{ 0, 0, 0},{{epsilon1}}},
+               {"A.s2","A.s2",{ 0, 0, 0},{{epsilon2}}},
+               -- six nearest neighbours, the faces of the cube
+               {"A.s1","A.s1",{ 1, 0, 0},{{t1 }}},
+               {"A.s1","A.s1",{-1, 0, 0},{{t1 }}},
+               {"A.s1","A.s1",{ 0, 1, 0},{{t1 }}},
+               {"A.s1","A.s1",{ 0,-1, 0},{{t1 }}},
+               {"A.s1","A.s1",{ 0, 0, 1},{{t1 }}},
+               {"A.s1","A.s1",{ 0, 0,-1},{{t1 }}},
+               
+               {"A.s2","A.s2",{ 1, 0, 0},{{t2 }}},
+               {"A.s2","A.s2",{-1, 0, 0},{{t2 }}},
+               {"A.s2","A.s2",{ 0, 1, 0},{{t2 }}},
+               {"A.s2","A.s2",{ 0,-1, 0},{{t2 }}},
+               {"A.s2","A.s2",{ 0, 0, 1},{{t2 }}},
+               {"A.s2","A.s2",{ 0, 0,-1},{{t2 }}},
+               
+               {"A.s1","A.s2",{ 1, 0, 0},{{t12}}},
+               {"A.s1","A.s2",{-1, 0, 0},{{t12}}},
+               {"A.s1","A.s2",{ 0, 1, 0},{{t12}}},
+               {"A.s1","A.s2",{ 0,-1, 0},{{t12}}},
+               {"A.s1","A.s2",{ 0, 0, 1},{{t12}}},
+               {"A.s1","A.s2",{ 0, 0,-1},{{t12}}},
+               {"A.s2","A.s1",{ 1, 0, 0},{{t12}}},
+               {"A.s2","A.s1",{-1, 0, 0},{{t12}}},
+               {"A.s2","A.s1",{ 0, 1, 0},{{t12}}},
+               {"A.s2","A.s1",{ 0,-1, 0},{{t12}}},
+               {"A.s2","A.s1",{ 0, 0, 1},{{t12}}},
+               {"A.s2","A.s1",{ 0, 0,-1},{{t12}}}
+               }
+  return H
+end
