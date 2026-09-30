@@ -1,0 +1,70 @@
+-- Saving a Graphics object, reading it back and changing it
+--
+-- io.put(directory, "name") writes the global variable name to a file in the folder directory
+-- (made if it does not exist), and io.get(directory, "name") reads it back, also in another
+-- script or another session. This works for a Graphics object as for a Spectra object, a
+-- response function or a Lua table. The file is a Lua script: capital letters in its name are
+-- written as ^ and a small letter, so that name and Name are different files on every system;
+-- the variable SavedPlot is in the file ^saved^plot.Quanty.
+--
+-- It is often better to save what was calculated, the Spectra object or the response function,
+-- than the plot: then the plot can be made again with other options. Saving a Graphics object
+-- keeps a plot that took long to make, or one that was put together by hand.
+--
+-- Graphics.ToTable(pl) gives the content of a Graphics object as a Lua table, and
+-- Graphics.New(T) makes a Graphics object from such a table:
+--   { CanvasSize = {x, y}, CanvasOrigin = {x, y},        the page and its position, in mm
+--     Line   = { {Color=, Width=, Point={{x,y}, ...}, CloseAndFill=, FillColor=}, ... },
+--     Curve  = { ... }, Arc = { ... }, BitMap = { ... },
+--     Text   = { {Color=, Point={x,y}, Angle=, Alignment=, Size=, String=, Font=}, ... },
+--     Layer  = { table of layer 1, table of layer 2, ... } }
+-- A colour is the number 0xAARRGGBB, AA the transparency. So a plot can be changed after it was
+-- made: another colour, another text. Lists that are empty are left out of the table.
+--
+-- The plots and the saved Graphics object are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+-- three poles at -2, 0.5 and 3 with weights 0.3, 0.5 and 0.2, broadened by 0.3 (see 01_Line_Plots)
+G = ResponseFunction.New({ {0, -2, 0.5, 3}, {0.3, 0.5, 0.2}, mu = 0, type = "ListOfPoles" }) / Pi
+pl = Graphics.Plot({G, GammaL = 0.3}, {{"plotRe",false}, {"Negate",true},
+                   {"Frame",{{"Xmin",-4}, {"Xmax",4}, {"Ymin",-0.05}, {"Ymax",1.4}, {"FirstYTick",0}, {"dYTick",0.2}, {"YFormat","%.1f"},
+                             {"XLMargin",0.1}, {"YAxis",-10}, {"XLabel","energy (eV)"}, {"YLabel","density of states"}}}})
+Save(pl, "Saved_1_plot")
+
+-- 1. save the plot, forget it and read it back. The Graphics object that is read back gives the
+--    same svg as the one that was saved.
+SavedPlot = pl
+io.put(ScriptDirectory.."Output", "SavedPlot")
+SavedPlot = nil
+io.get(ScriptDirectory.."Output", "SavedPlot")
+if Graphics.ToSVG(SavedPlot) ~= Graphics.ToSVG(pl) then error("the plot read back differs from the plot saved") end
+print("the plot read back from Output/^saved^plot.Quanty is the same as the plot saved")
+
+-- 2. the content of the plot as a Lua table
+T = Graphics.ToTable(SavedPlot)
+print(string.format("the page is %.1f mm by %.1f mm and holds %d lines and %d texts",
+                    T.CanvasSize[1], T.CanvasSize[2], #T.Line, #T.Text))
+
+-- 3. change the plot: the curve is the line with many points (the other lines are the frame and
+--    its ticks); it becomes red and thicker. The label of the horizontal axis gets another text.
+for _, L in ipairs(T.Line) do
+  if #L.Point > 100 then
+    L.Color = 0x00FF0000
+    L.Width = 0.004
+  end
+end
+for _, t in ipairs(T.Text) do
+  if t.String == "energy (eV)" then t.String = "E - EF (eV)" end
+end
+Edited = Graphics.New(T)
+Save(Edited, "Saved_2_edited")
