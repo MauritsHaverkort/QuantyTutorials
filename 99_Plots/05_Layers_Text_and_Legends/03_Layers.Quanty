@@ -10,6 +10,7 @@
 --   G.SizeX, G.SizeY       the width and the height of G (a plot of Graphics.Plot is an A4 page
 --                          in landscape, 297 mm by 210 mm)
 --   G.OriginX, G.OriginY   the position of its lower left corner on the page (default 0, 0)
+-- Setting them moves or resizes G together with all layers in it.
 -- The points of pl.Add, the sizes of text and the widths of lines are fractions of the layer
 -- they are in, so a plot keeps its look when it is made smaller, only everything is smaller.
 -- A new, empty page is made by Graphics.New({{"Canvas.Size.X",width}, {"Canvas.Size.Y",height}}).
@@ -29,6 +30,8 @@
 --                       a plot of Graphics.Plot with Nrow and Ncolumn, whose panels are its
 --                       layers 1 to Nrow*Ncolumn, from left to right and top to bottom
 -- The points are fractions of that layer, which for an inset or a panel is not the whole page.
+--
+-- A plot, or one of its layers, can also be turned: see 04_Rotate.
 --
 -- The plots are written to the folder Output next to this script.
 
