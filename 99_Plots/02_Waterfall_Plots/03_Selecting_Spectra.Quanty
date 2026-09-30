@@ -1,0 +1,66 @@
+-- Plotting part of a large set of spectra
+--
+-- A RIXS calculation often gives one Spectra object with the spectra for several incoming
+-- polarisations, initial states and outgoing polarisations, each at all incoming energies.
+-- The options SpectraStart, SpectraStep and SpectraStop plot a part of them: spectrum
+-- SpectraStart, SpectraStart + SpectraStep, ... up to SpectraStop, counted from 1 and including
+-- SpectraStop, as in a Lua loop "for n = Start, Stop, Step". The spectra are not copied, and the
+-- waterfall options and the line styles count the plotted spectra only.
+--
+-- The order of the spectra is that of the calculation. The made-up spectra here (see
+-- ExampleSpectra.Quanty in the folder 99_Plots) have the incoming energy running fastest, as
+-- CreateResonantSpectra stores them: spectra 1 to 41 are polarisation 1, spectra 42 to 82
+-- polarisation 2. For spectra of your own the resonant energies show the order:
+--   for n, S in ipairs(Spectra.ToTable(RIXS)) do print(n, S.ResonantEnergy) end
+--
+-- The plots are written to the folder Output next to this script.
+
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
+function Save(pl, name)
+  local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+  file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
+  file:write(Graphics.ToPS(pl))
+  file:close()
+end
+
+dofile(ScriptDirectory.."../ExampleSpectra.Quanty")
+
+-- 41 incoming energies from -3 to 5 eV relative to the edge, for two polarisations
+NEin = 41
+EinList = {}
+for k = 0, NEin-1 do EinList[#EinList+1] = -3 + 8*k/(NEin-1) end
+RIXS = RIXSSpectra(EinList, {1, 2}, 400)
+EdgeEnergy = 852.7
+
+-- the options that all plots below share
+function Options(Extra)
+  local Opt = {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",EdgeEnergy}, {"Scale",0.1},
+               {"Frame",{{"Xmin",-1}, {"Xmax",7}, {"dYTick",2}, {"XAxis",-10}, {"YAxis",-10},
+                         {"XLabel","energy loss (eV)"}, {"YLabel","incoming energy (eV)"}, {"XLMargin",0.1}}}}
+  for _, o in ipairs(Extra) do Opt[#Opt+1] = o end
+  return Opt
+end
+
+-- 1. polarisation 1: spectra 1 to 41
+pl = Graphics.Plot(RIXS, Options({{"SpectraStart",1}, {"SpectraStop",NEin}}))
+Save(pl, "Selecting_1_polarisation_1")
+
+-- 2. polarisation 2: spectra 42 to 82. The excitation at 1.8 eV is stronger.
+pl = Graphics.Plot(RIXS, Options({{"SpectraStart",NEin+1}, {"SpectraStop",2*NEin}}))
+Save(pl, "Selecting_2_polarisation_2")
+
+-- 3. every fourth incoming energy of polarisation 2, drawn larger
+pl = Graphics.Plot(RIXS, Options({{"SpectraStart",NEin+1}, {"SpectraStep",4}, {"SpectraStop",2*NEin}, {"Scale",0.25}}))
+Save(pl, "Selecting_3_every_fourth")
+
+-- 4. the two polarisations at one incoming energy, at the edge (spectrum 16 is Ein = 0): spectra
+--    16 and 16 + 41 = 57. Without the waterfall options they lie on top of each other.
+Edge = 16
+pl = Graphics.Plot(RIXS, {{"plotRe",false}, {"Negate",true}, {"SpectraStart",Edge}, {"SpectraStep",NEin},
+                          {"LineStyle",{ {{"LineColor",0xFF0000FF}}, {{"LineColor",0xFFFF0000}} }},
+                          {"Frame",{{"Xmin",-1}, {"Xmax",7}, {"Ymin",-0.2}, {"Ymax",6.5}, {"FirstYTick",0}, {"dYTick",1}, {"YAxis",-10},
+                                    {"XLabel","energy loss (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}}}})
+Save(pl, "Selecting_4_both_polarisations_at_the_edge")
