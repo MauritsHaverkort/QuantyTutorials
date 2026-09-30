@@ -12,10 +12,11 @@
 --
 -- The plots are written to the folder Output next to this script.
 
--- write a Graphics object as name.svg and name.ps to the folder Output
+-- write a Graphics object as name.svg and name.ps to the folder Output. With RelativeSize the
+-- svg fills the window it is shown in, for example in a web browser, instead of a fixed size.
 function Save(pl, name)
   local file = assert(io.open(ScriptDirectory.."Output/"..name..".svg", "w"))
-  file:write(Graphics.ToSVG(pl))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
   file:close()
   file = assert(io.open(ScriptDirectory.."Output/"..name..".ps", "w"))
   file:write(Graphics.ToPS(pl))
