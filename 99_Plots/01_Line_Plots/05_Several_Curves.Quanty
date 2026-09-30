@@ -1,9 +1,10 @@
 -- Several curves in one plot
 --
 -- Graphics.Plot draws several curves in one frame when it gets a list of them. The list can
--- hold Spectra objects of one spectrum each and response functions, mixed. The response
--- functions are broadened by the fields GammaL and GammaG of the list and evaluated at
--- PlotPoints (600) energies of the plot range; the Spectra objects are drawn as they are.
+-- hold Spectra objects of one spectrum each, response functions and lists of points (see
+-- 02_Data_Points), mixed. The response functions are broadened by the fields GammaL and GammaG
+-- of the list and evaluated at PlotPoints (600) energies of the plot range; the Spectra objects
+-- and the lists of points are drawn as they are.
 -- A Spectra object that holds several spectra, as a block response function gives with
 -- ResponseFunction.ToSpectra, is plotted the same way.
 --
@@ -59,12 +60,13 @@ pl = Graphics.Plot({Broadened(0.2), G2/Pi, GammaL = 0.2},
                                    {{"LineColor",0xFFFF8000}}, {{"LineColor",0xFF800000}} }}})
 Save(pl, "SeveralCurves_4_Re_and_Im")
 
--- 5. a calculation and a measurement. The measurement is real, so it is the real part of its
---    Spectra object; the calculated spectrum is -Im. Multiplying a spectrum by I makes -Im its
---    real part, so that both are the real part and one plot takes them with plotIm=false.
---    The calculation is broadened to the width of the measurement and put on its background.
+-- 5. a calculation and a measurement, the measured points drawn at their own energies. The
+--    measurement is real, so it is the real part of its points; the calculated spectrum is -Im.
+--    Multiplying a spectrum by I makes -Im its real part, so that both are the real part and one
+--    plot takes them with plotIm=false. The calculation is broadened to the width of the
+--    measurement and put on its background.
 dofile(ScriptDirectory.."../ReadData.Quanty")
-Measurement = Spectra.ToUserdata({ Resample(ReadTwoColumns(ScriptDirectory.."ExperimentalData.dat"), -5, 5, 100) })
+Measurement = ReadTwoColumns(ScriptDirectory.."ExperimentalData.dat")
 -- the background 0.1 + 0.02 E, on the same 1001 energies as the calculation, so the two can be added
 Background = {}
 for k = 0, 1000 do local E = -5 + 10*k/1000 Background[#Background+1] = {E, 0.1 + 0.02*E} end

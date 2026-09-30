@@ -1,14 +1,17 @@
 -- Plotting data points, for example a measurement read from a file
 --
--- Graphics.Plot plots Spectra objects (and response functions, see 03_Response_Functions).
--- A list of data points {{E_1, I_1}, {E_2, I_2}, ...} becomes a Spectra object with
--- Spectra.ToUserdata. A Spectra object keeps only the first and the last energy and assumes
--- the points in between are equally spaced. Data on an uneven energy mesh must therefore first
--- be put on an even one, else they are drawn at the wrong energies. The function Resample
--- does that by linear interpolation.
+-- Graphics.Plot plots a list of points {{x_1, y_1}, {x_2, y_2}, ...} directly: each point is
+-- drawn at its own x, and the points are joined in the order of the list, so they need not be
+-- equally spaced. The y values may be real or complex numbers. As for a spectrum, real values
+-- are the real part, so a list of real data is plotted with {"plotIm",false}.
 --
 -- The file ExperimentalData.dat next to this script holds a made-up measurement, with steps
 -- of 0.05 eV near the peaks and of 0.2 eV elsewhere, as a scan often is.
+--
+-- To calculate with data, to subtract a background or to broaden them, they must become a
+-- Spectra object. A Spectra object keeps only the first and the last energy and assumes the
+-- points in between are equally spaced, so data on an uneven mesh must first be put on an even
+-- one. The last plot does that with the function Resample.
 --
 -- The plots are written to the folder Output next to this script.
 
@@ -32,21 +35,28 @@ dofile(ScriptDirectory.."../ReadData.Quanty")
 Data = ReadTwoColumns(ScriptDirectory.."ExperimentalData.dat")
 print("read "..#Data.." data points from ExperimentalData.dat, from "..Data[1][1].." to "..Data[#Data][1].." eV")
 
--- Spectra.ToUserdata takes a list of spectra, here a list with one. The intensities are real
--- numbers; they become the real part of the spectrum, so we plot the real part (plotIm=false).
--- 500 steps of 0.02 eV are finer than the finest step of the data.
-Measurement = Spectra.ToUserdata({ Resample(Data, -5, 5, 500) })
-
 Frame = {{"Xmin",-5}, {"Xmax",5}, {"Ymin",-0.2}, {"Ymax",4.5}, {"FirstYTick",0}, {"dYTick",1}, {"YFormat","%.1f"},
          {"XLabel","energy (eV)"}, {"YLabel","intensity"}, {"XLMargin",0.1}, {"YAxis",-10}}
 
--- 1. the data as a line
-pl = Graphics.Plot(Measurement, {{"plotIm",false}, {"Frame",Frame}})
+-- 1. the data as a line through the measured points
+pl = Graphics.Plot(Data, {{"plotIm",false}, {"Frame",Frame}})
 Save(pl, "Data_1_line")
 
--- 2. the data as dots and no line (LineWidth 0). The dots are drawn at the 501 points of the
---    even mesh, not at the energies of the file. On a coarse mesh they show the scatter of the data.
-Coarse = Spectra.ToUserdata({ Resample(Data, -5, 5, 100) })
-pl = Graphics.Plot(Coarse, {{"plotIm",false}, {"Frame",Frame},
-                            {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.005}, {"PointColor",0xFF000000}} }}})
+-- 2. the data as dots and no line (LineWidth 0), at the measured energies: the finer steps
+--    near the peaks can be seen
+pl = Graphics.Plot(Data, {{"plotIm",false}, {"Frame",Frame},
+                          {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.005}, {"PointColor",0xFF000000}} }}})
 Save(pl, "Data_2_points")
+
+-- 3. the data minus a background of 0.1 + 0.02 E. Subtracting needs two Spectra objects on the
+--    same even mesh: the data are put on 501 energies from -5 to 5 eV (steps of 0.02 eV, finer
+--    than the finest step of the data) and the background is made on the same energies.
+--    Spectra.ToUserdata takes a list of spectra, here lists with one each. The measured points
+--    are drawn as dots with it, a list of points and a Spectra object in one plot.
+Background = {}
+for k = 0, 500 do local E = -5 + 10*k/500 Background[#Background+1] = {E, 0.1 + 0.02*E} end
+Subtracted = Spectra.ToUserdata({ Resample(Data, -5, 5, 500) }) - Spectra.ToUserdata({ Background })
+pl = Graphics.Plot({Data, Subtracted}, {{"plotIm",false}, {"Frame",Frame},
+                   {"LineStyle",{ {{"LineWidth",0}, {"PointSize",0.004}, {"PointColor",0xFF808080}},
+                                  {{"LineWidth",0.002}, {"LineColor",0xFF0000FF}} }}})
+Save(pl, "Data_3_background_subtracted")
