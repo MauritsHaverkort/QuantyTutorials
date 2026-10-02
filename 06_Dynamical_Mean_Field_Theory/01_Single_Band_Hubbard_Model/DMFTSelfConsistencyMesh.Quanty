@@ -402,11 +402,6 @@ Sm, Gm = CreateSpectra(Himp, An, psi, Hybridisation, SpectraOptions)
 Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
 TimeEnd("4 augmented propagator")
 
---  InvertEnergy, G(w) -> -G(-w)^T, is the particle hole mirror only of a
---  propagator whose operators map onto their own adjoints.  q = U n_-s a does
---  not (it goes to U a^dag - q^dag), so Gtilde is not symmetrised here; the
---  self-energy is, in step (5).
-
 TimeStart("4 downfold")
 SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,1,0},{0,0,0,1}}), {{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh}})
 TimeEnd("4 downfold")
