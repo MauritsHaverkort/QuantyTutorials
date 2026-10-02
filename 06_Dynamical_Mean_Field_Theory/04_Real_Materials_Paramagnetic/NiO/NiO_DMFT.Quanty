@@ -70,7 +70,9 @@ Path = {{"G",{0,0,0}},                100,
 --  Convergence parameters
 -- ---------------------------------------------------------------------------
 
-NK       = 40         -- k mesh NK x NK x NK
+NK       = 30         -- k mesh NK x NK x NK.  The occupations are converged at 20,
+                      -- the bath is not: the static eg self-energy of the first
+                      -- turn is -0.71 at 20, -0.82 at 24, -0.885 at 30, -0.895 at 40
 NvalBath = 1          -- sites of the filled chain kept in the impurity model, the
 NconBath = 0          --
 nConf    = 3          -- Number of configurations (d8, d9 Ligand Hole, d10 Ligand double hole)
@@ -78,7 +80,7 @@ NPsi     = 3          -- d8 gives an S=1, we need the Sz=-1, 0 and Sz=1 state
 
 NTriMaxBath = 100
 
-Emin     = -10
+Emin     = -15
 Emax     =  10
 NE       = 100
 
@@ -86,9 +88,9 @@ NE       = 100
 
 p = 0
 NLanczos = 10
-NTriFull = 10
+NTriFull = 20
 
-NTriValBath = 2
+NTriValBath = NTriFull
 NTriConBath = 2
 
 -- (added) the DMFT loop
@@ -97,7 +99,7 @@ Mixing   = 0.8        -- fraction of the new self-energy kept each turn
 NGtilde  = 2*NTriFull -- sites of the chain of the augmented propagator Gtilde
                       -- before the downfold; it holds the particle and the
                       -- hole part
-NSigma   = 4          -- sites of the chain of the self-energy, 5 x 5 blocks.
+NSigma   = 8          -- sites of the chain of the self-energy, 5 x 5 blocks.
                       -- CalculateG embeds every pole of Sigma as a bath state
                       -- for each of the NK^3 k points, so its cost grows as
                       -- (8 + 5 NSigma)^3
@@ -258,26 +260,32 @@ TimeEnd("1 lattice Green function")
 
 -- (added) the self-energy moves the gap.  All energies, the self-energy
 -- included, are shifted by the same e so that the chemical potential lies in
--- the middle of the gap again, and G and Aug are calculated anew
+-- the middle of the gap again.  That moves every response function of the
+-- lattice rigidly, G(w) -> G(w - e), the augmented propagator included, so G
+-- and Aug need not be calculated anew.  The residues stay, so the onsite
+-- energies OnsiteFromAug reads from Aug have to be raised by e by hand
 TimeStart("1 filling")
 e, mufirst, mulast, nMiddle = MiddleOfFilling(G)
+-- CalculateG puts the poles on the NE points of [Emin, Emax].  The shift is a
+-- multiple of their spacing, so that G and Aug stay on that grid; otherwise
+-- the band edges snap back to it every turn and the shift flips by half a
+-- spacing from turn to turn.  The chemical potential is then in the middle of
+-- the gap to within half a spacing
+GridStep = (Emax - Emin)/NE
+e = GridStep * math.floor(e/GridStep + 0.5)
 print(string.format("  the lattice holds %.2f -+ %.2f electrons for mu from %+.4f to %+.4f, %.4f in the middle; shift %+.4f",
       Filling, FillingWindow, mufirst, mulast, nMiddle, e))
-if Abs(e) > 1E-3 then
-  HTB.ShiftOnsiteEnergy(e)
-  if Sigma == nil then
-    G, Aug = CalculateG(HTB,             {{"Nk",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
-  else
-    Sigma  = MovePoles(Sigma, e)
-    G, Aug = CalculateG(HTB, {Sigma, 0}, {{"Nk",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
-  end
-end
+HTB.ShiftOnsiteEnergy(e)
+if Sigma ~= nil then Sigma = MovePoles(Sigma, e) end
+G      = MovePoles(G, e)
+Aug[1] = MovePoles(Aug[1], e)
+AugShift = e
 rhoLattice = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
 TimeEnd("1 filling")
 
 TimeStart("1a bath Green function")
 Delta = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
-Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1])}, {}, mu = 0, type = "Tri"})
+Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1]) + AugShift * Matrix.Identity(5)}, {}, mu = 0, type = "Tri"})   -- (added) + AugShift
 Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta + Hloc)
 Gbath.Chop(1E-8)
 TimeEnd("1a bath Green function")
@@ -362,6 +370,28 @@ for i=1,NPsi do
   Z = Z + exp((Energy[1]-Energy[i])/kBT)
 end
 
+
+-- (added) check 1, used for nothing else: the impurity model is solved at
+-- the electron count N of the start determinants, nd in d and every L shell
+-- full.  At mu = 0 that should be its ground state: the lowest energies with
+-- one electron less and one more should both lie above E(N).  The lowest
+-- state with one electron less is started from both d(nd-1) and d(nd) with a
+-- hole in L, with one more from d(nd+1)
+TimeStart("3b charge gap")
+do
+  local NL = 10*NvalBath
+  local function LowestEnergy(nD, nL)
+    local psi = Eigensystem(H, {Hbath.NF,0,{BitField.Impurity,nD,nD},{BitField.BathVal,nL,nL}}, 1)
+    if type(psi) == "table" then psi = psi[1] end
+    return Complex.Re(psi * H * psi)
+  end
+  local EN = Complex.Re(Energy[1])
+  EremoveCheck = Min(LowestEnergy(nd, NL-1), LowestEnergy(nd-1, NL)) - EN
+  EaddCheck    = LowestEnergy(nd+1, NL) - EN
+  print(string.format("  impurity model at mu = 0: E(N-1) - E(N) = %+.4f, E(N+1) - E(N) = %+.4f   (both > 0 if N = %d is its ground state)",
+        EremoveCheck, EaddCheck, nd + NL))
+end
+TimeEnd("3b charge gap")
 
 print("Calculate The impurity spectra")
 
@@ -492,7 +522,9 @@ end
 
 TimeStart("6 output")
 Tag = string.format("NiO_U%.2f_%02d", U, iter)
-NEPlot = math.floor(100*(Emax - Emin) + 0.5)
+-- the Gaussian broadening of ToSpectra costs the square of the number of
+-- points; 20 per unit of energy is well below GammaG
+NEPlot = math.floor(20*(Emax - Emin) + 0.5)
 SG = ResponseFunction.ToSpectra(G, {{"Emin",Emin},{"Emax",Emax},{"NE",NEPlot},{"GammaG",GammaG}})
 SG.Print({{"file", Datadirectory.."G_"..Tag..".dat"}})
 SS = ResponseFunction.ToSpectra(Sigma, {{"Emin",Emin},{"Emax",Emax},{"NE",NEPlot},{"GammaG",GammaG}})
