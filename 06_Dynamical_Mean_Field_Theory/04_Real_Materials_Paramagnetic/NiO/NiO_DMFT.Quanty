@@ -87,6 +87,11 @@ NE       = 100
 
 
 p = 0
+-- (added) the last NLoopFinal iterations take pFinal excitations in the bath
+-- tails for the spectra; p = 0 leaves the tails out and is fast, it is used
+-- to converge, the last turns add the tails
+NLoopFinal = 1
+pFinal     = 1
 NLanczos = 10
 NTriFull = 20
 
@@ -94,7 +99,7 @@ NTriValBath = NTriFull
 NTriConBath = 2
 
 -- (added) the DMFT loop
-NLoop    = 10         -- DMFT iterations
+NLoop    =  4         -- DMFT iterations with p = 0; converged after about 4
 Mixing   = 0.8        -- fraction of the new self-energy kept each turn
 NGtilde  = 2*NTriFull -- sites of the chain of the augmented propagator Gtilde
                       -- before the downfold; it holds the particle and the
@@ -244,10 +249,11 @@ function Diagonal(N, idx, f)
 end
 
 -- (added) the DMFT loop: steps (1) to (5) are repeated NLoop times
-for iter = 1, NLoop do
+for iter = 1, NLoop + NLoopFinal do
 
+if iter > NLoop then p = pFinal end
 print("")
-print(string.format("=== iteration %d ===", iter))
+print(string.format("=== iteration %d, p = %d ===", iter, p))
 TimeStart("loop")
 
 TimeStart("1 lattice Green function")
