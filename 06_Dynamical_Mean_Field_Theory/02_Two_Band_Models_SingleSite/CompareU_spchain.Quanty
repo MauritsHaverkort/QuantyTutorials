@@ -1,0 +1,66 @@
+-- ---------------------------------------------------------------------------
+--  CompareU_spchain.Quanty
+--
+--  The local density of states of the s-p chain without interaction and at
+--  U = 4 and U = 8, one page with two panels: -Im G_ss / pi on top,
+--  -Im G_pp / pi below.  U = 0 is calculated here; U = 4 and 8 are the lattice
+--  Green functions of iteration 10 of DMFTSelfConsistencyMesh_spchain.Quanty
+--  in OutputQData.  All three are broadened by the same GammaG.
+--  Written to OutputPlots/Compare_G_U0_U4_U8.svg.
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
+
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+GammaG = 0.8
+Emin, Emax, NE = -15, 20, 3500
+Spec = {{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"GammaG",GammaG}}
+
+-- the lattice of the DMFT scripts: both onsite energies raised by the shift
+-- step (0) finds for two electrons per site
+epsilon0 = 0.37505659
+H  = HTB.spchain(-1 + epsilon0, 1 + epsilon0, -1, 2, 0.5)
+G0 = CalculateG(H, {{"Nk",{1000,1,1}},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+
+-- -Im G / pi of one orbital (1 for s, 2 for p), as a Spectra object of one spectrum
+function DOS(Gx, orbital)
+  local c = {0,0,0,0}
+  c[orbital == 1 and 1 or 4] = 1/Pi
+  return ResponseFunction.ToSpectra(Gx, Spec).Sum(c)
+end
+
+Gs = {G0}
+for _, U in ipairs({4, 8}) do
+  io.get(QDatadirectory..string.format("G_spchain_Uss%.2f_Upp%.2f_Usp%.2f_d1_Mesh_10", U, U, U/2), "G")
+  Gs[#Gs+1] = G
+end
+
+Panels = {{1, "s", {0x00FF9090, 0x00E03030, 0x00700000}},
+          {2, "p", {0x009090FF, 0x003030E0, 0x00000070}}}
+W, Hp = 200, 100
+Page = Graphics.New({{"Canvas.Size.X",W}, {"Canvas.Size.Y",2*Hp}})
+for k, panel in ipairs(Panels) do
+  local orbital, name, colours = panel[1], panel[2], panel[3]
+  local curves, styles, legend = {}, {}, {}
+  for i, U in ipairs({0, 4, 8}) do
+    curves[i] = DOS(Gs[i], orbital)
+    styles[i] = {{"LineWidth",0.004},{"LineColor",colours[i]}}
+    legend[i] = {string.format("U = %d", U), colours[i]}
+  end
+  local pl = Graphics.Plot(curves, {{"plotRe",false},{"Negate",true},{"LineStyle",styles},
+               {"Frame",{{"Ymin",0},{"Ymax",0.6},{"FirstYTick",0},{"dYTick",0.1},
+                         {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-15},{"dXTick",5},
+                         {"XFormat","%.0f"},{"YFormat","%.1f"},{"XLMargin",0.12},
+                         {"XLabel","Energy"},{"YLabel","-Im G_"..name..name.." / pi"}}}})
+  AddLegend(pl, 0.95, 0.93, legend, 0.004)
+  pl.SizeX, pl.SizeY = W, Hp
+  pl.OriginY = (2 - k)*Hp
+  Page.Add(pl)
+end
+Page.Add("(a) s", 0.02, 0.96, {{"Size",0.03}})
+Page.Add("(b) p", 0.02, 0.46, {{"Size",0.03}})
+SaveGraphics(Page, Plotdirectory.."Compare_G_U0_U4_U8")
+print("written "..Plotdirectory.."Compare_G_U0_U4_U8.svg")

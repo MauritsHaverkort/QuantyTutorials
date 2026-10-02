@@ -55,6 +55,9 @@ DMFTSelfConsistencyPoles_spchain.Quanty
 CompareMeshPoles_spchain.Quanty
     Reads the last iteration of both and draws them together (see 1.2).
 
+CompareU_spchain.Quanty
+    The density of states of s and p at U = 0, 4 and 8 on one page (see 1.2).
+
 DMFTSelfConsistencyMesh_spchain_U16HardToConverge.Quanty
     A working copy with everything that was tried at U = 16 (see 1.3).  A
     status block in its header lists what it adds.
@@ -167,6 +170,11 @@ and CompareMeshPoles_spchain.Quanty draws from them, in OutputPlots:
     Compare_Gamma_U4, _U8      spectral function at Gamma, both methods
     Compare_X_U4, _U8          spectral function at X, both methods
     Band_U4_Mesh, _Poles, Band_U8_Mesh, _Poles   the bands with the self-energy
+and CompareU_spchain.Quanty draws Compare_G_U0_U4_U8: the density of states of
+s (top) and p (bottom) at U = 0, 4 and 8 (mesh version) on one page.  With U
+the quasiparticle peaks of s move towards the chemical potential, the top of
+the p band comes down from 5 to 3.3, and side bands grow near -6 and +4 (s)
+and -8 and +10 (p).
 The density of states and the spectral functions of the two methods lie on top
 of each other; the self-energies differ in the details of their peaks away
 from the chemical potential, which the lattice hardly feels.  The Poles
