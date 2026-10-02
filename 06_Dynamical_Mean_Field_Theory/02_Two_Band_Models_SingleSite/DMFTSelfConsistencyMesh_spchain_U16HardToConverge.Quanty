@@ -141,8 +141,10 @@ EffectivekBT =  0.1      -- the temperature of the split of the bath into a fill
 --  same points.  Each of them extends the mesh where the spectrum reaches
 --  beyond it, with a spacing that doubles at every step, so the weight there
 --  lands on a few isolated poles.  The self-energy has much of its weight
---  about U away from the bands, which a window that holds it pays for in mesh
---  points.  CreateSpectra with Method "Mesh" extends its mesh, with the same
+--  about U away from the bands (U and not U/2: the Hubbard peaks of G lie at
+--  about +-U/2, but a window of [-7-U/2, 12+U/2] left up to 23 % of the weight
+--  of the self-energy outside at U = 16), which a window that holds it pays
+--  for in mesh points.  CreateSpectra with Method "Mesh" extends its mesh, with the same
 --  spacing, out to a bound on the spectrum, and that sets the cost of step (4).
 --  How the weight far out is represented hardly changes the occupations, so the
 --  loop first runs on a logarithmic grid, 0, +-LogStep, +-2 LogStep,

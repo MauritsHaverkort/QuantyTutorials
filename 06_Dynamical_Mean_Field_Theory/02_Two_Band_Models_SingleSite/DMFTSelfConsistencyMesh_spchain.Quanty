@@ -120,7 +120,10 @@ kBT         =  0.001     -- decides which poles of the bath are filled and which
 --  same points.  Each of them extends the mesh where the spectrum reaches
 --  beyond it, with a spacing that doubles at every step, so the weight there
 --  lands on a few isolated poles.  The self-energy has much of its weight
---  about U away from the bands, so the window grows with U.  0 is on the mesh
+--  about U away from the bands, so the window grows with U.  It is U and not
+--  U/2: the Hubbard peaks of G lie at about +-U/2, but the self-energy has
+--  weight beyond them, and a window of [-7-U/2, 12+U/2] left up to 23 % of it
+--  outside at U = 16.  0 is on the mesh
 MeshStep    =  0.25
 EminMesh    = -MeshStep * math.ceil((7 + Max(Uss, Upp))/MeshStep)
 EmaxMesh    =  MeshStep * math.ceil((12 + Max(Uss, Upp))/MeshStep)
