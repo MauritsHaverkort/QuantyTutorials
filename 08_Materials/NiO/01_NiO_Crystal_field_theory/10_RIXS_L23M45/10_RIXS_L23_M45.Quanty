@@ -6,6 +6,11 @@
 -- we minimize the output by setting the verbosity to 0
 Verbosity(0)
 
+-- The plots are made with the plotting functions of Quanty (the Graphics object). The plots are
+-- saved with the function SaveGraphics from the file PlottingFunctions.Quanty in the main
+-- directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
+
 -- in order to do this calculation we need a Ni 2p shell and a Ni 3d shell
 NF=16
 NB=0
@@ -168,12 +173,12 @@ end
 -- Not the main task of this example, but in order to know where the resonance sits it is
 -- nice to calculate the x-ray absorption spectra
 XASSpectra = CreateSpectra(XASHamiltonian, TXASx, psiList[1], {{"Emin",-10}, {"Emax",20}, {"NE",3500}, {"Gamma",1.0}})
-XASSpectra.Print({{"file", "RIXSL23M45_XAS.dat"}})
+XASSpectra.Print({{"file", ScriptDirectory.."RIXSL23M45_XAS.dat"}})
 
 -- We also calculate the fluorescence yield spectra which are equal to the integral over the
 -- RIXS spectra
 FYSpectra = CreateFluorescenceYield(XASHamiltonian, TXASx, TXASydag, psiList[1], {{"Emin",-10}, {"Emax",20}, {"NE",3500}, {"Gamma",1.0}})
-FYSpectra.Print({{"file","RIXSL23M45_FY.dat"}})
+FYSpectra.Print({{"file", ScriptDirectory.."RIXSL23M45_FY.dat"}})
 
 -- and we calculate the RIXS spectra. Note that in order to calculate RIXS you need to
 -- specify two Hamiltonians.
@@ -188,97 +193,93 @@ TimeEnd("RIXS Sparse")
 
 TimePrint()
 
-RIXSSpectraD.Print({{"file", "RIXSL23M45.dat"}})
-RIXSSpectraD.Print({{"file", "RIXSL23M45Dense.dat"}})
-RIXSSpectraS.Print({{"file", "RIXSL23M45Sparse.dat"}})
+RIXSSpectraD.Print({{"file", ScriptDirectory.."RIXSL23M45.dat"}})
+RIXSSpectraD.Print({{"file", ScriptDirectory.."RIXSL23M45Dense.dat"}})
+RIXSSpectraS.Print({{"file", ScriptDirectory.."RIXSL23M45Sparse.dat"}})
 
+print("Finished calculating the spectra, now plotting.")
 
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
+-- as .svg files, which can be opened in any web browser (SaveGraphics, from the file
+-- PlottingFunctions.Quanty loaded at the start of this script). The examples in the folder
+-- 99_Plots in the main directory of the tutorials show the options used here.
+-- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
+-- the imaginary part and Negate=true plots it with a minus sign.
+-- Each RIXS spectrum knows its incoming energy (ResonantEnergy, from -10 to 20 eV relative to the
+-- edge). UseResonantEnergy puts spectrum n at the height WaterfallOffset + its ResonantEnergy, so
+-- that with WaterfallOffset = energyshift the vertical axis reads the incoming photon energy.
+energyshift = 857.6
 
+-- 1. The RIXS spectra as a colour map, one map at the L3 edge and one at the L2 edge.
+-- The colour scale of a map is given by a function ColorFunction(Re, Im) that returns red, green
+-- and blue between 0 and 1 for the value at a pixel (with Negate, Im is the intensity). Here the
+-- intensity, relative to the largest intensity of all spectra, goes from white over light blue
+-- (cyan) and blue to black.
+IntensityMax = 0
+for _, S in ipairs(Spectra.ToTable(RIXSSpectraD)) do
+  for _, point in ipairs(S) do IntensityMax = math.max(IntensityMax, -Complex.Im(point[2])) end
+end
+function ColourScale(Re, Im)
+  local v = math.max(0, math.min(1, Im / IntensityMax))
+  if v < 0.2 then return 1-v/0.2, 1, 1                -- white to cyan
+  elseif v < 0.4 then return 0, 1-(v-0.2)/0.2, 1      -- cyan to blue
+  else return 0, 0, 1-(v-0.4)/0.6 end                 -- blue to black
+end
+-- the map of the incoming energies from Ymin to Ymax. Graphics.Plot writes no numbers at ticks
+-- that lie exactly on the edge of the frame, so the range is made a tiny bit larger.
+function RIXSMap(Ymin, Ymax)
+  return Graphics.Plot(RIXSSpectraD, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",energyshift},
+                       {"ColorMap",true}, {"ColorFunction",ColourScale},
+                       {"Frame",{{"Xmin",-0.5}, {"Xmax",7.5}, {"Ymin",Ymin-1E-6}, {"Ymax",Ymax+1E-6}, {"FirstXTick",0}, {"dXTick",1}, {"XFormat","%g"},
+                                 {"FirstYTick",Ymin}, {"dYTick",1}, {"XAxis",Ymin-1}, {"YAxis",-1}, {"FontSize",0.05},
+                                 {"XLMargin",0.15}, {"XRMargin",0.03}, {"YLMargin",0.14}, {"YRMargin",0.04},
+                                 {"XLabel","energy loss (eV)"}, {"YLabel","resonant energy (eV)"}}}})
+end
+-- the two maps next to each other on one page of 2W by H mm (see 99_Plots/05_Layers_Text_and_Legends)
+W, H = 140, 110
+L3Map, L2Map = RIXSMap(852, 860), RIXSMap(869, 877)
+L3Map.SizeX, L3Map.SizeY = W, H
+L2Map.SizeX, L2Map.SizeY = W, H
+L2Map.OriginX = W
+Page = Graphics.New({{"Canvas.Size.X",2*W}, {"Canvas.Size.Y",H}})
+Page.Add(L3Map)
+Page.Add(L2Map)
+SaveGraphics(Page, ScriptDirectory.."RIXSL23M45_Map")
 
-print("Finished calculating the spectra now start plotting.\nThis might take more time than the calculation");
-
--- Once finished we can make some nice plots. The spectra are saved to disk in ASCII format
--- but I like to add gnuplot scripts so you can look at pictures imeidately
-gnuplotInput = [[
-set autoscale 
-set xtic auto 
-set ytic auto 
-set style line  1 lt 1 lw 1 lc rgb "#000000"
-set style line  2 lt 1 lw 1 lc rgb "#FF0000"
-set style line  3 lt 1 lw 1 lc rgb "#00FF00"
-set style line  4 lt 1 lw 1 lc rgb "#0000FF"
-
-set out 'RIXSL23M45_Map.ps'
-set terminal postscript portrait enhanced color  "Times" 8 size 7.5,6
-
-unset colorbox
-
-set pm3d map
-set palette defined ( 0 '#FFFFFF', 1 '#00FFFF', 2 '#0000FF', 5 '#000000' )
-
-energyshift=857.6
-
-set multiplot 
-set size 0.5,0.55
-set origin 0,0
-
-set ylabel "resonant energy (eV)" font "Times,10"
-set xlabel "energy loss (eV)" font "Times,10"
-
-set yrange [852:860]
-set xrange [-0.5:7.5]
-
-plot "<(awk '((NR>5)&&(NR<8007)){for(i=3;i<=NF;i=i+2){printf \"%s \", $i}{printf \"%s\", RS}}' RIXSL23M45.dat)" matrix using ($2/1000-0.5):($1/4+energyshift-10):(-$3) with image notitle 
-
-set origin 0.5,0
-
-set yrange [869:877]
-set xrange [-0.5:7.5]
-
-plot "<(awk '((NR>5)&&(NR<8007)){for(i=3;i<=NF;i=i+2){printf \"%s \", $i}{printf \"%s\", RS}}' RIXSL23M45.dat)" matrix using ($2/1000-0.5):($1/4+energyshift-10):(-$3) with image notitle 
-
-unset multiplot
-
-set out 'RIXSL23M45_Spec.ps'
-set terminal postscript portrait enhanced color  "Times" 8 size 7.5,5
-
-set multiplot 
-set size 0.25,1.0
-set origin 0,0
-
-set ylabel "E (eV)" font "Times,10"
-set xlabel "XAS" font "Times,10"
-set yrange [energyshift-10:energyshift+20]
-set xrange [-0.3:0]
-plot "RIXSL23M45_XAS.dat"  using       3:($1+energyshift) notitle with lines ls  1,\
-     "RIXSL23M45_FY.dat"   using (-3*$2):($1+energyshift) notitle with lines ls  4
-
-set size 0.8,1.0
-set origin 0.2,0.0
-
-set xlabel "Energy loss (eV)" font "Times,10"
-unset ylabel 
-unset ytics
-set xrange [-0.5:7.5]
-
-ofset = 0.25 
-scale=3
-
-plot for [i=0:120] "RIXSL23M45.dat"  using 1:(-column(3+2*i)*scale+ofset*i-10 + energyshift) notitle with lines ls  4
-
-unset multiplot
-]]
-
--- write the gnuplot script to a file
-file = io.open("RIXSL23M45.gnuplot", "w")
-file:write(gnuplotInput)
-file:close()
-
--- call gnuplot to execute the script
-os.execute("gnuplot RIXSL23M45.gnuplot")
--- transform to pdf and eps
-os.execute("ps2pdf RIXSL23M45_Map.ps")
-os.execute("ps2pdf RIXSL23M45_Spec.ps")
-
-
-
+-- 2. The absorption and the fluorescence yield next to the RIXS spectra, with the energy of the
+-- incoming photons vertical in both plots. Both plots have the size of the whole page, W by H mm,
+-- and their margins put their frames next to each other: the absorption from the left margin XL
+-- to XM, the RIXS spectra from XM to the right margin XR (fractions of the page width). The two
+-- frames have the same bottom and top margins, so that their energy axes agree.
+W, H = 280, 180
+XL, XM, XR = 0.08, 0.25, 0.015
+YL, YR = 0.1, 0.03
+Ymin, Ymax = energyshift-10, energyshift+20
+-- The absorption and the fluorescence yield are drawn with the energy vertical, as lists of points
+-- {{x_1, y_1}, {x_2, y_2}, ...} with x the intensity and y the energy (see 99_Plots/01_Line_Plots).
+-- The absorption is the imaginary part of XASSpectra, which is negative, so the peaks point to the
+-- left; the fluorescence yield is the real part of FYSpectra, multiplied by -3 to put it on the
+-- same scale.
+XASPoints, FYPoints = {}, {}
+for _, point in ipairs(Spectra.ToTable(XASSpectra)[1]) do XASPoints[#XASPoints+1] = {Complex.Im(point[2]), point[1]+energyshift} end
+for _, point in ipairs(Spectra.ToTable(FYSpectra)[1])  do FYPoints[#FYPoints+1]   = {-3*Complex.Re(point[2]), point[1]+energyshift} end
+XASPlot = Graphics.Plot({XASPoints, FYPoints}, {{"plotIm",false},
+                        {"LineStyle",{ {{"LineWidth",0.002}, {"LineColor",0x000000}}, {{"LineWidth",0.002}, {"LineColor",0x0000FF}} }},
+                        {"Frame",{{"Xmin",-0.3}, {"Xmax",1E-6}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstXTick",-0.2}, {"dXTick",0.2}, {"XFormat","%g"},
+                                  {"FirstYTick",850}, {"dYTick",5}, {"XAxis",Ymin-1}, {"YAxis",1}, {"FontSize",0.028},
+                                  {"XLMargin",XL}, {"XRMargin",1-XM}, {"YLMargin",YL}, {"YRMargin",YR},
+                                  {"XLabel","XAS"}, {"YLabel","E (eV)"}}}})
+-- The RIXS spectra as a waterfall plot, each spectrum at its incoming energy and multiplied by 3
+-- (Scale). All curves in one style; a LineStyle has at least three styles, so it is given three
+-- times (see 99_Plots/02_Waterfall_Plots).
+OneStyle = {}
+for k = 1, 3 do OneStyle[k] = {{"LineWidth",0.0006}, {"LineColor",0x0000FF}} end
+Waterfall = Graphics.Plot(RIXSSpectraD, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",energyshift},
+                          {"Scale",3}, {"LineStyle",OneStyle},
+                          {"Frame",{{"Xmin",-0.5}, {"Xmax",7.5}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstXTick",0}, {"dXTick",1}, {"XFormat","%g"},
+                                    {"YTicks",false}, {"XAxis",Ymin-1}, {"YAxis",-1}, {"FontSize",0.028},
+                                    {"XLMargin",XM}, {"XRMargin",XR}, {"YLMargin",YL}, {"YRMargin",YR},
+                                    {"XLabel","energy loss (eV)"}}}})
+XASPlot.SizeX, XASPlot.SizeY = W, H
+Waterfall.SizeX, Waterfall.SizeY = W, H
+SaveGraphics(XASPlot + Waterfall, ScriptDirectory.."RIXSL23M45_Spec")
