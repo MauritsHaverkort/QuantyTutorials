@@ -1,10 +1,10 @@
--- This script calls several functions in other files
--- these files should be present in the folder libdir
--- we here assume that this directory is the same as the directory of the current script
-libdir = debug.getinfo(1).source:match("@?(.*/)")
-outdir = debug.getinfo(1).source:match("@?(.*/)").."Output/"
 
-dofile(libdir.."TigthBindingDefinitions.Quanty")
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+
+-- These directories must exist before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
 
   
   pds   = -1.19
@@ -16,6 +16,7 @@ dofile(libdir.."TigthBindingDefinitions.Quanty")
   ep    = -4.75
   
   U       =  7.3
+  Delta   =  4.7
   F2dd    = 11.142 
   F4dd    =  6.874
   F0dd    = U+(F2dd+F4dd)*2/63
@@ -43,7 +44,7 @@ HTB, Md, Mp = RocksaltTightBinding("Ni", "O", pds, pdp, pps, ppp, edeg, edt2g, e
 -- write crystal structure in a CIF file to output directory
   -- check if the structure is ok!
 CIFData = TightBinding.ExportCIF(HTB)
-file = io.open(outdir.."struct.cif",'w')
+file = io.open(Datadirectory.."struct.cif",'w')
 file:write(CIFData)
 file:close()
 
