@@ -124,7 +124,9 @@ kBT         =  0.001     -- decides which poles of the bath are filled and which
 --  U/2: the Hubbard peaks of G lie at about +-U/2, but the self-energy has
 --  weight beyond them, and a window of [-7-U/2, 12+U/2] left up to 23 % of it
 --  outside at U = 16.  0 is on the mesh
-MeshStep    =  0.25
+MeshStep    =  0.5       -- the cost of step (4) grows with the number of mesh
+                         -- points; 0.25 is sharper and should take about
+                         -- twice as long
 EminMesh    = -MeshStep * math.ceil((7 + Max(Uss, Upp))/MeshStep)
 EmaxMesh    =  MeshStep * math.ceil((12 + Max(Uss, Upp))/MeshStep)
 NEMesh      =  math.floor((EmaxMesh - EminMesh)/MeshStep + 0.5)
@@ -150,7 +152,7 @@ FillingAccuracy = 1E-4   -- how closely the fillings have to match
 Emin        =  EminMesh
 Emax        =  EmaxMesh
 NE          =  math.floor(100*(Emax - Emin) + 0.5)
-GammaG      =  0.4       -- Gaussian broadening used only to draw things.  It
+GammaG      =  0.8       -- Gaussian broadening used only to draw things.  It
                          -- has to be wider than the mesh spacing, or the poles
                          -- on the mesh show as a comb
 GammaL      =  0

@@ -1,4 +1,0 @@
-# The scripts write their output here. The folder is part of the tutorials, so that it
-# exists before the scripts run; the output itself is not.
-*
-!.gitignore
