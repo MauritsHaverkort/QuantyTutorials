@@ -131,6 +131,17 @@ NEMesh      =  math.floor((EmaxMesh - EminMesh)/MeshStep + 0.5)
 
 NLoop       = 10         -- DMFT iterations
 Mixing      =  1.0       -- fraction of the new self-energy kept each turn
+
+--  The self-energy of the first turn: nil for none, the name of a file an
+--  earlier run wrote with io.put (OutputQData/Sigma_<tag>, read with io.get), or
+--  a response function made here.  The target filling and the first guess of
+--  dE still come from the lattice without interaction.  Examples:
+--      the self-energy of iteration 10 of a run at U = 8
+--  SigmaStart = QDatadirectory.."Sigma_spchain_Uss8.00_Upp8.00_Usp4.00_d1_Mesh_10"
+--      the atomic limit of a Mott insulator, (U^2/4)/w in both orbitals
+--  SigmaStart = ResponseFunction.New({{Matrix.New({{0,0},{0,0}}), 0},
+--                                     {Matrix.New({{Uss^2/4,0},{0,Upp^2/4}})}, mu = 0, type = "ListOfPoles"})
+SigmaStart  =  nil
 NDoubleCounting = 8      -- secant steps for the onsite energy shift of step (3a)
 NFillingSteps   = 6      -- Newton steps for the onsite energies of step (0)
 FillingAccuracy = 1E-4   -- how closely the fillings have to match
@@ -255,7 +266,27 @@ print(string.format("--  sssigma = %.4f, ppsigma = %.4f, spsigma = %.4f", sssigm
 print(string.format("--  Uss = %.4f, Upp = %.4f, Usp = %.4f, d = %d, mu = 0", Uss, Upp, Usp, d))
 print("--------------------------------------------------------")
 
-Sigma = nil   -- no self-energy on the first turn
+Sigma = nil   -- no self-energy on the first turn, unless SigmaStart gives one
+if SigmaStart ~= nil then
+  -- the filling and the band width of the lattice without interaction, which
+  -- step (1) takes on the first turn otherwise
+  local G0 = CalculateG(H, {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh}})
+  local r  = CalculateRho(Copy(G0), {{"mu",0},{"kBT",kBT}})
+  nLattice0 = {2*Complex.Re(r[1][1]), 2*Complex.Re(r[2][2])}
+  nLattice  = nLattice0[1] + nLattice0[2]
+  local e = ResponseFunction.ToTable(G0)[1]
+  local lo, hi = math.huge, -math.huge
+  for i = 2, #e do lo, hi = Min(lo, e[i]), Max(hi, e[i]) end
+  W = hi - lo
+  print(string.format("--  lattice filling without interaction at mu = 0 : n = %.6f   (s %.6f, p %.6f)", nLattice, nLattice0[1], nLattice0[2]))
+  if type(SigmaStart) == "string" then
+    io.get(SigmaStart, "Sigma")
+    print("--  start from the self-energy in "..SigmaStart)
+  else
+    Sigma = SigmaStart
+    print("--  start from the self-energy given in SigmaStart")
+  end
+end
 
 for iter = 1, NLoop do
 
@@ -299,7 +330,7 @@ TimeStart("1 bath function")
 rhoLattice = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
 nLatticeS  = 2 * Complex.Re(rhoLattice[1][1])
 nLatticeP  = 2 * Complex.Re(rhoLattice[2][2])
-if Sigma == nil then
+if nLattice == nil then
   nLattice  = nLatticeS + nLatticeP
   nLattice0 = {nLatticeS, nLatticeP}
   print(string.format("  lattice filling at mu = 0 : n = %.6f   (s %.6f, p %.6f)", nLattice, nLatticeS, nLatticeP))
@@ -434,6 +465,28 @@ TimeEnd("3a onsite shift")
 
 Himp = Hbath + Hint + dE*Nimp
 
+--  (3b) a check, used for nothing else.  The cluster is solved at the fixed
+--  electron count N of the start determinant, but at mu = 0 its ground state
+--  should have that count: the lowest energies with one electron less and one
+--  more, in the same restricted space, should both lie above E(N).  When one
+--  of them comes close to zero the loop is in trouble; at U = 16 that showed
+--  one to three iterations before the filling of step (3a) could no longer be
+--  met.
+TimeStart("3b charge gap")
+do
+  local function SetBit(m, i, c) return string.sub(m, 1, i-1)..c..string.sub(m, i+1) end
+  local Minus = SetBit(StartOcc, string.find(BitField.Impurity, "1"), "0")
+  local Plus  = SetBit(StartOcc, string.find(BitField.BathExt,  "1"), "1")
+  local E = {}
+  for k, m in ipairs({Minus, StartOcc, Plus}) do
+    local p = NewWavefunction(NF, 0, {{m, 1}})
+    Eigensystem(Himp, p, RestrictionOption)
+    E[k] = Complex.Re(p * Himp * p)
+  end
+  EremoveCheck, EaddCheck = E[1] - E[2], E[3] - E[2]
+end
+TimeEnd("3b charge gap")
+
 -- ---------------------------------------------------------------------------
 --  (4) the self-energy [3]
 --
@@ -490,6 +543,26 @@ TimeStart("4 augmented propagator")
 Sp, Gp = CreateSpectra(Himp, Cr, psi, Hybridisation, SpectraOptions)
 Sm, Gm = CreateSpectra(Himp, An, psi, Hybridisation, SpectraOptions)
 Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
+
+-- a check: the weight of the particle and of the hole part in the four
+-- impurity operators, against its exact value from psi (4 - n and n), and the
+-- part of it below zero.  Too narrow restrictions lose weight here, too wide
+-- ones for the excited states put weight below zero
+do
+  local function Weight(Gx)
+    local T = ResponseFunction.ToTable(ResponseFunction.ChangeType(Gx, "LP"))
+    local w, wneg = 0, 0
+    for n = 2, #T[1] do
+      local t = 0
+      for i = 1, 4 do t = t + Complex.Re(T[2][n-1][i][i]) end
+      w = w + t
+      if T[1][n] < 0 then wneg = wneg + t end
+    end
+    return w, wneg
+  end
+  WeightParticle, WeightParticleBelow = Weight(Gp)
+  WeightHole,     WeightHoleBelow     = Weight(Gm)
+end
 TimeEnd("4 augmented propagator")
 
 TimeStart("4 downfold")
@@ -549,6 +622,33 @@ print(string.format("  impurity filling n = %.6f   (s %.6f, p %.6f)", nImpurity,
 print(string.format("  lattice  filling n = %.6f   (s %.6f, p %.6f)   with the Sigma of the turn before", nLatticeS + nLatticeP, nLatticeS, nLatticeP))
 print(string.format("  onsite shift dE    = %+.6f", dE))
 print(string.format("  double occupation  s %.6f, p %.6f,   <n_s n_p> %.6f", Complex.Re(nsqrS), Complex.Re(nsqrP), Complex.Re(nsnp)))
+print(string.format("  cluster at mu = 0  E(N-1) - E(N) = %+.6f, E(N+1) - E(N) = %+.6f   (both > 0 if N is its ground state)", EremoveCheck, EaddCheck))
+print(string.format("  spectral weight    particle %.6f (exact %.6f), hole %.6f (exact %.6f); below zero %.6f and %.6f",
+      WeightParticle, 4 - nImpurity, WeightHole, nImpurity, WeightParticleBelow, WeightHoleBelow))
+
+-- the density matrix per spin in (s, p): of the lattice, of the impurity from
+-- psi, and of the impurity from Gtilde, counting the weight below the chemical
+-- potential as the lattice does.  At self-consistency all three agree
+do
+  local function SpinAverage(M)
+    local R = Matrix.Zero(2)
+    for a = 1, 2 do
+      for b = 1, 2 do R[a][b] = Complex.Re(M[2*a-1][2*b-1] + M[2*a][2*b])/2 end
+    end
+    return R
+  end
+  local RhoPsi = Matrix.Zero(4)
+  for i = 1, 4 do
+    for j = 1, 4 do RhoPsi[i][j] = psi * (Cr[i]*An[j]) * psi end
+  end
+  local RhoGimp = CalculateRho(Rotate(Gtilde, {{1,0,0,0,0,0,0,0},{0,1,0,0,0,0,0,0},{0,0,1,0,0,0,0,0},{0,0,0,1,0,0,0,0}}),
+                               {{"mu",0},{"kBT",kBT}})
+  print("  density matrix per spin, (s, p)      ss        sp        ps        pp")
+  for _, r in ipairs({{"lattice (Sigma before)", rhoLattice}, {"impurity, psi", SpinAverage(RhoPsi)}, {"impurity, Gtilde", SpinAverage(RhoGimp)}}) do
+    local M = r[2]
+    print(string.format("    %-24s %9.6f %9.6f %9.6f %9.6f", r[1], Complex.Re(M[1][1]), Complex.Re(M[1][2]), Complex.Re(M[2][1]), Complex.Re(M[2][2])))
+  end
+end
 
 TimeStart("6 output")
 Tag = string.format("%s_Uss%.2f_Upp%.2f_Usp%.2f_d%d_Mesh_%02d", LatticeName, Uss, Upp, Usp, d, iter)
