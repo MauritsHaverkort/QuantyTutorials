@@ -1,0 +1,114 @@
+function file_exists(file)
+  local f = io.open(file, "rb")
+  if f then f:close() end
+  return f ~= nil
+end
+
+function lines_from(file)
+  if not file_exists(file) then 
+      print("Error: File not found!")
+      print(file)
+      os.exit()
+  end
+  local out = {}
+  for line in io.lines(file) do 
+    out[#out + 1] = line
+  end
+  return out
+end
+
+
+function GetWannierIndexMap(TB_Atoms)
+    local WFIndexMap = {}
+    local nWFs = 0
+    for iatm, atm in pairs(TB_Atoms) do
+        local atm_name = atm[1]
+        local ia = 0
+        if WFIndexMap[atm_name] == nil then
+            WFIndexMap[atm_name] = {}
+            ia = 1
+        else
+            ia = 1 + #WFIndexMap[atm_name]
+        end
+        WFIndexMap[atm_name][ia] = {}
+        for ishell, shell in pairs(atm[3]) do
+            WFIndexMap[atm_name][ia][shell[1]] = {}
+            for iorb, orb in pairs(shell[2]) do
+                nWFs = nWFs + 1
+                WFIndexMap[atm_name][ia][shell[1]][iorb] = nWFs
+            end
+        end
+    end
+    return WFIndexMap, nWFs
+end
+
+
+function FPLOWanLDOSToG(DFTPath, nWFs)
+    local listG = {}
+    for iWF = 1, nWFs do
+        local path = DFTPath.."+wanldos."
+        if (iWF >= 10) and (iWF < 100) then
+            path = path.."0"..iWF
+        elseif iWF >= 100 then
+            path = path..iWF
+        else
+            path = path.."00"..iWF
+        end
+        path = path..".spin1"
+        local flines = lines_from(path)
+        local out = {}
+        local xList = { {{0}} }
+        local yList = {}
+        for key, line in pairs(flines) do
+            if string.find(line, "# name") ~= nil then
+                orbname = string.sub(line, 9,-1)
+                -- print(orbname)
+            elseif string.find(line, "       ") ~= nil then
+                local pos1 = string.find(line,"%u")
+                pos1 = string.find(line, " ", pos1)
+                local x = tonumber( string.sub(line, 1, pos1) )
+                local y = tonumber( string.sub(line, pos1+1,-1) )
+                xList[#xList+1] = x
+                yList[#yList+1] = {{y}}
+            end
+        end
+
+        local dw = xList[3]-xList[2]
+        for i = 1, #yList do
+            yList[i][1][1] = yList[i][1][1]*dw/2
+        end
+
+        listG[#listG+1] = ResponseFunction.New( {xList, yList, mu=0, type="ListOfPoles", name=orbname.." ("..iWF..")"} )
+    end
+    return listG
+end
+
+
+function ReadData(filename)
+  local file = io.open(filename, "r")
+  if not file then error("ReadData: can not open the file "..filename) end
+  local data = {}
+  for line in file:lines() do
+    local v = {}
+    for e, y in line:gmatch("([^,\n]+),([^\n]+)") do
+         if e and y then
+            data[#data+1] = {e,y}
+         end
+    end
+  end
+  return data
+end
+
+
+-- Put the energies of a {{E,I},...} table on the exact grid Spectra.FromTable expects.
+-- Only the energies change, by ~1e-12 eV; the intensities are untouched.
+function ExactGrid(T)
+  local dE   = (T[#T][1] - T[1][1]) / (#T - 1)
+  local Enow = T[1][1]
+  local U = {}
+  for k = 1, #T do
+    U[k] = {Enow, T[k][2]}
+    Enow = Enow + dE
+  end
+  return U
+end

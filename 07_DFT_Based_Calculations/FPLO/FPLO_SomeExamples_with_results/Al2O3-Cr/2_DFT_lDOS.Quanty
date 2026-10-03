@@ -1,0 +1,179 @@
+-- This script calculates the partial density of states G from a tight
+-- binding model. The tight binding model is read from a Wannier
+-- down-folding in FPLO.
+
+-- The G read here can be used to create DMFT, an anderson impurity model or
+-- a ligand field model. These can subsequently be used to calculate expectation
+-- values and spectra
+TimeStart("All")
+
+dofile(ScriptDirectory.."UtilityFunctions.Quanty")
+dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
+
+DFTPath    = ScriptDirectory.."DFT/"
+outputPath = ScriptDirectory.."Plots/"
+
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("--Read FPLO output and generate TB object--\n")
+
+
+-- read the output of FPLO
+print("--Read FPLO output--\n")
+FPLOOut = FileReadDresdenFPLO(DFTPath.."out.wan")
+
+-- from the DFT output we can create a tight binding Hamiltonian
+print("--Create the Tight Binding Hamiltonian--\n")
+TB = TightBindingDefFromDresdenFPLO(FPLOOut)
+
+print("TB.Atoms:")
+print(TB.Atoms)
+print("TB.Cell:")
+print(TB.Cell)
+print("TB.Units:")
+print(TB.Units)
+print("TB.ReciprocalCell:")
+print(TB.ReciprocalCell)
+print("\n")
+
+print("--create a map of indices for wannier functions, such that one can easily get the indices--\n")
+WFIndexMap, nWFs = GetWannierIndexMap(TB.Atoms)
+
+print("WFIndexMap:")
+print(WFIndexMap,"\n")
+print("Total number of wannier functions:", nWFs,"\n")
+
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("--Create the local density of states--\n")
+
+GammaL     = 0
+GammaG     = 0.1
+e_min      = -15
+e_max      = 5
+e_max_plot = 5
+k_grid_dim = 40
+NE         = 220
+dXTick     = 2
+FirstXTick = -14
+-- the Cr-d DOS is much more peaked than the O-p DOS, so we use different y-ranges per element
+YRange     = {}
+YRange.Cr  = {Ymin = -10,  Ymax = 2.5,   dYTick = 0.5  }
+YRange.O   = {Ymin = -1.5, Ymax = 0.8, dYTick = 0.5}
+print("Parameters (calculation):")
+print("DFT-path:",DFTPath)
+print("e_min      = ", e_min, "eV")
+print("e_max      = ", e_max, "eV")
+print("k_grid_dim = ", k_grid_dim)
+print("NE         = ", NE)
+print("\n")
+print("Parameters (plotting):")
+print("GammaL     = ", GammaL, "eV")
+print("GammaG     = ", GammaG, "eV")
+print("e_max_plot = ", e_max_plot, "eV")
+print("dXTick     = ", dXTick)
+print("FirstXTick = ", FirstXTick)
+print("YRange     = ", YRange)
+print("\n")
+
+TimeStart("CalculateG")
+G0 = CalculateG(TB,{{"Emin",e_min},{"Emax",e_max},{"NE",NE},{"Nk",{k_grid_dim,k_grid_dim,k_grid_dim}}})
+TimeEnd("CalculateG")
+TimePrint()
+
+print("Store G0 to file\n")
+io.put(ScriptDirectory.."Derived","G0")
+
+print("-------------------------")
+print("-------------------------")
+print("-------------------------")
+print("--Reading in the FPLO +wanldos files and convert to Green's function --\n")
+
+G0_FPLO = FPLOWanLDOSToG(DFTPath, nWFs)
+
+print("-------------------------")
+print("-------------------------")
+print("-------------------------")
+print("--Make comparison plots for wanldos calculated from FPLO and Quanty --\n")
+
+
+-- Line colors are given as 0xAARRGGBB, where AA is the transparency (0x00 is opaque, 0xFF is invisible)
+-- Quanty: thin red line, FPLO: thick dark blue line
+ColorQuanty = 0x00FF0000
+ColorFPLO   = 0x00800000
+
+TimeStart("Creating comparison plots")
+rotMat = {}
+rotMat[1] = {}
+for i = 1, nWFs do
+    rotMat[1][i] = 0
+end
+
+for atm, idxList in pairs(WFIndexMap) do
+    for iatm = 1, #idxList do
+        local atm_name = atm.."_"..iatm
+        local Ymin, Ymax, dYTick = YRange[atm].Ymin, YRange[atm].Ymax, YRange[atm].dYTick
+        for shell, allOrbs in pairs(idxList[iatm]) do
+            for orb , iWF in pairs(allOrbs) do
+                local rotMatAtmShell = Copy(rotMat)
+                rotMatAtmShell[1][iWF] = 1
+                local Gorb = Rotate(G0, rotMatAtmShell)
+                Pl  = Graphics.Plot(Gorb, GammaL, GammaG,
+                                    {{"Negate",true},{"PlotRe",false},
+                                     {"LineStyle",{{{"LineWidth",0.002},{"LineColor",ColorQuanty}}}},
+                                     {"Frame",{{"Ymin",-0.01},{"Ymax",-Ymin},{"Xmin",e_min},{"Xmax",e_max_plot},
+                                               {"dYTick",dYTick},{"dXTick",dXTick},{"FirstXTick",FirstXTick},{"FontSize",0.03},{"YFormat","%3.1f"},
+                                               {"XLabel","E [t]"},{"YLabel",""}}}})
+                Pl1  = Graphics.Plot(G0_FPLO[iWF], GammaL, GammaG,
+                                                            {{"Negate",true},{"PlotRe",false},
+                                                             {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColorFPLO}}}},
+                                                             {"Frame",{{"Ymin",-0.01},{"Ymax",-Ymin},{"Xmin",e_min},{"Xmax",e_max_plot},
+                                                                       {"dYTick",dYTick},{"dXTick",dXTick},{"FirstXTick",FirstXTick},{"FontSize",0.03},{"YFormat","%3.1f"},
+                                                                       {"XLabel","E [t]"},{"YLabel",G0_FPLO[iWF].name}}}})
+                Pl = Pl + Pl1
+                AddLegend(Pl, 0.95, 0.95, {{"FPLO",0x800000},{"Quanty",0xFF0000}},0.005, 0.03)
+                PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+                fileName = "FPLO_Quanty_Compare_"..atm_name.."_"..shell.."_"..orb..".svg"
+                file,err = io.open(outputPath..fileName,'w')
+                file:write(PlSVG)
+                file:close()
+            end
+        end
+    end
+end
+TimeEnd("Creating comparison plots")
+TimePrint()
+
+print("-------------------------")
+print("-------------------------")
+print("-------------------------")
+print("--Plot partial DOS per shell --\n")
+
+for atm, idxList in pairs(WFIndexMap) do
+    for iatm = 1, #idxList do
+        local atm_name = atm.."_"..iatm
+        local Ymin, Ymax, dYTick = YRange[atm].Ymin, YRange[atm].Ymax, YRange[atm].dYTick
+        for shell, allOrbs in pairs(idxList[iatm]) do
+            rotMat = Matrix.Sub(Matrix.Zero(nWFs), #allOrbs, nWFs)
+            for i, iWF in pairs(allOrbs) do
+                rotMat[i][iWF] = 1
+            end
+            local Gshell = Rotate(G0, rotMat)
+            Pl  = Graphics.Plot(Gshell, GammaL, GammaG,
+                                {{"Frame",{{"Ymin",Ymin},{"Ymax",Ymax},{"Xmin",e_min},{"Xmax",e_max_plot},
+                                           {"dYTick",dYTick},{"dXTick",2*dXTick},{"FirstXTick",FirstXTick},{"FontSize",0.03},{"YFormat","%3.1f"},
+                                           {"XLabel","E [t]"},{"YLabel",""}}}})
+            AddLegend(Pl, 0.95, 0.9, {{"Im",0x0000FF},{"Re",0xFF0000}},0.002, 0.02)
+            PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+            fileName = "G0_rotated_"..atm_name.."_"..shell..".svg"
+            file,err = io.open(outputPath..fileName,'w')
+            file:write(PlSVG)
+            file:close()
+        end
+    end
+end
+
+TimeEnd("All")
+TimePrint()
