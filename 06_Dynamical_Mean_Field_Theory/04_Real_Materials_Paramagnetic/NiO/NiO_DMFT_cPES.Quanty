@@ -456,10 +456,17 @@ do
     Styles[#Styles+1] = {{"LineWidth",0.004},{"LineColor",M.Color}}
     Legend[#Legend+1] = {M.Title, M.Color, 0.004}
   end
-  Curves[#Curves+1] = Expt
+  local Xmin, Xmax = PESExpOffset - EmaxPES, PESExpOffset - EminPES
+  -- only the measured points inside the frame: Quanty versions before
+  -- 86b5347d lose the whole line if a flat piece of it (here the minimum,
+  -- zero after the subtraction) crosses the edge of the frame
+  local ExptInFrame = {}
+  for _, pt in ipairs(Expt) do
+    if pt[1] >= Xmin and pt[1] <= Xmax then ExptInFrame[#ExptInFrame+1] = pt end
+  end
+  Curves[#Curves+1] = ExptInFrame
   Styles[#Styles+1] = {{"LineWidth",0.002},{"LineColor",0x00000000}}
   Legend[#Legend+1] = {"experiment, bulk NiO", 0x00000000, 0.002}
-  local Xmin, Xmax = PESExpOffset - EmaxPES, PESExpOffset - EminPES
   -- plotIm = false: one line style per curve (with the imaginary part each
   -- curve would take two)
   PlPES = Graphics.Plot(Curves, {{"plotIm",false},{"LineStyle",Styles},
