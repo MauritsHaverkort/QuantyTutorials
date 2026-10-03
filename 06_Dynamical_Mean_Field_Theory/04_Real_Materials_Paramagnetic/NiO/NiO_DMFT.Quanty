@@ -73,7 +73,7 @@ Path = {{"G",{0,0,0}},                100,
 NK       = 30         -- k mesh NK x NK x NK.  The occupations are converged at 20,
                       -- the bath is not: the static eg self-energy of the first
                       -- turn is -0.71 at 20, -0.82 at 24, -0.885 at 30, -0.895 at 40
-NvalBath = 1          -- sites of the filled chain kept in the impurity model, the
+NvalBath = 2          -- sites of the filled chain kept in the impurity model, the
 NconBath = 0          --
 nConf    = 3          -- Number of configurations (d8, d9 Ligand Hole, d10 Ligand double hole)
 NPsi     = 3          -- d8 gives an S=1, we need the Sz=-1, 0 and Sz=1 state
@@ -104,7 +104,7 @@ Mixing   = 0.8        -- fraction of the new self-energy kept each turn
 NGtilde  = 2*NTriFull -- sites of the chain of the augmented propagator Gtilde
                       -- before the downfold; it holds the particle and the
                       -- hole part
-NSigma   = 8          -- sites of the chain of the self-energy, 5 x 5 blocks.
+NSigma   = 10         -- sites of the chain of the self-energy, 5 x 5 blocks.
                       -- CalculateG embeds every pole of Sigma as a bath state
                       -- for each of the NK^3 k points, so its cost grows as
                       -- (8 + 5 NSigma)^3
@@ -537,6 +537,13 @@ SS = ResponseFunction.ToSpectra(Sigma, {{"Emin",Emin},{"Emax",Emax},{"NE",NEPlot
 SS.Print({{"file", Datadirectory.."Sigma_"..Tag..".dat"}})
 io.put(QDatadirectory.."G_"..Tag, "G")
 io.put(QDatadirectory.."Sigma_"..Tag, "Sigma")
+-- the input of a following XAS, cPES, ... calculation: the bath Green
+-- function of this iteration, in its frame (all shifts so far included), and
+-- the interaction and its double counting.  Read them with io.get from
+-- OutputQData/Bath_<Tag>
+io.put(QDatadirectory.."Bath_"..Tag, "Gbath")
+io.put(QDatadirectory.."Bath_"..Tag, "H1int")
+io.put(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
 
 -- the density of states of Ni eg, Ni t2g and O 2p, -Im G / Pi, of the
 -- lattice Green function with the self-energy of the turn before
