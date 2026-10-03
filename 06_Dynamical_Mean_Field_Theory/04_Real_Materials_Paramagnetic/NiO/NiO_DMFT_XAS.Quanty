@@ -48,9 +48,9 @@ NEXAS    = 3500
 GammaXAS = 0.3        -- Lorentzian broadening of the spectra
 EL2L3    = 862        -- between the L3 and the L2 edge; the measurement is
                       -- scaled to the calculation over the L3 region below it
-NLanczos = 20         -- Krylov steps of the impurity model, each a block of
+NLanczos = 50         -- Krylov steps of the impurity model, each a block of
                       -- three states (x, y and z)
-NTriFull = 20         -- sites of the chain of the propagator with the tails
+NTriFull =100         -- sites of the chain of the propagator with the tails
 
 
 nd       = 8          -- electrons in the d shell of the formal valence, Ni2+
