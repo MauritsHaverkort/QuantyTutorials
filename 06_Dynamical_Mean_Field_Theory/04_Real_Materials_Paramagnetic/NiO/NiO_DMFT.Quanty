@@ -70,9 +70,13 @@ Path = {{"G",{0,0,0}},                100,
 --  Convergence parameters
 -- ---------------------------------------------------------------------------
 
-NK       = 30         -- k mesh NK x NK x NK.  The occupations are converged at 20,
-                      -- the bath is not: the static eg self-energy of the first
-                      -- turn is -0.71 at 20, -0.82 at 24, -0.885 at 30, -0.895 at 40
+NK       = 12         -- k mesh NK x NK x NK of the loop.  NiO is an insulator and
+                      -- the k sums converge fast: with a converged self-energy,
+                      -- NK = 12 and 40 give the same gap, occupations, bath and
+                      -- impurity model to 1E-4
+NK0      = 30         -- k mesh of the lattice without self-energy, a metal: its
+                      -- chemical potential and d occupation set the double
+                      -- counting H1intMFrho0 (n_d0 8.5477 at 12, 8.5524 at 30)
 NvalBath = 2          -- sites of the filled chain kept in the impurity model, the
 NconBath = 0          --
 nConf    = 3          -- Number of configurations (d8, d9 Ligand Hole, d10 Ligand double hole)
@@ -157,7 +161,7 @@ file = io.open(Datadirectory.."struct.cif",'w')
 file:write(CIFData)
 file:close()
 
-mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf = TightBinding.CalculateMu(HTB,{{"n",7},{"kBT",kBT},{"Nk",{NK,NK,NK}}})
+mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf = TightBinding.CalculateMu(HTB,{{"n",7},{"kBT",kBT},{"Nk",{NK0,NK0,NK0}}})
 
 HTB.ShiftOnsiteEnergy(-mu)
 EbandMin = EbandMin - mu
@@ -167,7 +171,7 @@ mu=0
 print(mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf )
 
 
-G0 = Chop(CalculateG(HTB, {{"NK",{NK,NK,NK}},{"Emin", Emin},{"Emax", Emax},{"NE",NE}}))
+G0 = Chop(CalculateG(HTB, {{"NK",{NK0,NK0,NK0}},{"Emin", Emin},{"Emax", Emax},{"NE",NE}}))
 
 rho0 = CalculateRho(G0,{{"kBT",kBT}})
 print(rho0)
