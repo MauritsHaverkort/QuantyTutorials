@@ -301,9 +301,9 @@ rhoLattice = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
 TimeEnd("1 filling")
 
 TimeStart("1a bath Green function")
-Delta = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
+Hybridisation = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
 Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1]) + AugShift * Matrix.Identity(5)}, {}, mu = 0, type = "Tri"})   -- (added) + AugShift
-Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta + Hloc)
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Hybridisation + Hloc)
 Gbath.Chop(1E-8)
 TimeEnd("1a bath Green function")
 
@@ -642,9 +642,9 @@ Sigma  = MovePoles(Sigma, e)
 G      = MovePoles(G, e)
 Aug[1] = MovePoles(Aug[1], e)
 AugShift = e
-Delta = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
+Hybridisation = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
 Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1]) + AugShift * Matrix.Identity(5)}, {}, mu = 0, type = "Tri"})
-Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta + Hloc)
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Hybridisation + Hloc)
 Gbath.Chop(1E-8)
 do
   local r = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
