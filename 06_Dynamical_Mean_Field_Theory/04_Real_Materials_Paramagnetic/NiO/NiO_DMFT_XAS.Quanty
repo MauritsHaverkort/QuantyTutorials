@@ -65,6 +65,9 @@ Plotdirectory  = ScriptDirectory.."OutputPlots/"
 Datadirectory  = ScriptDirectory.."OutputData/"
 QDatadirectory = ScriptDirectory.."OutputQData/"
 
+-- the measured spectrum, D. Alders et al., Phys. Rev. B 57, 11623 (1998)
+XASExperiment  = ScriptDirectory.."NiO Experiment/XAS_L23_PRB_57_11623_1998"
+
 -- ---------------------------------------------------------------------------
 --  (1) the bath Green function, the interaction and the double counting
 --
@@ -276,7 +279,9 @@ for i = 1, NPsi do
   TimeStart("5b XAS spectra")
   local S, G = CreateSpectra(HXAS, {TXASx, TXASy, TXASz}, PsiList[i], {{TailVal,Vval},{Tail.GconBath,Vcon}}, SpectraOptions)
   TimeEnd("5b XAS spectra")
+  -- S holds the 9 elements of the tensor, xx, xy, xz, yx, ..., zz
   S.Print({{"file", Datadirectory..string.format("XAS_%s_state%d.dat", Tag, i)}})
+  if i == 1 then SXASstate1 = S end
   GXAS = G
   io.put(QDatadirectory..string.format("XAS_%s_state%d", Tag, i), "GXAS")
   -- the isotropic spectrum (xx + yy + zz)/3, Boltzmann weighted
@@ -286,12 +291,52 @@ for i = 1, NPsi do
 end
 
 SXASiso.Print({{"file", Datadirectory.."XAS_"..Tag.."_isotropic.dat"}})
-PlXAS = Graphics.Plot(SXASiso, {{"plotRe",false},{"Negate",true},
-          {"LineStyle",{{{"LineWidth",0.005},{"LineColor",0x00800000}}}},
-          {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",5*math.ceil(EminXAS/5)},{"dXTick",5},
-                    {"XFormat","%.0f"},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic"}}}})
-file = io.open(Plotdirectory.."XAS_"..Tag.."_isotropic.svg", 'w')
-file:write(Graphics.ToSVG(PlXAS,{{"RelativeSize",true}}))
-file:close()
+-- the calculation against the measurement, each scaled to 1 at its maximum.
+-- The measurement is a list of points {E, I}; it first loses its lowest
+-- value, the background before the edge.  The calculation is -Im of the
+-- spectrum: multiplied by I that is its real part, so one plot takes both
+-- with plotIm = false
+do
+  local Expt = {}
+  for line in io.lines(XASExperiment) do
+    local x, y = line:match("^%s*(%S+)%s+(%S+)")
+    if tonumber(x) and tonumber(y) then Expt[#Expt+1] = {tonumber(x), tonumber(y)} end
+  end
+  local lo, hi = math.huge, -math.huge
+  for _, pt in ipairs(Expt) do lo = Min(lo, pt[2]); hi = Max(hi, pt[2]) end
+  for _, pt in ipairs(Expt) do pt[2] = (pt[2] - lo)/(hi - lo) end
+  local top = 0
+  for _, v in ipairs(Spectra.ToTable(SXASiso)[1]) do top = Max(top, -Complex.Im(v[2])) end
+  local Calc = SXASiso * (I/top)
+  PlXAS = Graphics.Plot({Calc, Expt}, {{"plotIm",false},
+            {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00800000}},
+                          {{"LineWidth",0.002},{"LineColor",0x00000000}}}},
+            {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",5*math.ceil(EminXAS/5)},{"dXTick",5},{"XFormat","%.0f"},
+                      {"Ymin",0},{"Ymax",1.1},{"FirstYTick",0},{"dYTick",0.2},{"YFormat","%.1f"},
+                      {"XLMargin",0.14},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic (scaled)"}}}})
+  -- the legend: a sample of each line and its title, in the upper right corner
+  for k, entry in ipairs({{"DMFT bath, impurity model", 0x00800000, 0.004}, {"experiment, PRB 57, 11623 (1998)", 0x00000000, 0.002}}) do
+    local y = 0.92 - 0.04*k
+    PlXAS.Add({{0.82,y},{0.88,y}}, {{"Line Width",entry[3]},{"Color",entry[2]}})
+    PlXAS.Add(entry[1], 0.80, y - 0.01, {{"Size",0.022},{"Alignment","r"}})
+  end
+  local f = io.open(Plotdirectory.."XAS_"..Tag.."_isotropic.svg", "w")
+  f:write(Graphics.ToSVG(PlXAS,{{"RelativeSize",true}}))
+  f:close()
+end
+
+-- the whole tensor of state 1, -Im of each of its 9 elements xx, xy, ..., zz,
+-- in 3 rows and 3 columns.  State 1 is the Sz = -1 state of the triplet (the
+-- field along z), so the tensor is that of a magnet along z: xx = yy, zz
+-- differs, and xy = -yx holds the circular dichroism
+PlTensor = Graphics.Plot(SXASstate1, {{"Nrow",3},{"Ncolumn",3},{"plotRe",false},{"Negate",true},
+             {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00800000}}}},
+             {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",10*math.ceil(EminXAS/10)},{"dXTick",10},{"XFormat","%.0f"},
+                       {"XLabel","Energy (eV)"},{"YLabel","XAS"}}}})
+do
+  local f = io.open(Plotdirectory.."XAS_"..Tag.."_tensor_state1.svg", "w")
+  f:write(Graphics.ToSVG(PlTensor,{{"RelativeSize",true}}))
+  f:close()
+end
 
 TimePrint()
