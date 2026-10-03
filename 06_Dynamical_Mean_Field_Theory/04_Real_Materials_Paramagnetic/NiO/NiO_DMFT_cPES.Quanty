@@ -1,0 +1,447 @@
+Verbosity(0x0)
+-- ---------------------------------------------------------------------------
+--  NiO_DMFT_cPES.Quanty
+--
+--  Ni 2p core level photoemission (cPES, XPS) of NiO from the bath of the DMFT
+--  calculation NiO_DMFT.Quanty.  That script ends with the bath Green
+--  function of its last self-energy, stored with the interaction H1int and
+--  its double counting H1intMFrho0 in OutputQData/Bath_<tag>_final.  Here the
+--  impurity model is built from it as in the DMFT loop, with one difference:
+--  a Ni 2p core shell is added in front of the d shell.  It is
+--  NiO_DMFT_XAS.Quanty with the dipole operators replaced by the six
+--  annihilation operators of the 2p shell: the spectrum is a 6 x 6 matrix, and
+--  its trace is the measured 2p photoemission spectrum.
+--
+--   (1) read the bath Green function, the interaction and the double counting
+--   (2) the bath in double tridiagonal form, longer chains than in the loop
+--   (3) the impurity model: 2p core, Ni 3d, NvalBath ligand shells, and the
+--       tails of the two chains as a hybridisation with up to p excitations
+--   (4) its NPsi lowest states
+--   (5) the Ni 2p photoemission: the 2p shell, its interaction with the d
+--       shell, the core level energy, and the spectra of each of the NPsi
+--       states
+--
+--  Steps (3) to (5) are done for each entry of Models: the impurity model of
+--  the DMFT bath (two ligand shells and the tails), and a ligand field model
+--  from the same bath (one ligand shell, no tails).  The last plot compares
+--  both with the measurement.  The spectra are given against the binding
+--  energy, the energy of the state with the 2p hole above the ground state.
+-- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+Tag      = "NiO_U7.30_final"   -- the bath written by NiO_DMFT.Quanty
+
+Upd     =  8.5
+F2pd    =  6.67
+G1pd    =  4.92
+G3pd    =  2.80
+F0pd    =  Upd + (1/15)*G1pd + (3/70)*G3pd
+zeta_2p = 11.51
+
+--  The spectra
+EB2p3Onset = 853.0    -- binding energy of the lowest state with a 2p hole, the
+                      -- onset of the 2p3/2 line; it fixes the 2p energy
+                      -- epsilon_2p
+EminPES  = EB2p3Onset - 5
+EmaxPES  = EB2p3Onset + 35
+NEPES    = 4000
+GammaPES = 0.3        -- Lorentzian broadening of the spectra
+EB2p3p1  = EB2p3Onset + 13  -- between the 2p3/2 region (main line and satellite)
+                      -- and the 2p1/2 line; the measurement is scaled to the
+                      -- calculation over the 2p3/2 region below it
+NLanczos = 50         -- Krylov steps of the impurity model, each a block of
+                      -- six states (the six 2p spin orbitals)
+NTriFull =100         -- sites of the chain of the propagator with the tails
+
+
+nd       = 8          -- electrons in the d shell of the formal valence, Ni2+
+NconBath = 0          -- sites of the empty chain kept in the impurity model
+NTriValBath = 50      -- sites of the filled and of the empty chain of the double
+NTriConBath = 50      -- tridiagonal form; beyond the kept sites they are the
+                      -- tails, the hybridisation of the spectra
+--  The models.  NvalBath is the number of sites of the filled chain kept in
+--  the impurity model, the ligand shells; p the number of excitations
+--  allowed at once in the tails for the spectra, p = 0 leaves the tails out
+Models = {{Name = "DMFT", NvalBath = 2, p = 1, Color = 0x00800000, Title = "DMFT bath: 2 ligand shells and tails"},
+          {Name = "LFT",  NvalBath = 1, p = 0, Color = 0x000000C0, Title = "ligand field: 1 ligand shell"}}
+NPsi     = 3          -- d8 gives an S=1, we need the Sz=-1, 0 and Sz=1 state
+kBT      = 0.01       -- decides which poles of the bath are filled and which
+                      -- empty, and the Boltzmann weights of the NPsi states
+NCore    = 6          -- spin orbitals of the Ni 2p core shell
+
+-- ---------------------------------------------------------------------------
+--  Set paths
+-- ---------------------------------------------------------------------------
+
+-- These directories must exist before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+-- the measured 2p photoemission of bulk NiO.  The file holds a plot
+-- coordinate, the intensity, the energy and the intensity again.  The plot
+-- uses the energy of the measurement, which runs opposite to the binding
+-- energy: a calculated binding energy E_B is drawn at PESExpOffset - E_B,
+-- with PESExpOffset chosen below so that the 2p3/2 maxima coincide
+PESExperiment  = ScriptDirectory.."NiO Experiment/L23_PES_bulk"
+
+-- ---------------------------------------------------------------------------
+--  (1) the bath Green function, the interaction and the double counting
+--
+--  Gbath is the 5 x 5 bath Green function of the Ni 3d shell, in the frame of
+--  the last DMFT iteration (chemical potential 0 in the middle of the gap).
+--  H1int and H1intMFrho0 act on the d shell as the spin orbitals 0 to 9 of
+--  the DMFT impurity model.
+-- ---------------------------------------------------------------------------
+
+io.get(QDatadirectory.."Bath_"..Tag, "Gbath")
+io.get(QDatadirectory.."Bath_"..Tag, "H1int")
+io.get(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
+
+-- ---------------------------------------------------------------------------
+--  (2) the double tridiagonal form
+--
+--  A chain below and a chain above the Fermi energy, each site a shell of five
+--  orbitals with the symmetry of the d shell, both attached to the impurity.
+--  The chains are longer than in the DMFT loop: their tails are the bath the
+--  spectra see.
+-- ---------------------------------------------------------------------------
+
+TimeStart("2 double tridiagonal")
+GDouble = ResponseFunction.ChangeType(Gbath, "DoubleTri", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
+GDouble.Chop(1E-5)
+TimeEnd("2 double tridiagonal")
+
+for _, Model in ipairs(Models) do
+
+NvalBath, p = Model.NvalBath, Model.p
+ModelTag    = Tag.."_"..Model.Name
+print("")
+print(string.format("=== %s: %d ligand shell(s), p = %d ===", Model.Name, NvalBath, p))
+-- the interaction and the double counting as read, for the spin orbitals of
+-- this model
+io.get(QDatadirectory.."Bath_"..Tag, "H1int")
+io.get(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
+
+-- ---------------------------------------------------------------------------
+--  (3) the impurity model
+--
+--  ToOperator gives the Hamiltonian of the d shell and the first NvalBath
+--  sites of the filled chain, the bit masks, and the two tails.  FermionShift
+--  puts NCore spin orbitals in front: 0 to 5 are Ni 2p, 6 to 15 Ni 3d
+--  (x2-y2, z2, yz, xz, xy), 16 and up the ligand shells, each spin down then
+--  up.  No rotation: d stays a site of the basis.
+-- ---------------------------------------------------------------------------
+
+TimeStart("3 impurity model")
+Hbath, BitField, Tail = ResponseFunction.ToOperator(GDouble, {{"AddSpin",true},{"Nval",NvalBath},{"Ncon",NconBath},{"FermionShift",NCore}})
+NF = Hbath.NF
+Tail.GvalBath.Chop(1E-5)
+Tail.GconBath.Chop(1E-5)
+Hbath.Chop(1E-5)
+Vval = {}
+for i = 1, #Tail.GvalBathIndex do
+  Vval[i] = NewOperator(NF, 0, {{ Tail.GvalBathIndex[i], 1}})
+end
+Vcon = {}
+for i = 1, #Tail.GconBathIndex do
+  Vcon[i] = NewOperator(NF, 0, {{-Tail.GconBathIndex[i], 1}})
+end
+
+-- H1int and H1intMFrho0 from the DMFT model, moved to the d shell here:
+-- old spin orbital j goes to j + NCore.  With T[new][old] = 1, Rotate(O, T)
+-- does exactly that
+local NFDMFT = H1int.NF
+local T = {}
+for i = 1, NF do T[i] = {} for j = 1, NF do T[i][j] = 0 end end
+for j = 1, NF do T[((j - 1 + NCore) % NF) + 1][j] = 1 end
+H1int.NF       = NF
+H1intMFrho0.NF = NF
+H1int       = Rotate(H1int, T)
+H1intMFrho0 = Rotate(H1intMFrho0, T)
+H1 = H1int - H1intMFrho0
+
+-- the operators of the d shell and of the 2p core shell
+IndexDUp, IndexDDn, IndexCUp, IndexCDn = {}, {}, {}, {}
+for a = 0, 4 do IndexDDn[a+1] = NCore + 2*a; IndexDUp[a+1] = NCore + 2*a + 1 end
+for a = 0, 2 do IndexCDn[a+1] = 2*a;         IndexCUp[a+1] = 2*a + 1 end
+Oppd = AngularMomentumOperators(NF, IndexDUp, IndexDDn, {{"Basis","K"}})
+Oppc = AngularMomentumOperators(NF, IndexCUp, IndexCDn)
+
+H = Hbath + H1
+H.Name = "E"
+TimeEnd("3 impurity model")
+
+print(string.format("--  %d spin orbitals: core %s, d %s, ligand %s", NF, BitField.Core, BitField.Impurity, BitField.BathVal))
+print(string.format("--  tails: the rest of the filled chain (%d sites) hangs on %d spin orbitals of the last ligand shell, the empty chain (%d sites) on the %d of the d shell",
+      NTriValBath - NvalBath, #Tail.GvalBathIndex, NTriConBath - NconBath, #Tail.GconBathIndex))
+
+-- ---------------------------------------------------------------------------
+--  (4) the lowest states
+--
+--  Started from all determinants with the core full, nd electrons in d and
+--  every ligand shell full.  A small field along z picks one state of the
+--  triplet each; the energies are those of H.
+-- ---------------------------------------------------------------------------
+
+TimeStart("4 lowest states")
+StartRestrictions = {NF, 0, {BitField.Core, NCore, NCore}, {BitField.Impurity, nd, nd}, {BitField.BathVal, 10*NvalBath, 10*NvalBath}}
+PsiList = Eigensystem(H + 1E-6 * Oppd.Sz, StartRestrictions, NPsi)
+Energy = {}
+for i = 1, NPsi do Energy[i] = Complex.Re(PsiList[i] * H * PsiList[i]) end
+TimeEnd("4 lowest states")
+
+-- expectation values: energy, spin and orbital moment of the d shell, the
+-- electrons in d, eg, t2g, the ligand shells and the core
+do
+  local Neg = NewOperator(NF, 0, {{IndexDDn[1],-IndexDDn[1],1},{IndexDUp[1],-IndexDUp[1],1},{IndexDDn[2],-IndexDDn[2],1},{IndexDUp[2],-IndexDUp[2],1}})
+  local _, IndexL = BitMaskToIndex(BitField.BathVal)
+  local tL = {}
+  for _, i in ipairs(IndexL) do tL[#tL+1] = {i, -i, 1} end
+  local NL = NewOperator(NF, 0, tL)
+  local Ops = {{"E", H}, {"<S^2>", Oppd.Ssqr}, {"<L^2>", Oppd.Lsqr}, {"<Sz>", Oppd.Sz}, {"<Lz>", Oppd.Lz},
+               {"<N_d>", Oppd.N}, {"<N_eg>", Neg}, {"<N_t2g>", Oppd.N - Neg}, {"<N_L>", NL}, {"<N_2p>", Oppc.N}}
+  local line = "  state"
+  for _, o in ipairs(Ops) do line = line..string.format(" %11s", o[1]) end
+  print(line)
+  for i = 1, NPsi do
+    line = string.format("  %5d", i)
+    for _, o in ipairs(Ops) do line = line..string.format(" %11.5f", Complex.Re(PsiList[i] * o[2] * PsiList[i])) end
+    print(line)
+  end
+end
+
+-- the check of the DMFT loop: at mu = 0 the lowest energies with one
+-- electron less and one more (core full) should both lie above E(N).  The
+-- search starts from all determinants with that electron count in the d
+-- shell and the ligand shells together; a start from one configuration (d8
+-- with a ligand hole, say) can end in a state that is not the lowest, the
+-- model has much symmetry.  A small field along x breaks it further
+TimeStart("4b charge gap")
+do
+  local NdL = nd + 10*NvalBath
+  local MaskdL = BitMaskOr(BitField.Impurity, BitField.BathVal)
+  local Bx = 1E-6 * (2*Oppd.Sx + Oppd.Lx)
+  local function LowestEnergy(n)
+    local psi = Eigensystem(H + Bx, {NF, 0, {BitField.Core, NCore, NCore}, {MaskdL, n, n}}, 1)
+    if type(psi) == "table" then psi = psi[1] end
+    return Complex.Re(psi * H * psi)
+  end
+  local EN = Energy[1]
+  print(string.format("  impurity model at mu = 0: E(N-1) - E(N) = %+.4f, E(N+1) - E(N) = %+.4f   (both > 0 if the start is the ground state)",
+        LowestEnergy(NdL - 1) - EN, LowestEnergy(NdL + 1) - EN))
+end
+TimeEnd("4b charge gap")
+
+-- ---------------------------------------------------------------------------
+--  (5) 2p photoemission
+--
+--  The 2p shell: its spin-orbit coupling and its interaction with the d
+--  shell.  NewOperator builds the operators in spherical harmonics; the d
+--  shell of the impurity model is in cubic harmonics (x2-y2, z2, yz, xz, xy),
+--  so they are rotated with YtoKMatrix on the d spin orbitals.  The core stays
+--  in spherical harmonics, as all operators on it are.
+--
+--  With the core full the interaction adds NCore Upd N_d to the d energies,
+--  Upd being the shell average of the p-d interaction; that would change the
+--  ground state.  It is taken off, so HCoreValence vanishes for a full core
+--  and a 2p hole attracts every d electron by Upd.
+-- ---------------------------------------------------------------------------
+
+TimeStart("5 core Hamiltonian")
+TYtoK = {}
+do
+  local Y = YtoKMatrix({2})
+  for i = 1, NF do TYtoK[i] = {} for j = 1, NF do TYtoK[i][j] = (i == j) and 1 or 0 end end
+  for i = 1, 10 do for j = 1, 10 do TYtoK[IndexDDn[1]+i][IndexDDn[1]+j] = Y[i][j] end end
+end
+
+Oppcldots = zeta_2p * NewOperator("ldots", NF, IndexCUp, IndexCDn)
+OppUpd    = Rotate(NewOperator("U", NF, IndexCUp, IndexCDn, IndexDUp, IndexDDn, {F0pd,F2pd}, {G1pd,G3pd}), TYtoK)
+HCoreValence = Oppcldots + OppUpd - NCore * Upd * Oppd.N
+
+-- the annihilation operators of the six 2p spin orbitals, 2p_-1 down, up,
+-- 2p_0 down, up, 2p_1 down, up (spherical harmonics, as the core)
+AnCore = {}
+for a = 1, 3 do
+  AnCore[2*a-1] = NewOperator(NF, 0, {{-IndexCDn[a], 1}})
+  AnCore[2*a]   = NewOperator(NF, 0, {{-IndexCUp[a], 1}})
+end
+TimeEnd("5 core Hamiltonian")
+
+-- a check: with the core full HCoreValence should do nothing
+print(string.format("  <HCoreValence> in the lowest states %.2e %.2e %.2e",
+      Complex.Re(PsiList[1]*HCoreValence*PsiList[1]), Complex.Re(PsiList[2]*HCoreValence*PsiList[2]), Complex.Re(PsiList[3]*HCoreValence*PsiList[3])))
+
+--  (5a) the 2p energy.  Without it the spectrum lands where the interactions
+--  put it.  The lowest state with a 2p hole, one electron less than the
+--  ground state (core 5, nd electrons in d and the ligand shells together),
+--  is found with epsilon_2p = 0, started from all its determinants;
+--  epsilon_2p then puts it at the binding energy EB2p3Onset.  A term
+--  epsilon_2p N_2p lowers the energy of a state with a 2p hole, relative to
+--  the ground state, by epsilon_2p
+TimeStart("5a core energy")
+do
+  local Bx = 1E-6 * (2*Oppd.Sx + Oppd.Lx)
+  local MaskdL = BitMaskOr(BitField.Impurity, BitField.BathVal)
+  local psi = Eigensystem(H + HCoreValence + Bx, {NF, 0, {BitField.Core, NCore-1, NCore-1}, {MaskdL, nd + 10*NvalBath, nd + 10*NvalBath}}, 1)
+  if type(psi) == "table" then psi = psi[1] end
+  EEdge0 = Complex.Re(psi * (H + HCoreValence) * psi) - Energy[1]
+end
+epsilon_2p = EEdge0 - EB2p3Onset
+HPES = H + HCoreValence + epsilon_2p * Oppc.N
+TimeEnd("5a core energy")
+print(string.format("  lowest 2p hole state %.4f above the ground state with epsilon_2p = 0; epsilon_2p = %.4f puts it at %.2f",
+      EEdge0, epsilon_2p, EB2p3Onset))
+
+--  (5b) the spectra.  For each of the NPsi states the propagator of the
+--  six annihilation operators of the 2p shell, a 6 x 6 matrix; its trace is
+--  the photoemission spectrum.  The tails of the two chains enter
+--  as a hybridisation with up to p excitations at once, the filled tail with
+--  its energies inverted, as in the DMFT loop.  Each state is written on its
+--  own; the Boltzmann sum is made from them
+TailVal = ResponseFunction.InvertEnergy(Tail.GvalBath)
+SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p},
+                  {"Emin",EminPES},{"Emax",EmaxPES},{"NE",NEPES},{"Gamma",GammaPES}}
+-- p = 0: the impurity model alone, without the tails
+SpectraOptionsNoTails = {{"Tensor",true},{"NTri",NLanczos},{"DenseBorder",0},
+                         {"Emin",EminPES},{"Emax",EmaxPES},{"NE",NEPES},{"Gamma",GammaPES}}
+
+Weight, Z = {}, 0
+for i = 1, NPsi do Weight[i] = math.exp(-(Energy[i] - Energy[1])/kBT); Z = Z + Weight[i] end
+for i = 1, NPsi do Weight[i] = Weight[i]/Z end
+
+SPES = nil
+for i = 1, NPsi do
+  TimeStart("5b PES spectra")
+  local S, G
+  if p > 0 then
+    S, G = CreateSpectra(HPES, AnCore, PsiList[i], {{TailVal,Vval},{Tail.GconBath,Vcon}}, SpectraOptions)
+  else
+    S, G = CreateSpectra(HPES, AnCore, PsiList[i], SpectraOptionsNoTails)
+  end
+  TimeEnd("5b PES spectra")
+  -- S holds the 36 elements of the 6 x 6 matrix
+  S.Print({{"file", Datadirectory..string.format("cPES_%s_state%d.dat", ModelTag, i)}})
+  if i == 1 then SPESstate1 = S end
+  GPES = G
+  io.put(QDatadirectory..string.format("cPES_%s_state%d", ModelTag, i), "GPES")
+  -- the trace, Boltzmann weighted
+  local Trace = {}
+  for k = 1, 36 do Trace[k] = 0 end
+  for k = 1, 6 do Trace[(k-1)*6 + k] = 1 end
+  local Str = S.Sum(Trace)
+  if SPES == nil then SPES = Weight[i] * Str else SPES = SPES + Weight[i] * Str end
+  print(string.format("  cPES of state %d done, Boltzmann weight %.4f", i, Weight[i]))
+end
+
+SPES.Print({{"file", Datadirectory.."cPES_"..ModelTag.."_trace.dat"}})
+Model.SPES = SPES
+
+-- the 6 x 6 matrix of state 1, the real and the imaginary part of each
+-- element, in 6 rows and 6 columns, both negated so that the spectrum -Im is
+-- positive.  Graphics.Plot draws the real part of an Nrow x Ncolumn array with
+-- the second line style and the imaginary part with the third
+-- (Plot/LuaBinding.cpp), so the list is {real, real, imaginary}
+PlMatrix = Graphics.Plot(SPESstate1, {{"Nrow",6},{"Ncolumn",6},{"Negate",true},
+             {"LineStyle",{{{"LineWidth",0.003},{"LineColor",0x00FF8080}},
+                           {{"LineWidth",0.003},{"LineColor",0x00FF8080}},
+                           {{"LineWidth",0.004},{"LineColor",Model.Color}}}},
+             {"Frame",{{"Xmin",EminPES},{"Xmax",EmaxPES},{"FirstXTick",20*math.ceil(EminPES/20)},{"dXTick",20},{"XFormat","%.0f"},
+                       {"XLabel","Binding energy (eV)"},{"YLabel","-Re (light), -Im (dark)"}}}})
+do
+  local f = io.open(Plotdirectory.."cPES_"..ModelTag.."_matrix_state1.svg", "w")
+  f:write(Graphics.ToSVG(PlMatrix,{{"RelativeSize",true}}))
+  f:close()
+end
+
+end   -- the loop over the models
+
+-- ---------------------------------------------------------------------------
+--  The models against the measurement
+--
+--  The plot uses the energy axis of the measurement, which runs opposite to
+--  the binding energy.  The calculations are -Im of the trace on one common
+--  scale, as lists of points {PESExpOffset - E_B, -Im}; PESExpOffset puts the
+--  maximum of the first model on the maximum of the measurement.
+--  The measurement loses its lowest value and is then scaled so that its
+--  integral over the 2p3/2 region (binding energies below EB2p3p1) equals
+--  that of the first model.  The measurement also holds a background of
+--  inelastically scattered electrons, which the calculation does not have
+-- ---------------------------------------------------------------------------
+
+do
+  -- the trace of a model as a list of points {E_B, -Im}
+  local function Points(S)
+    local P = {}
+    for _, v in ipairs(Spectra.ToTable(S)[1]) do P[#P+1] = {v[1], -Complex.Im(v[2])} end
+    return P
+  end
+  for _, M in ipairs(Models) do M.Points = Points(M.SPES) end
+  -- the maximum of the first model
+  local EBCalcMax, top1 = 0, 0
+  for _, pt in ipairs(Models[1].Points) do if pt[2] > top1 then top1, EBCalcMax = pt[2], pt[1] end end
+  -- the measurement, columns 3 (energy) and 2 (intensity)
+  local Expt = {}
+  for line in io.lines(PESExperiment) do
+    local c = {}
+    for w in line:gmatch("%S+") do c[#c+1] = tonumber(w) end
+    if c[3] and c[2] then Expt[#Expt+1] = {c[3], c[2]} end
+  end
+  local EExpMax, yExpMax, lo = 0, -math.huge, math.huge
+  for _, pt in ipairs(Expt) do
+    if pt[2] > yExpMax then yExpMax, EExpMax = pt[2], pt[1] end
+    lo = Min(lo, pt[2])
+  end
+  PESExpOffset = EBCalcMax + EExpMax
+  -- the integrals over the 2p3/2 region, binding energy below EB2p3p1, that is
+  -- energy of the measurement above PESExpOffset - EB2p3p1
+  local IExpt = 0
+  for k = 2, #Expt do
+    if PESExpOffset - Expt[k][1] <= EB2p3p1 and PESExpOffset - Expt[k-1][1] <= EB2p3p1 then
+      IExpt = IExpt + 0.5*((Expt[k][2] - lo) + (Expt[k-1][2] - lo))*Abs(Expt[k][1] - Expt[k-1][1])
+    end
+  end
+  local ICalc = 0
+  for _, pt in ipairs(Models[1].Points) do if pt[1] <= EB2p3p1 then ICalc = ICalc + pt[2] end end
+  ICalc = ICalc * (EmaxPES - EminPES)/NEPES
+  for _, pt in ipairs(Expt) do pt[2] = (pt[2] - lo) * ICalc/IExpt end
+  print(string.format("  the measurement: a binding energy E_B is drawn at %.2f - E_B; it is scaled by %.4g (its 2p3/2 integral equals that of %s, %.4f)",
+        PESExpOffset, ICalc/IExpt, Models[1].Name, ICalc))
+  local Curves, Styles, Legend = {}, {}, {}
+  local top = 0
+  for _, M in ipairs(Models) do
+    local C = {}
+    for _, pt in ipairs(M.Points) do
+      C[#C+1] = {PESExpOffset - pt[1], pt[2]}
+      top = Max(top, pt[2])
+    end
+    Curves[#Curves+1] = C
+    Styles[#Styles+1] = {{"LineWidth",0.004},{"LineColor",M.Color}}
+    Legend[#Legend+1] = {M.Title, M.Color, 0.004}
+  end
+  Curves[#Curves+1] = Expt
+  Styles[#Styles+1] = {{"LineWidth",0.002},{"LineColor",0x00000000}}
+  Legend[#Legend+1] = {"experiment, bulk NiO", 0x00000000, 0.002}
+  local Xmin, Xmax = PESExpOffset - EmaxPES, PESExpOffset - EminPES
+  -- plotIm = false: one line style per curve (with the imaginary part each
+  -- curve would take two)
+  PlPES = Graphics.Plot(Curves, {{"plotIm",false},{"LineStyle",Styles},
+            {"Frame",{{"Xmin",Xmin},{"Xmax",Xmax},{"FirstXTick",5*math.ceil(Xmin/5)},{"dXTick",5},{"XFormat","%.0f"},
+                      {"Ymin",0},{"Ymax",1.1*top},{"FirstYTick",0},{"dYTick",0.5},{"YFormat","%.1f"},
+                      {"XLMargin",0.14},{"XLabel","Energy of the measurement (eV)"},{"YLabel","2p photoemission, trace"}}}})
+  -- the legend: a sample of each line and its title, in the upper right corner
+  for k, entry in ipairs(Legend) do
+    local y = 0.92 - 0.04*k
+    PlPES.Add({{0.82,y},{0.88,y}}, {{"Line Width",entry[3]},{"Color",entry[2]}})
+    PlPES.Add(entry[1], 0.80, y - 0.01, {{"Size",0.022},{"Alignment","r"}})
+  end
+  local f = io.open(Plotdirectory.."cPES_"..Tag.."_trace.svg", "w")
+  f:write(Graphics.ToSVG(PlPES,{{"RelativeSize",true}}))
+  f:close()
+end
+
+TimePrint()
