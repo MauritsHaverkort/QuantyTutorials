@@ -5,8 +5,6 @@
 
 --  The tight binding model: Slater Koster hopping between Ni 3d and O 2p and
 --  between the O 2p orbitals, and the onsite energies of Ni eg, Ni t2g and O 2p.
---  Only edeg - edt2g, the crystal field, survives: the shell average of the d
---  energies is set by Delta, and a common shift of everything by the filling
 pds     = -1.19
 pdp     =  0.60
 pps     =  0.62
@@ -23,13 +21,6 @@ F2dd    = 11.142
 F4dd    =  6.874
 F0dd    = U + (F2dd + F4dd)*2/63
 
---  The charge transfer energy: the shell average cost of moving an electron
---  from the ligand shell L of the impurity model into the d shell,
---      Delta = E(d9 L) - E(d8) = <epsilon_d> - <epsilon_L> + 8 U
---  with <epsilon> the average over the five orbitals of a shell.  epsilon_L is
---  the energy of the first site of the filled chain of step (2), so the shift
---  of the d energies it fixes is found anew every turn
-Delta   =  4.7
 nd      =  8          -- electrons in the d shell of the formal valence, Ni2+
 
 
