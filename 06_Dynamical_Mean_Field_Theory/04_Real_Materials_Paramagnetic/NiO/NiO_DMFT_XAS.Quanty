@@ -17,6 +17,11 @@ Verbosity(0x0)
 --   (5) the Ni L2,3 XAS: the 2p shell, its interaction with the d shell, the
 --       dipole operators, the core level energy, and the spectra of each of
 --       the NPsi states
+--
+--  Steps (3) to (5) are done for each entry of Models: the impurity model of
+--  the DMFT bath (two ligand shells and the tails), and a ligand field model
+--  from the same bath (one ligand shell, no tails).  The last plot compares
+--  both with the measurement.
 -- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------
@@ -33,8 +38,10 @@ F0pd    =  Upd + (1/15)*G1pd + (3/70)*G3pd
 zeta_2p = 11.51
 
 --  The spectra
-EL3Onset = 852.7      -- energy of the lowest state with a 2p hole, the onset of
-                      -- the L3 edge; it fixes the 2p energy epsilon_2p
+EL3Onset = 853.1      -- energy of the lowest state with a 2p hole, the onset of
+                      -- the L3 edge; it fixes the 2p energy epsilon_2p.  With
+                      -- 853.1 the L3 maximum of the DMFT model lines up with
+                      -- the measurement
 EminXAS  = EL3Onset - 5
 EmaxXAS  = EL3Onset + 30
 NEXAS    = 3500
@@ -45,12 +52,15 @@ NTriFull = 20         -- sites of the chain of the propagator with the tails
 
 
 nd       = 8          -- electrons in the d shell of the formal valence, Ni2+
-NvalBath = 2          -- sites of the filled chain kept in the impurity model,
-NconBath = 0          -- the ligand shells; none of the empty one
+NconBath = 0          -- sites of the empty chain kept in the impurity model
 NTriValBath = 50      -- sites of the filled and of the empty chain of the double
 NTriConBath = 50      -- tridiagonal form; beyond the kept sites they are the
                       -- tails, the hybridisation of the spectra
-p        = 1          -- excitations allowed at once in the tails, for the spectra
+--  The models.  NvalBath is the number of sites of the filled chain kept in
+--  the impurity model, the ligand shells; p the number of excitations
+--  allowed at once in the tails for the spectra, p = 0 leaves the tails out
+Models = {{Name = "DMFT", NvalBath = 2, p = 1, Color = 0x00800000, Title = "DMFT bath: 2 ligand shells and tails"},
+          {Name = "LFT",  NvalBath = 1, p = 0, Color = 0x000000C0, Title = "ligand field: 1 ligand shell"}}
 NPsi     = 3          -- d8 gives an S=1, we need the Sz=-1, 0 and Sz=1 state
 kBT      = 0.01       -- decides which poles of the bath are filled and which
                       -- empty, and the Boltzmann weights of the NPsi states
@@ -94,6 +104,17 @@ TimeStart("2 double tridiagonal")
 GDouble = ResponseFunction.ChangeType(Gbath, "DoubleTri", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
 GDouble.Chop(1E-5)
 TimeEnd("2 double tridiagonal")
+
+for _, Model in ipairs(Models) do
+
+NvalBath, p = Model.NvalBath, Model.p
+ModelTag    = Tag.."_"..Model.Name
+print("")
+print(string.format("=== %s: %d ligand shell(s), p = %d ===", Model.Name, NvalBath, p))
+-- the interaction and the double counting as read, for the spin orbitals of
+-- this model
+io.get(QDatadirectory.."Bath_"..Tag, "H1int")
+io.get(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
 
 -- ---------------------------------------------------------------------------
 --  (3) the impurity model
@@ -269,6 +290,9 @@ print(string.format("  lowest 2p hole state %.4f above the ground state with eps
 TailVal = ResponseFunction.InvertEnergy(Tail.GvalBath)
 SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p},
                   {"Emin",EminXAS},{"Emax",EmaxXAS},{"NE",NEXAS},{"Gamma",GammaXAS}}
+-- p = 0: the impurity model alone, without the tails
+SpectraOptionsNoTails = {{"Tensor",true},{"NTri",NLanczos},{"DenseBorder",0},
+                         {"Emin",EminXAS},{"Emax",EmaxXAS},{"NE",NEXAS},{"Gamma",GammaXAS}}
 
 Weight, Z = {}, 0
 for i = 1, NPsi do Weight[i] = math.exp(-(Energy[i] - Energy[1])/kBT); Z = Z + Weight[i] end
@@ -277,25 +301,60 @@ for i = 1, NPsi do Weight[i] = Weight[i]/Z end
 SXASiso = nil
 for i = 1, NPsi do
   TimeStart("5b XAS spectra")
-  local S, G = CreateSpectra(HXAS, {TXASx, TXASy, TXASz}, PsiList[i], {{TailVal,Vval},{Tail.GconBath,Vcon}}, SpectraOptions)
+  local S, G
+  if p > 0 then
+    S, G = CreateSpectra(HXAS, {TXASx, TXASy, TXASz}, PsiList[i], {{TailVal,Vval},{Tail.GconBath,Vcon}}, SpectraOptions)
+  else
+    S, G = CreateSpectra(HXAS, {TXASx, TXASy, TXASz}, PsiList[i], SpectraOptionsNoTails)
+  end
   TimeEnd("5b XAS spectra")
   -- S holds the 9 elements of the tensor, xx, xy, xz, yx, ..., zz
-  S.Print({{"file", Datadirectory..string.format("XAS_%s_state%d.dat", Tag, i)}})
+  S.Print({{"file", Datadirectory..string.format("XAS_%s_state%d.dat", ModelTag, i)}})
   if i == 1 then SXASstate1 = S end
   GXAS = G
-  io.put(QDatadirectory..string.format("XAS_%s_state%d", Tag, i), "GXAS")
+  io.put(QDatadirectory..string.format("XAS_%s_state%d", ModelTag, i), "GXAS")
   -- the isotropic spectrum (xx + yy + zz)/3, Boltzmann weighted
   local Siso = S.Sum({1/3,0,0, 0,1/3,0, 0,0,1/3})
   if SXASiso == nil then SXASiso = Weight[i] * Siso else SXASiso = SXASiso + Weight[i] * Siso end
   print(string.format("  XAS of state %d done, Boltzmann weight %.4f", i, Weight[i]))
 end
 
-SXASiso.Print({{"file", Datadirectory.."XAS_"..Tag.."_isotropic.dat"}})
--- the calculation against the measurement, each scaled to 1 at its maximum.
--- The measurement is a list of points {E, I}; it first loses its lowest
--- value, the background before the edge.  The calculation is -Im of the
--- spectrum: multiplied by I that is its real part, so one plot takes both
--- with plotIm = false
+SXASiso.Print({{"file", Datadirectory.."XAS_"..ModelTag.."_isotropic.dat"}})
+Model.SXASiso = SXASiso
+
+-- the whole tensor of state 1, the real and the imaginary part of each of its
+-- 9 elements xx, xy, ..., zz, in 3 rows and 3 columns, both negated so that
+-- the absorption -Im is positive.  State 1 is the Sz = -1 state of the
+-- triplet (the field along z), so the tensor is that of a magnet along z:
+-- xx = yy, zz differs, and xy = -yx holds the circular dichroism.
+-- Graphics.Plot draws the real part of a single spectrum or of an Nrow x
+-- Ncolumn array with the second line style and the imaginary part with the
+-- third (Plot/LuaBinding.cpp; the documentation says first and second), so
+-- the list is {real, real, imaginary}
+PlTensor = Graphics.Plot(SXASstate1, {{"Nrow",3},{"Ncolumn",3},{"Negate",true},
+             {"LineStyle",{{{"LineWidth",0.003},{"LineColor",0x00FF8080}},
+                           {{"LineWidth",0.003},{"LineColor",0x00FF8080}},
+                           {{"LineWidth",0.004},{"LineColor",Model.Color}}}},
+             {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",10*math.ceil(EminXAS/10)},{"dXTick",10},{"XFormat","%.0f"},
+                       {"XLabel","Energy (eV)"},{"YLabel","-Re (light), -Im (dark)"}}}})
+do
+  local f = io.open(Plotdirectory.."XAS_"..ModelTag.."_tensor_state1.svg", "w")
+  f:write(Graphics.ToSVG(PlTensor,{{"RelativeSize",true}}))
+  f:close()
+end
+
+end   -- the loop over the models
+
+-- ---------------------------------------------------------------------------
+--  The models against the measurement
+--
+--  Each spectrum is scaled to 1 at its maximum.  The measurement is a list of
+--  points {E, I}; it first loses its lowest value, the background before the
+--  edge (the continuum above the edges is not part of the calculation).  The
+--  calculations are -Im of the spectrum: multiplied by I that is the real
+--  part, so one plot takes them all with plotIm = false
+-- ---------------------------------------------------------------------------
+
 do
   local Expt = {}
   for line in io.lines(XASExperiment) do
@@ -305,37 +364,29 @@ do
   local lo, hi = math.huge, -math.huge
   for _, pt in ipairs(Expt) do lo = Min(lo, pt[2]); hi = Max(hi, pt[2]) end
   for _, pt in ipairs(Expt) do pt[2] = (pt[2] - lo)/(hi - lo) end
-  local top = 0
-  for _, v in ipairs(Spectra.ToTable(SXASiso)[1]) do top = Max(top, -Complex.Im(v[2])) end
-  local Calc = SXASiso * (I/top)
-  PlXAS = Graphics.Plot({Calc, Expt}, {{"plotIm",false},
-            {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00800000}},
-                          {{"LineWidth",0.002},{"LineColor",0x00000000}}}},
+  local Curves, Styles, Legend = {}, {}, {}
+  for _, M in ipairs(Models) do
+    local top = 0
+    for _, v in ipairs(Spectra.ToTable(M.SXASiso)[1]) do top = Max(top, -Complex.Im(v[2])) end
+    Curves[#Curves+1] = M.SXASiso * (I/top)
+    Styles[#Styles+1] = {{"LineWidth",0.004},{"LineColor",M.Color}}
+    Legend[#Legend+1] = {M.Title, M.Color, 0.004}
+  end
+  Curves[#Curves+1] = Expt
+  Styles[#Styles+1] = {{"LineWidth",0.002},{"LineColor",0x00000000}}
+  Legend[#Legend+1] = {"experiment, PRB 57, 11623 (1998)", 0x00000000, 0.002}
+  PlXAS = Graphics.Plot(Curves, {{"plotIm",false},{"LineStyle",Styles},
             {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",5*math.ceil(EminXAS/5)},{"dXTick",5},{"XFormat","%.0f"},
                       {"Ymin",0},{"Ymax",1.1},{"FirstYTick",0},{"dYTick",0.2},{"YFormat","%.1f"},
                       {"XLMargin",0.14},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic (scaled)"}}}})
   -- the legend: a sample of each line and its title, in the upper right corner
-  for k, entry in ipairs({{"DMFT bath, impurity model", 0x00800000, 0.004}, {"experiment, PRB 57, 11623 (1998)", 0x00000000, 0.002}}) do
+  for k, entry in ipairs(Legend) do
     local y = 0.92 - 0.04*k
     PlXAS.Add({{0.82,y},{0.88,y}}, {{"Line Width",entry[3]},{"Color",entry[2]}})
     PlXAS.Add(entry[1], 0.80, y - 0.01, {{"Size",0.022},{"Alignment","r"}})
   end
   local f = io.open(Plotdirectory.."XAS_"..Tag.."_isotropic.svg", "w")
   f:write(Graphics.ToSVG(PlXAS,{{"RelativeSize",true}}))
-  f:close()
-end
-
--- the whole tensor of state 1, -Im of each of its 9 elements xx, xy, ..., zz,
--- in 3 rows and 3 columns.  State 1 is the Sz = -1 state of the triplet (the
--- field along z), so the tensor is that of a magnet along z: xx = yy, zz
--- differs, and xy = -yx holds the circular dichroism
-PlTensor = Graphics.Plot(SXASstate1, {{"Nrow",3},{"Ncolumn",3},{"plotRe",false},{"Negate",true},
-             {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00800000}}}},
-             {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",10*math.ceil(EminXAS/10)},{"dXTick",10},{"XFormat","%.0f"},
-                       {"XLabel","Energy (eV)"},{"YLabel","XAS"}}}})
-do
-  local f = io.open(Plotdirectory.."XAS_"..Tag.."_tensor_state1.svg", "w")
-  f:write(Graphics.ToSVG(PlTensor,{{"RelativeSize",true}}))
   f:close()
 end
 
