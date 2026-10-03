@@ -1,9 +1,15 @@
+-- Helper functions for the scripts in this directory, loaded with
+--   dofile(ScriptDirectory.."UtilityFunctions.Quanty")
+
+-- Returns true if the file with the name file exists and can be opened for reading.
 function file_exists(file)
   local f = io.open(file, "rb")
   if f then f:close() end
   return f ~= nil
 end
 
+-- Returns the lines of the file with the name file as a list of strings, one entry per line.
+-- Stops the script with an error message if the file does not exist.
 function lines_from(file)
   if not file_exists(file) then 
       print("Error: File not found!")
@@ -18,6 +24,14 @@ function lines_from(file)
 end
 
 
+-- Numbers the Wannier functions of a tight binding model in the order in which they appear in
+-- TB_Atoms (TB.Atoms of a tight binding object, a list of {name, position, shells} with shells a
+-- list of {shell name, list of orbitals}), which is the order of the orbitals in the tight binding
+-- Hamiltonian and in the Green's function of CalculateG. Atoms with the same name are counted
+-- in the order in which they appear. Returns
+--   WFIndexMap[name][i][shell][iorb]  the index of orbital iorb of the shell of the i-th atom
+--                                     with that name, e.g. WFIndexMap["O"][2]["2p"][1]
+--   nWFs                              the total number of Wannier functions
 function GetWannierIndexMap(TB_Atoms)
     local WFIndexMap = {}
     local nWFs = 0
@@ -43,6 +57,14 @@ function GetWannierIndexMap(TB_Atoms)
 end
 
 
+-- Reads the local density of states of the Wannier functions 1 to nWFs as calculated by FPLO
+-- (the files +wanldos.001.spin1, +wanldos.002.spin1, ... in the directory DFTPath) and returns
+-- them as a list of response functions, one per Wannier function, so that they can be plotted
+-- and compared with the Green's function of Quanty. Each file has a line "# name: ..." with the
+-- name of the Wannier function and lines with an energy and the density of states. Every energy
+-- becomes a pole whose weight is the density of states times the energy step dE; the factor 1/2
+-- turns the density of states of FPLO, which counts both spin directions, into that of one spin
+-- orbital. The response function gets the name of the Wannier function and its number.
 function FPLOWanLDOSToG(DFTPath, nWFs)
     local listG = {}
     for iWF = 1, nWFs do
@@ -84,6 +106,9 @@ function FPLOWanLDOSToG(DFTPath, nWFs)
 end
 
 
+-- Reads a file with two comma separated values per line, e,y, and returns them as a list
+-- {{e_1, y_1}, {e_2, y_2}, ...}. The values are the strings as they stand in the file; use
+-- tonumber to turn them into numbers.
 function ReadData(filename)
   local file = io.open(filename, "r")
   if not file then error("ReadData: can not open the file "..filename) end
@@ -97,6 +122,36 @@ function ReadData(filename)
     end
   end
   return data
+end
+
+
+-- Read a band structure written by FPLO (+band or +wanbandtb). After one header line the file
+-- has for every k-point a line "# kx ky kz" (Cartesian, in units of 2 pi / a) and a line with
+-- the coordinate along the path followed by the band energies (in eV, relative to the Fermi
+-- energy). Returns the coordinates along the path X[n], the k-points K[n] = {kx,ky,kz} and the
+-- energies E[n][iband] of the k-points n.
+function FPLOBandsRead(filename)
+  local X, K, E = {}, {}, {}
+  local k = nil
+  local first = true
+  for line in io.lines(filename) do
+    if first then
+      first = false
+    elseif string.sub(line, 1, 1) == "#" then
+      local v = {}
+      for w in string.gmatch(string.sub(line, 2), "%S+") do v[#v+1] = tonumber(w) end
+      k = v
+    else
+      local v = {}
+      for w in string.gmatch(line, "%S+") do v[#v+1] = tonumber(w) end
+      if #v > 1 then
+        X[#X+1] = table.remove(v, 1)
+        K[#K+1] = k
+        E[#E+1] = v
+      end
+    end
+  end
+  return X, K, E
 end
 
 
