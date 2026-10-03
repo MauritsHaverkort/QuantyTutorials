@@ -414,30 +414,37 @@ do
   ICalc = ICalc * (EmaxXAS - EminXAS)/NEXAS
   for _, pt in ipairs(Expt) do pt[2] = pt[2] * ICalc/IExpt end
   print(string.format("  the measurement is scaled by %.4g: its L3 integral equals that of %s, %.4f", ICalc/IExpt, Models[1].Name, ICalc))
-  local Curves, Styles, Legend = {}, {}, {}
-  local top = 0
-  for _, M in ipairs(Models) do
-    for _, v in ipairs(Spectra.ToTable(M.SXASiso)[1]) do top = Max(top, -Complex.Im(v[2])) end
-    Curves[#Curves+1] = M.SXASiso * I
-    Styles[#Styles+1] = {{"LineWidth",0.004},{"LineColor",M.Color}}
-    Legend[#Legend+1] = {M.Title, M.Color, 0.004}
+  -- the models of ModelList and the measurement in one plot, written to the
+  -- file FileName in the plot directory
+  local function PlotIsotropic(ModelList, FileName)
+    local Curves, Styles, Legend = {}, {}, {}
+    local top = 0
+    for _, M in ipairs(ModelList) do
+      for _, v in ipairs(Spectra.ToTable(M.SXASiso)[1]) do top = Max(top, -Complex.Im(v[2])) end
+      Curves[#Curves+1] = M.SXASiso * I
+      Styles[#Styles+1] = {{"LineWidth",0.004},{"LineColor",M.Color}}
+      Legend[#Legend+1] = {M.Title, M.Color, 0.004}
+    end
+    Curves[#Curves+1] = Expt
+    Styles[#Styles+1] = {{"LineWidth",0.002},{"LineColor",0x00000000}}
+    Legend[#Legend+1] = {"experiment, PRB 57, 11623 (1998)", 0x00000000, 0.002}
+    PlXAS = Graphics.Plot(Curves, {{"plotIm",false},{"LineStyle",Styles},
+              {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",5*math.ceil(EminXAS/5)},{"dXTick",5},{"XFormat","%.0f"},
+                        {"Ymin",0},{"Ymax",1.1*top},{"FirstYTick",0},{"dYTick",0.2},{"YFormat","%.1f"},
+                        {"XLMargin",0.14},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic"}}}})
+    -- the legend: a sample of each line and its title, in the upper right corner
+    for k, entry in ipairs(Legend) do
+      local y = 0.92 - 0.04*k
+      PlXAS.Add({{0.82,y},{0.88,y}}, {{"Line Width",entry[3]},{"Color",entry[2]}})
+      PlXAS.Add(entry[1], 0.80, y - 0.01, {{"Size",0.022},{"Alignment","r"}})
+    end
+    local f = io.open(Plotdirectory..FileName, "w")
+    f:write(Graphics.ToSVG(PlXAS,{{"RelativeSize",true}}))
+    f:close()
   end
-  Curves[#Curves+1] = Expt
-  Styles[#Styles+1] = {{"LineWidth",0.002},{"LineColor",0x00000000}}
-  Legend[#Legend+1] = {"experiment, PRB 57, 11623 (1998)", 0x00000000, 0.002}
-  PlXAS = Graphics.Plot(Curves, {{"plotIm",false},{"LineStyle",Styles},
-            {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",5*math.ceil(EminXAS/5)},{"dXTick",5},{"XFormat","%.0f"},
-                      {"Ymin",0},{"Ymax",1.1*top},{"FirstYTick",0},{"dYTick",0.2},{"YFormat","%.1f"},
-                      {"XLMargin",0.14},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic"}}}})
-  -- the legend: a sample of each line and its title, in the upper right corner
-  for k, entry in ipairs(Legend) do
-    local y = 0.92 - 0.04*k
-    PlXAS.Add({{0.82,y},{0.88,y}}, {{"Line Width",entry[3]},{"Color",entry[2]}})
-    PlXAS.Add(entry[1], 0.80, y - 0.01, {{"Size",0.022},{"Alignment","r"}})
-  end
-  local f = io.open(Plotdirectory.."XAS_"..Tag.."_isotropic.svg", "w")
-  f:write(Graphics.ToSVG(PlXAS,{{"RelativeSize",true}}))
-  f:close()
+  -- the first model alone, and all models together
+  PlotIsotropic({Models[1]}, "XAS_"..Tag.."_isotropic_"..Models[1].Name..".svg")
+  PlotIsotropic(Models, "XAS_"..Tag.."_isotropic.svg")
 end
 
 TimePrint()

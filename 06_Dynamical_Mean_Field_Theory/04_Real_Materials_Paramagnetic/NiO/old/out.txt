@@ -1,0 +1,710 @@
+=============================================================
+====    written by Maurits W. Haverkort,                 ====
+====    Yi Lu, Robert Green, Sebastian Macke,            ====
+====    Marius Retegan, Martin Brass, Simon Heinze,      ====
+====    Charles Cardot, Michelangelo Tagliavini,         ====
+====    Sina Shokri, Kai Arnold, Paul Hill,              ====
+====    Kevin Ackermann, Aleksandrs Zacinskis,           ====
+====    Sarah Goerlitz,                                  ====
+====    (cc) 1995 - 2026 code and binaries released      ====
+====    under creative commons CC-BY 4.0 or MIT lisence  ====
+====    www.quanty.org                                   ====
+====    Beta version, be critical and report errors!!!   ====
+=============================================================
+====    Version 0.9.0 pre release                        ====
+====            compiled at: Sep 30 2026 at 23:49:48     ====
+=============================================================
+====    When used in scientific publications please cite ====
+====    one of the following papers as appropriate with  ====
+====    respect to the methods used in your publication: ====
+====    Phys. Rev. B 85, 165113 (2012)                   ====
+====    Phys. Rev. B 90, 085102 (2014)                   ====
+====    Euro Phys. Lett. 108, 57004 (2014)               ====
+====    J. of Phys.: Conf. Series 712, 012001 (2016)     ====
+====    Phys. Rev. B 100, 115134 (2019)                  ====
+====    New Journal of Physics 22 (9), 093018 (2020)     ====
+====    Phys. Rev. B 113, 195122 (2026)                  ====
+=============================================================
+Program executed on: Sat Oct  3 10:16:25 2026
+Running on host    : Mauritss-MacBook-Pro-2.fritz.box
+number of available processors              : 8
+maximum number of threads in parallel region: 4
+Smallest positive float  : 2.225074E-308 
+Smallest deviation from 1: 2.220446E-16 
+
+0	-8.5631266645561	1.0532220409563	5.5511151231258e-17	48	5
+{ {  0.657  ,  0      ,  0      ,  0      ,  0      , -0.1298 ,  0      ,  0      } ,
+  {  0      ,  0.657  ,  0      ,  0      ,  0      ,  0.0749 ,  0      ,  0      } ,
+  {  0      ,  0      ,  0.9874 ,  0      ,  0      ,  0      ,  0      ,  0      } ,
+  {  0      ,  0      ,  0      ,  0.9874 ,  0      ,  0      ,  0      ,  0.011  } ,
+  {  0      ,  0      ,  0      ,  0      ,  0.9874 ,  0      ,  0.011  ,  0      } ,
+  { -0.1298 ,  0.0749 ,  0      ,  0      ,  0      ,  0.9101 ,  0      ,  0      } ,
+  {  0      ,  0      ,  0      ,  0      ,  0.011  ,  0      ,  0.9101 ,  0      } ,
+  {  0      ,  0      ,  0      ,  0.011  ,  0      ,  0      ,  0      ,  0.9101 } }
+
+7.0064019198377
+
+=== iteration 1, p = 0 ===
+  the lattice holds 14.00 -+ 0.10 electrons for mu from -0.7646 to +2.9936, 14.0697 in the middle; shift -1.0000
+Reduce dimension from 10 to 6 in block 37
+Reduce dimension from 6 to 0 in block 38
+Reduce dimension from 5 to 4 in block 64
+Reduce dimension from 4 to 3 in block 65
+Reduce dimension from 3 to 2 in block 66
+Reduce dimension from 2 to 1 in block 74
+Reduce dimension from 1 to 0 in block 75
+Reduce dimension from 5 to 2 in block 4
+Reduce dimension from 2 to 0 in block 7
+Calculate The impurity eigenstates
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        45        45 last variance  2.173853276519367E+00
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         4        16 last variance  8.377970744775666E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        12        36 last variance  1.280352189289260E+00
+Start of BlockOperatorPsiSerial
+
+         E       Ssqr    Sz      Lsqr    Lz      N       
+ 1      -140.09  1.8145 -0.9253  11.103  0       8.1495 
+ 2      -140.09  1.8145 -1e-8    11.103  0       8.1495 
+ 3      -140.09  1.8145  0.9253  11.103  0       8.1495 
+{ -140.08702299908 , -140.08702299908 , -140.08702299908 }
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       414       647 last variance  6.221834973734076E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        24        92 last variance  8.377970727273350E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        39       158 last variance  2.347056140984932E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       104       343 last variance  1.206044103153545E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       233       623 last variance  5.351682712935144E-01
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       120       120 last variance  5.108672356505849E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        49       217 last variance  9.426792394631775E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:       176       568 last variance  6.901056352082378E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       496      1072 last variance  2.336481147358427E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       920      1552 last variance  3.793083231394121E-01
+  Restart loop 1 with a Krylov basis of 101 and a full basis of 1552
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        10        20 last variance  2.055382386526617E+00
+Start of BlockOperatorPsiSerial
+  impurity model at mu = 0: E(N-1) - E(N) = +2.6060, E(N+1) - E(N) = +2.3329   (both > 0 if N = 28 is its ground state)
+Calculate The impurity spectra
+0.33333333333523
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 16 in block 4
+0.33333333332007
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 8 in block 0
+Reduce dimension from 8 to 4 in block 1
+Reduce dimension from 4 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+0.3333333333447
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 16 in block 4
+  Sigma static eg = -0.8112, t2g = -3.8714
+  n_d impurity 8.1495; lattice (Sigma before) eg 2.2152, t2g 5.9963, d 8.2114, p 5.8582, total 14.0697
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/G_NiO_U7.30_01.dat
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/Sigma_NiO_U7.30_01.dat
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:00:15 |            1 |       0 | loop
+      0:00:00 |            1 |       0 | 1 lattice Green function
+      0:00:00 |            1 |       0 | 1 filling
+      0:00:00 |            1 |       0 | 1a bath Green function
+      0:00:01 |            1 |       0 | 2 double tridiagonal
+      0:00:00 |            1 |       0 | 3 impurity model
+      0:00:04 |            1 |       0 | 3b charge gap
+      0:00:09 |            1 |       0 | 3a local greens function of anderson impurity model
+      0:00:01 |            1 |       0 | 4 downfold
+      0:00:00 |            1 |       0 | 5 self-energy of the lattice
+      0:00:00 |            1 |       0 | 6 output
+      0:00:00 |            1 |       0 | 6a Calculate Bands
+
+=== iteration 2, p = 0 ===
+  the lattice holds 14.00 -+ 0.10 electrons for mu from -2.4852 to +1.9944, 14.0212 in the middle; shift +0.2500
+Negative value in CompactMatrixSqrt, eigen value is -5.845774243047917E-17 at pos 0 (trace |val| =  8.020206573316730E-05)
+Reduce dimension from 10 to 6 in block 44
+Reduce dimension from 6 to 0 in block 45
+Negative value in CompactMatrixSqrt, eigen value is -2.718425712710780E-19 at pos 0 (trace |val| =  4.791189289772613E-07)
+Negative value in CompactMatrixSqrt, eigen value is -4.283942830612027E-17 at pos 0 (trace |val| =  3.262782648247102E-06)
+Negative value in CompactMatrixSqrt, eigen value is -2.260055485712238E-17 at pos 0 (trace |val| =  2.908388565143843E-06)
+Reduce dimension from 5 to 4 in block 159
+Reduce dimension from 4 to 2 in block 165
+Reduce dimension from 2 to 1 in block 166
+Reduce dimension from 1 to 0 in block 181
+Reduce dimension from 5 to 2 in block 5
+Reduce dimension from 2 to 0 in block 9
+Calculate The impurity eigenstates
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        45        45 last variance  2.312417517056019E+00
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         4        16 last variance  8.375390300458093E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        12        36 last variance  1.277725318497687E+00
+Start of BlockOperatorPsiSerial
+
+         E       Ssqr    Sz      Lsqr    Lz      N       
+ 1      -147.38  1.8185 -0.9268  11.122  0       8.1463 
+ 2      -147.38  1.8185 -9.7e-9  11.122  0       8.1463 
+ 3      -147.38  1.8185  0.9268  11.122  0       8.1463 
+{ -147.37990880707 , -147.37990880707 , -147.37990880707 }
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       422       658 last variance  5.800766388005286E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        24        92 last variance  8.375390318240534E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        39       160 last variance  2.932839314617013E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       106       349 last variance  1.807969969340775E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       214       574 last variance  7.473275534794084E-01
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       120       120 last variance  5.717729350533773E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        48       208 last variance  9.423906386629824E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:       176       568 last variance  6.889878573212627E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       504      1072 last variance  1.759793944933335E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       920      1552 last variance  2.071603250842600E-01
+  Restart loop 1 with a Krylov basis of 101 and a full basis of 1552
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        10        10 last variance  7.375607658468653E-02
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         6        12 last variance  4.187695150307263E+00
+Start of BlockOperatorPsiSerial
+  impurity model at mu = 0: E(N-1) - E(N) = +2.6628, E(N+1) - E(N) = +2.5751   (both > 0 if N = 28 is its ground state)
+Calculate The impurity spectra
+0.33333333333807
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+0.33333333333239
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 8 in block 0
+Reduce dimension from 8 to 4 in block 1
+Reduce dimension from 4 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+0.33333333332954
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+Reduce dimension from 18 to 16 in block 5
+  Sigma static eg = -0.8289, t2g = -3.8943
+  n_d impurity 8.1463; lattice (Sigma before) eg 2.1669, t2g 5.9982, d 8.1652, p 5.8561, total 14.0212
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/G_NiO_U7.30_02.dat
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/Sigma_NiO_U7.30_02.dat
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:00:44 |            2 |       0 | loop
+      0:00:01 |            2 |       0 | 1 lattice Green function
+      0:00:00 |            2 |       0 | 1 filling
+      0:00:08 |            2 |       0 | 1a bath Green function
+      0:00:04 |            2 |       0 | 2 double tridiagonal
+      0:00:00 |            2 |       0 | 3 impurity model
+      0:00:08 |            2 |       0 | 3b charge gap
+      0:00:21 |            2 |       0 | 3a local greens function of anderson impurity model
+      0:00:01 |            2 |       0 | 4 downfold
+      0:00:00 |            2 |       0 | 5 self-energy of the lattice
+      0:00:01 |            2 |       0 | 6 output
+      0:00:00 |            2 |       0 | 6a Calculate Bands
+
+=== iteration 3, p = 0 ===
+  the lattice holds 14.00 -+ 0.10 electrons for mu from -2.2467 to +2.2439, 14.0066 in the middle; shift +0.0000
+Reduce dimension from 10 to 0 in block 44
+Negative value in CompactMatrixSqrt, eigen value is -3.211523702347292E-17 at pos 0 (trace |val| =  3.065608902178415E-06)
+Negative value in CompactMatrixSqrt, eigen value is -3.415276486117819E-17 at pos 0 (trace |val| =  3.065503593503719E-06)
+Reduce dimension from 5 to 3 in block 168
+Reduce dimension from 3 to 2 in block 169
+Reduce dimension from 2 to 1 in block 172
+Reduce dimension from 1 to 0 in block 175
+Reduce dimension from 5 to 2 in block 5
+Reduce dimension from 2 to 0 in block 9
+Calculate The impurity eigenstates
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        45        45 last variance  1.917536752222077E+00
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         4        16 last variance  8.374270830074238E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        12        36 last variance  1.276562275663309E+00
+Start of BlockOperatorPsiSerial
+
+         E       Ssqr    Sz      Lsqr    Lz      N       
+ 1      -150.36  1.8191 -0.9271  11.125  0       8.1458 
+ 2      -150.36  1.8191 -9.6e-9  11.125  0       8.1458 
+ 3      -150.36  1.8191  0.9271  11.125  0       8.1458 
+{ -150.35798900981 , -150.35798900981 , -150.35798900981 }
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       422       663 last variance  5.655659616968478E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        56       224 last variance  8.372001290881599E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:       107       352 last variance  2.150406713692064E+00
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       120       120 last variance  5.292595037910360E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        49       217 last variance  9.422694911550934E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:       176       568 last variance  6.884968790760468E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       496      1072 last variance  1.680612948359339E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       920      1552 last variance  1.856091097179160E-01
+  Restart loop 1 with a Krylov basis of 101 and a full basis of 1552
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        10        10 last variance  7.774255576077849E-02
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         6        12 last variance  4.187135415006196E+00
+Start of BlockOperatorPsiSerial
+  impurity model at mu = 0: E(N-1) - E(N) = +2.7075, E(N+1) - E(N) = +2.5738   (both > 0 if N = 28 is its ground state)
+Calculate The impurity spectra
+0.33333333333807
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+Reduce dimension from 18 to 16 in block 5
+0.3333333333286
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 8 in block 0
+Reduce dimension from 8 to 4 in block 1
+Reduce dimension from 4 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+0.33333333333333
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+Reduce dimension from 18 to 16 in block 5
+  Sigma static eg = -0.8317, t2g = -3.8980
+  n_d impurity 8.1458; lattice (Sigma before) eg 2.1532, t2g 5.9984, d 8.1516, p 5.8550, total 14.0066
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/G_NiO_U7.30_03.dat
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/Sigma_NiO_U7.30_03.dat
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:01:10 |            3 |       0 | loop
+      0:00:02 |            3 |       0 | 1 lattice Green function
+      0:00:00 |            3 |       0 | 1 filling
+      0:00:15 |            3 |       0 | 1a bath Green function
+      0:00:07 |            3 |       0 | 2 double tridiagonal
+      0:00:00 |            3 |       0 | 3 impurity model
+      0:00:12 |            3 |       0 | 3b charge gap
+      0:00:31 |            3 |       0 | 3a local greens function of anderson impurity model
+      0:00:01 |            3 |       0 | 4 downfold
+      0:00:00 |            3 |       0 | 5 self-energy of the lattice
+      0:00:02 |            3 |       0 | 6 output
+      0:00:00 |            3 |       0 | 6a Calculate Bands
+
+=== iteration 4, p = 0 ===
+  the lattice holds 14.00 -+ 0.10 electrons for mu from -2.2501 to +2.2438, 14.0032 in the middle; shift +0.0000
+Reduce dimension from 10 to 0 in block 45
+Negative value in CompactMatrixSqrt, eigen value is -3.176763087648375E-19 at pos 0 (trace |val| =  6.975960987162980E-07)
+Negative value in CompactMatrixSqrt, eigen value is -7.025661302969912E-18 at pos 0 (trace |val| =  1.976860161120279E-05)
+Negative value in CompactMatrixSqrt, eigen value is -3.868543903917301E-17 at pos 0 (trace |val| =  1.977510816211855E-05)
+Reduce dimension from 5 to 4 in block 155
+Reduce dimension from 4 to 3 in block 158
+Reduce dimension from 3 to 1 in block 159
+Reduce dimension from 1 to 0 in block 171
+Reduce dimension from 5 to 2 in block 5
+Reduce dimension from 2 to 0 in block 9
+Calculate The impurity eigenstates
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        45        45 last variance  2.145402607373398E+00
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         4        16 last variance  8.373978990952310E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        12        36 last variance  1.276274158590240E+00
+Start of BlockOperatorPsiSerial
+
+         E       Ssqr    Sz      Lsqr    Lz      N       
+ 1      -150.99  1.8192 -0.9272  11.126  0       8.1457 
+ 2      -150.99  1.8192 -9.6e-9  11.126  0       8.1457 
+ 3      -150.99  1.8192  0.9272  11.126  0       8.1457 
+{ -150.98812099081 , -150.98812099081 , -150.98812099081 }
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       413       644 last variance  5.787039723356429E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        24        92 last variance  8.373978990992327E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        39       160 last variance  3.040295225884620E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       106       349 last variance  1.908956682043936E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       202       558 last variance  7.008516428904841E-01
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       120       120 last variance  5.379265944575309E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        52       242 last variance  9.422379585921590E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:       176       568 last variance  6.883846228953189E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       496      1072 last variance  1.665142519443179E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       936      1552 last variance  1.815118737613375E-01
+  Restart loop 1 with a Krylov basis of 101 and a full basis of 1552
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        10        10 last variance  6.699834611936240E-02
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         6        12 last variance  4.186989495432499E+00
+Start of BlockOperatorPsiSerial
+  impurity model at mu = 0: E(N-1) - E(N) = +2.7121, E(N+1) - E(N) = +2.5735   (both > 0 if N = 28 is its ground state)
+Calculate The impurity spectra
+0.33333333331912
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+Reduce dimension from 18 to 16 in block 5
+0.33333333333618
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 8 in block 0
+Reduce dimension from 8 to 4 in block 1
+Reduce dimension from 4 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+0.3333333333447
+Start IPES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+Start PES
+Start of LanczosBlockTriDiagonalize
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+  Sigma static eg = -0.8324, t2g = -3.8989
+  n_d impurity 8.1457; lattice (Sigma before) eg 2.1500, t2g 5.9985, d 8.1485, p 5.8547, total 14.0032
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/G_NiO_U7.30_04.dat
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/Sigma_NiO_U7.30_04.dat
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:01:39 |            4 |       0 | loop
+      0:00:03 |            4 |       0 | 1 lattice Green function
+      0:00:00 |            4 |       0 | 1 filling
+      0:00:23 |            4 |       0 | 1a bath Green function
+      0:00:09 |            4 |       0 | 2 double tridiagonal
+      0:00:00 |            4 |       0 | 3 impurity model
+      0:00:16 |            4 |       0 | 3b charge gap
+      0:00:44 |            4 |       0 | 3a local greens function of anderson impurity model
+      0:00:01 |            4 |       0 | 4 downfold
+      0:00:01 |            4 |       0 | 5 self-energy of the lattice
+      0:00:02 |            4 |       0 | 6 output
+      0:00:00 |            4 |       0 | 6a Calculate Bands
+
+=== iteration 5, p = 1 ===
+  the lattice holds 14.00 -+ 0.10 electrons for mu from -2.2513 to +2.2437, 14.0022 in the middle; shift +0.0000
+Negative value in CompactMatrixSqrt, eigen value is -2.868435611744703E-16 at pos 0 (trace |val| =  9.173837201464643E-04)
+Reduce dimension from 10 to 6 in block 44
+Reduce dimension from 6 to 3 in block 45
+Reduce dimension from 3 to 1 in block 46
+Reduce dimension from 1 to 0 in block 47
+Negative value in CompactMatrixSqrt, eigen value is -2.546485856169485E-18 at pos 0 (trace |val| =  9.296669788613614E-06)
+Negative value in CompactMatrixSqrt, eigen value is -1.441049116274502E-17 at pos 0 (trace |val| =  1.583698207263398E-05)
+Negative value in CompactMatrixSqrt, eigen value is -1.093266423169516E-16 at pos 0 (trace |val| =  3.028407184401359E-06)
+Negative value in CompactMatrixSqrt, eigen value is -1.710768299131694E-18 at pos 0 (trace |val| =  3.028406268976571E-06)
+Reduce dimension from 5 to 3 in block 152
+Reduce dimension from 3 to 1 in block 153
+Reduce dimension from 1 to 0 in block 154
+Reduce dimension from 5 to 2 in block 5
+Reduce dimension from 2 to 0 in block 9
+Calculate The impurity eigenstates
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        45        45 last variance  2.008750648332352E+00
+Start of BlockGroundState. Converge 3 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         4        16 last variance  8.373897568497341E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        12        36 last variance  1.276170392658969E+00
+Start of BlockOperatorPsiSerial
+
+         E       Ssqr    Sz      Lsqr    Lz      N       
+ 1      -151.12  1.8193 -0.9272  11.126  0       8.1457 
+ 2      -151.12  1.8193 -9.6e-9  11.126  0       8.1457 
+ 3      -151.12  1.8193  0.9272  11.126  0       8.1457 
+{ -151.12355711744 , -151.12355711744 , -151.12355711744 }
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       431       685 last variance  6.038803352414106E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        32       140 last variance  8.373897555593430E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:        54       229 last variance  3.044301461934083E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       131       412 last variance  8.826569373195525E-01
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:       120       120 last variance  6.411676140756754E+00
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:        61       292 last variance  9.422291815149947E+00
+Start of BlockOperatorPsiSerial
+Outer loop   2, Number of Determinants:       176       568 last variance  6.883447549800621E+00
+Start of BlockOperatorPsiSerial
+Outer loop   3, Number of Determinants:       496      1072 last variance  1.661740035608091E+00
+Start of BlockOperatorPsiSerial
+Outer loop   4, Number of Determinants:       936      1552 last variance  1.806440304717398E-01
+  Restart loop 1 with a Krylov basis of 101 and a full basis of 1552
+Start of BlockOperatorPsiSerial
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Outer loop   1, Number of Determinants:        10        10 last variance  7.266242905825493E-02
+Start of BlockGroundState. Converge 1 states to an energy with relative variance smaller than  1.490116119384766E-06
+
+Start of BlockOperatorPsiSerial
+Outer loop   1, Number of Determinants:         6        12 last variance  4.186948784219567E+00
+Start of BlockOperatorPsiSerial
+  impurity model at mu = 0: E(N-1) - E(N) = +2.7121, E(N+1) - E(N) = +2.5734   (both > 0 if N = 28 is its ground state)
+Calculate The impurity spectra
+0.33333333333239
+Start IPES
+Start of LanczosBlockTriDiagonalize Krylov
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+CalculateGforHwithSigmaAsOperator: NPsiBasis=6 BlockSize=4 NSigma=2 NTriFull=20
+CalculateGforHwithSigmaAsOperator: self energy 0, extended space 60 deflated to 1
+CalculateGforHwithSigmaAsOperator: self energy 1, extended space 60 deflated to 57
+CalculateGforHwithSigmaAsOperator: 1320 bath states, poles kept exactly
+CalculateGforHwithSigmaAsOperator: 7.22659e-15 spectral weight below the truncation threshold discarded
+Start PES
+Start of LanczosBlockTriDiagonalize Krylov
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+Reduce dimension from 18 to 17 in block 5
+CalculateGforHwithSigmaAsOperator: NPsiBasis=183 BlockSize=20 NSigma=2 NTriFull=20
+CalculateGforHwithSigmaAsOperator: PsiBasis lost orthogonality, 178 of 183 directions kept
+CalculateGforHwithSigmaAsOperator: self energy 0, extended space 1780 deflated to 326
+CalculateGforHwithSigmaAsOperator: self energy 1, extended space 1780 deflated to 1703
+CalculateGforHwithSigmaAsOperator: 463700 poles binned on 160 grid points
+CalculateGforHwithSigmaAsOperator: 22208 bath states after binning
+CalculateGforHwithSigmaAsOperator: 7.31835e-09 spectral weight below the truncation threshold discarded
+0.33333333333428
+Start IPES
+Start of LanczosBlockTriDiagonalize Krylov
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 8 in block 0
+Reduce dimension from 8 to 4 in block 1
+Reduce dimension from 4 to 0 in block 2
+CalculateGforHwithSigmaAsOperator: NPsiBasis=12 BlockSize=8 NSigma=2 NTriFull=20
+CalculateGforHwithSigmaAsOperator: self energy 0, extended space 120 deflated to 1
+CalculateGforHwithSigmaAsOperator: self energy 1, extended space 120 deflated to 110
+CalculateGforHwithSigmaAsOperator: 2380 bath states, poles kept exactly
+CalculateGforHwithSigmaAsOperator: 7.22659e-15 spectral weight below the truncation threshold discarded
+Start PES
+Start of LanczosBlockTriDiagonalize Krylov
+Start of LanczosBlockTriDiagonalizeRR
+CalculateGforHwithSigmaAsOperator: NPsiBasis=200 BlockSize=20 NSigma=2 NTriFull=20
+CalculateGforHwithSigmaAsOperator: self energy 0, extended space 2000 deflated to 435
+CalculateGforHwithSigmaAsOperator: self energy 1, extended space 2000 deflated to 1942
+CalculateGforHwithSigmaAsOperator: 585700 poles binned on 160 grid points
+CalculateGforHwithSigmaAsOperator: 25506 bath states after binning
+CalculateGforHwithSigmaAsOperator: 6.23018e-09 spectral weight below the truncation threshold discarded
+0.33333333333333
+Start IPES
+Start of LanczosBlockTriDiagonalize Krylov
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 4 in block 0
+Reduce dimension from 4 to 2 in block 1
+Reduce dimension from 2 to 0 in block 2
+CalculateGforHwithSigmaAsOperator: NPsiBasis=6 BlockSize=4 NSigma=2 NTriFull=20
+CalculateGforHwithSigmaAsOperator: self energy 0, extended space 60 deflated to 1
+CalculateGforHwithSigmaAsOperator: self energy 1, extended space 60 deflated to 57
+CalculateGforHwithSigmaAsOperator: 1320 bath states, poles kept exactly
+CalculateGforHwithSigmaAsOperator: 7.22659e-15 spectral weight below the truncation threshold discarded
+Start PES
+Start of LanczosBlockTriDiagonalize Krylov
+Start of LanczosBlockTriDiagonalizeRR
+Reduce dimension from 20 to 18 in block 4
+CalculateGforHwithSigmaAsOperator: NPsiBasis=188 BlockSize=20 NSigma=2 NTriFull=20
+CalculateGforHwithSigmaAsOperator: PsiBasis lost orthogonality, 182 of 188 directions kept
+CalculateGforHwithSigmaAsOperator: self energy 0, extended space 1820 deflated to 326
+CalculateGforHwithSigmaAsOperator: self energy 1, extended space 1820 deflated to 1743
+CalculateGforHwithSigmaAsOperator: 467700 poles binned on 160 grid points
+CalculateGforHwithSigmaAsOperator: 22744 bath states after binning
+CalculateGforHwithSigmaAsOperator: 1.03161e-08 spectral weight below the truncation threshold discarded
+  Sigma static eg = -0.8325, t2g = -3.8991
+  n_d impurity 8.1457; lattice (Sigma before) eg 2.1492, t2g 5.9985, d 8.1477, p 5.8546, total 14.0022
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/G_NiO_U7.30_05.dat
+Spectra printed to file: /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/Sigma_NiO_U7.30_05.dat
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:17:11 |            5 |       0 | loop
+      0:00:04 |            5 |       0 | 1 lattice Green function
+      0:00:00 |            5 |       0 | 1 filling
+      0:00:31 |            5 |       0 | 1a bath Green function
+      0:00:11 |            5 |       0 | 2 double tridiagonal
+      0:00:00 |            5 |       0 | 3 impurity model
+      0:00:20 |            5 |       0 | 3b charge gap
+      0:15:41 |            5 |       0 | 3a local greens function of anderson impurity model
+      0:00:01 |            5 |       0 | 4 downfold
+      0:00:02 |            5 |       0 | 5 self-energy of the lattice
+      0:00:21 |            5 |       0 | 6 output
+      0:00:18 |            5 |       0 | 6a Calculate Bands
+
+=== closing step: the bath Green function of the last self-energy ===
+  the lattice holds 14.00 -+ 0.10 electrons for mu from -2.2318 to +2.2370, 14.0009 in the middle; shift +0.0000
+Negative value in CompactMatrixSqrt, eigen value is -1.157932608269248E-16 at pos 0 (trace |val| =  5.269077004280060E-09)
+Negative value in CompactMatrixSqrt, eigen value is -1.569152294434916E-16 at pos 0 (trace |val| =  2.720870338952543E-05)
+Reduce dimension from 10 to 6 in block 62
+Reduce dimension from 6 to 1 in block 63
+Reduce dimension from 1 to 0 in block 64
+Negative value in CompactMatrixSqrt, eigen value is -1.314604259873908E-17 at pos 0 (trace |val| =  5.893528905043665E-05)
+Negative value in CompactMatrixSqrt, eigen value is -1.883576498901270E-17 at pos 0 (trace |val| =  1.387075850838621E-06)
+Negative value in CompactMatrixSqrt, eigen value is -4.426113613230412E-17 at pos 0 (trace |val| =  5.518406274516258E-05)
+Negative value in CompactMatrixSqrt, eigen value is -8.524933620053714E-17 at pos 0 (trace |val| =  1.110158914994102E-04)
+Negative value in CompactMatrixSqrt, eigen value is -3.714226504409751E-17 at pos 0 (trace |val| =  3.577883147607664E-06)
+Negative value in CompactMatrixSqrt, eigen value is -3.202138546697672E-17 at pos 0 (trace |val| =  4.404954404847650E-06)
+  lattice with the last self-energy: n_d 8.1469, p 5.8540, total 14.0009
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:17:11 |            5 |       0 | loop
+      0:00:04 |            5 |       0 | 1 lattice Green function
+      0:00:00 |            5 |       0 | 1 filling
+      0:00:31 |            5 |       0 | 1a bath Green function
+      0:00:11 |            5 |       0 | 2 double tridiagonal
+      0:00:00 |            5 |       0 | 3 impurity model
+      0:00:20 |            5 |       0 | 3b charge gap
+      0:15:41 |            5 |       0 | 3a local greens function of anderson impurity model
+      0:00:01 |            5 |       0 | 4 downfold
+      0:00:02 |            5 |       0 | 5 self-energy of the lattice
+      0:00:21 |            5 |       0 | 6 output
+      0:00:18 |            5 |       0 | 6a Calculate Bands
+      0:01:39 |            1 |       0 | 7 closing step
+
+plots in /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputPlots/
+data  in /Users/haverkort/Documents/Programs/Quanty/tutorials_Claude/06_Dynamical_Mean_Field_Theory/04_Real_Materials_Paramagnetic/NiO/OutputData/
