@@ -442,7 +442,12 @@ Tail.GvalBath = ResponseFunction.InvertEnergy(Tail.GvalBath)
 -- each end if poles lie beyond it.  So always give one: fine over the window
 -- of the spectrum, step GridStep, and outside it the spacing doubles at every
 -- point up to GridReach from the window.  The routine keeps a matrix of the
--- size of the Krylov basis per grid point, which limits how fine it can be
+-- size of the Krylov basis per grid point, which limits how fine it can be.
+-- The grid is on the energy scale of H, not of the spectrum: the routine bins
+-- a bath excitation at its total energy, a pole of the tail plus an energy of
+-- H, and subtracts E0 = <psi|H|psi> of the initial state only afterwards.  So
+-- the window is moved by E0 (here about -150); otherwise every bath
+-- excitation lands in one bin of the coarse part of the grid
 function BinningGrid(Emin, Emax, step, reach)
   local G = {}
   local n = math.floor((Emax - Emin)/step + 0.5)
@@ -460,9 +465,15 @@ end
 
 -- (added) p = 0 leaves the tails out of the spectra: no hybridisation and no
 -- bath excitations, the propagator of the impurity model alone
+-- With the tails the binning grid is moved by E0 = <psi|H|psi> (see
+-- BinningGrid).  The inverse photoemission has its poles at E(N+1) - E0, from
+-- 0 to Emax, the photoemission at E(N-1) - E0, from 0 to -Emin (its energies
+-- are inverted afterwards), so the grid covers E0 - W to E0 + W
 function SpectraOfImpurity(Opp, psi)
   if p > 0 then
-    return CreateSpectra(H,Opp,psi,{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p}, {"GridPoints",BinningGrid(Emin, Emax, GridStep, GridReach)}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
+    local E0 = Complex.Re(psi * H * psi)
+    local W  = math.max(-Emin, Emax)
+    return CreateSpectra(H,Opp,psi,{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p}, {"GridPoints",BinningGrid(E0 - W, E0 + W, GridStep, GridReach)}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
   else
     return CreateSpectra(H,Opp,psi, {{"Tensor", true},{"NTri",NLanczos},{"DenseBorder",0}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
   end
