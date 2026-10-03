@@ -386,12 +386,19 @@ end
 -- full.  At mu = 0 that should be its ground state: the lowest energies with
 -- one electron less and one more should both lie above E(N).  The lowest
 -- state with one electron less is started from both d(nd-1) and d(nd) with a
--- hole in L, with one more from d(nd+1)
+-- hole in L, with one more from d(nd+1).  The model has much symmetry and a
+-- small Hilbert space, and from such a start Eigensystem can stay in a
+-- symmetry sector that does not hold the lowest state; a small magnetic
+-- field along x, which no start determinant respects, breaks that symmetry.
+-- The energies are those of H without the field
 TimeStart("3b charge gap")
 do
   local NL = 10*NvalBath
+  Oppd.Sx.NF = H.NF
+  Oppd.Lx.NF = H.NF
+  local Bx = 1E-6 * (2*Oppd.Sx + Oppd.Lx)
   local function LowestEnergy(nD, nL)
-    local psi = Eigensystem(H, {Hbath.NF,0,{BitField.Impurity,nD,nD},{BitField.BathVal,nL,nL}}, 1)
+    local psi = Eigensystem(H + Bx, {Hbath.NF,0,{BitField.Impurity,nD,nD},{BitField.BathVal,nL,nL}}, 1)
     if type(psi) == "table" then psi = psi[1] end
     return Complex.Re(psi * H * psi)
   end
