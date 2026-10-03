@@ -51,6 +51,9 @@ EL2L3    = 862        -- between the L3 and the L2 edge; the measurement is
 NLanczos = 50         -- Krylov steps of the impurity model, each a block of
                       -- three states (x, y and z)
 NTriFull =100         -- sites of the chain of the propagator with the tails
+GridStep = 0.05       -- spacing of the binning grid over the window of the
+                      -- spectrum, well below GammaXAS (see BinningGrid)
+GridReach = 1E4       -- how far beyond the window the binning grid reaches
 
 
 nd       = 8          -- electrons in the d shell of the formal valence, Ni2+
@@ -79,6 +82,32 @@ QDatadirectory = ScriptDirectory.."OutputQData/"
 
 -- the measured spectrum, D. Alders et al., Phys. Rev. B 57, 11623 (1998)
 XASExperiment  = ScriptDirectory.."NiO Experiment/XAS_L23_PRB_57_11623_1998"
+
+-- The binning grid of the spectra with the tails.  With p > 0 CreateSpectra
+-- (CalculateGforHwithSigmaAsOperator) bins the poles of the bath excitations
+-- on a grid.  Without GridPoints it spreads 8 NTriFull points evenly from the
+-- lowest to the highest pole; a few poles far away (here up to 9000 eV) make
+-- that spacing several eV near the spectrum, and the continuum of the bath
+-- turns into a few sharp peaks.  Given a grid it uses it as it is, with one
+-- point more at each end if poles lie beyond it.  So the grid here is fine
+-- over the window of the spectrum, step GridStep, and outside it the spacing
+-- doubles at every point up to GridReach from the window.  The routine keeps
+-- a matrix of the size of the Krylov basis per grid point, which limits how
+-- fine the grid can be
+function BinningGrid(Emin, Emax, step, reach)
+  local G = {}
+  local n = math.floor((Emax - Emin)/step + 0.5)
+  for k = 0, n do G[#G+1] = Emin + k*step end
+  local d, E = step, Emax
+  while E < Emax + reach do d = 2*d; E = E + d; G[#G+1] = E end
+  local L = {}
+  d, E = step, Emin
+  while E > Emin - reach do d = 2*d; E = E - d; L[#L+1] = E end
+  local Grid = {}
+  for k = #L, 1, -1 do Grid[#Grid+1] = L[k] end
+  for k = 1, #G do Grid[#Grid+1] = G[k] end
+  return Grid
+end
 
 -- ---------------------------------------------------------------------------
 --  (1) the bath Green function, the interaction and the double counting
@@ -291,6 +320,7 @@ print(string.format("  lowest 2p hole state %.4f above the ground state with eps
 --  own; the Boltzmann sum is made from them
 TailVal = ResponseFunction.InvertEnergy(Tail.GvalBath)
 SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p},
+                  {"GridPoints",BinningGrid(EminXAS, EmaxXAS, GridStep, GridReach)},
                   {"Emin",EminXAS},{"Emax",EmaxXAS},{"NE",NEXAS},{"Gamma",GammaXAS}}
 -- p = 0: the impurity model alone, without the tails
 SpectraOptionsNoTails = {{"Tensor",true},{"NTri",NLanczos},{"DenseBorder",0},
@@ -338,6 +368,7 @@ PlTensor = Graphics.Plot(SXASstate1, {{"Nrow",3},{"Ncolumn",3},{"Negate",true},
                            {{"LineWidth",0.003},{"LineColor",0x00FF8080}},
                            {{"LineWidth",0.004},{"LineColor",Model.Color}}}},
              {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",10*math.ceil(EminXAS/10)},{"dXTick",10},{"XFormat","%.0f"},
+                       {"YFormat","%.2f"},{"FontSize",0.03},
                        {"XLabel","Energy (eV)"},{"YLabel","-Re (light), -Im (dark)"}}}})
 do
   local f = io.open(Plotdirectory.."XAS_"..ModelTag.."_tensor_state1.svg", "w")

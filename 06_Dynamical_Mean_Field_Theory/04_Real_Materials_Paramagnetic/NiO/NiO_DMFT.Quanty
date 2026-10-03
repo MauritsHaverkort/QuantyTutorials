@@ -117,6 +117,10 @@ FillingWindow = 0.1   -- the edges of the gap are where the lattice holds
 GammaG   = 0.4        -- Gaussian broadening of the plots, wider than the
                       -- spacing (Emax - Emin)/NE of the lattice Green function
 dETick   = 2
+GridStep = 0.05       -- (added) spacing of the grid on which CreateSpectra bins
+                      -- the bath poles of the spectra with p > 0, over the
+                      -- window Emin to Emax (see BinningGrid)
+GridReach = 1E4       -- (added) how far beyond the window that grid reaches
 
 -- Quanty writes colours as 0xAARRGGBB: the transparency (00 opaque), then red,
 -- green, blue.  Ni eg is red, Ni t2g green, O 2p blue; the imaginary part of
@@ -429,11 +433,36 @@ Tail.GvalBath = ResponseFunction.InvertEnergy(Tail.GvalBath)
 
 
 
+-- (added) The binning grid of the spectra with the tails.  With p > 0
+-- CreateSpectra bins the poles of the bath excitations on a grid.  Without
+-- GridPoints it spreads 8 NTriFull points evenly from the lowest to the
+-- highest pole; a few poles far away, with little weight, make that spacing
+-- coarse near the spectrum, and the continuum of the bath turns into a few
+-- sharp peaks.  Given a grid it uses it as it is, with one point more at
+-- each end if poles lie beyond it.  So always give one: fine over the window
+-- of the spectrum, step GridStep, and outside it the spacing doubles at every
+-- point up to GridReach from the window.  The routine keeps a matrix of the
+-- size of the Krylov basis per grid point, which limits how fine it can be
+function BinningGrid(Emin, Emax, step, reach)
+  local G = {}
+  local n = math.floor((Emax - Emin)/step + 0.5)
+  for k = 0, n do G[#G+1] = Emin + k*step end
+  local d, E = step, Emax
+  while E < Emax + reach do d = 2*d; E = E + d; G[#G+1] = E end
+  local L = {}
+  d, E = step, Emin
+  while E > Emin - reach do d = 2*d; E = E - d; L[#L+1] = E end
+  local Grid = {}
+  for k = #L, 1, -1 do Grid[#Grid+1] = L[k] end
+  for k = 1, #G do Grid[#Grid+1] = G[k] end
+  return Grid
+end
+
 -- (added) p = 0 leaves the tails out of the spectra: no hybridisation and no
 -- bath excitations, the propagator of the impurity model alone
 function SpectraOfImpurity(Opp, psi)
   if p > 0 then
-    return CreateSpectra(H,Opp,psi,{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
+    return CreateSpectra(H,Opp,psi,{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p}, {"GridPoints",BinningGrid(Emin, Emax, GridStep, GridReach)}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
   else
     return CreateSpectra(H,Opp,psi, {{"Tensor", true},{"NTri",NLanczos},{"DenseBorder",0}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
   end
