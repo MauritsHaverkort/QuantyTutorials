@@ -112,6 +112,9 @@ NSigma   = 10         -- sites of the chain of the self-energy, 5 x 5 blocks.
                       -- CalculateG embeds every pole of Sigma as a bath state
                       -- for each of the NK^3 k points, so its cost grows as
                       -- (8 + 5 NSigma)^3
+NSigmaFinal = NSigma  -- sites of the chain the self-energy of the last
+                      -- iterations is cut to; the closing step builds the bath
+                      -- of a following XAS, cPES, ... calculation from it
 FillingWindow = 0.1   -- the edges of the gap are where the lattice holds
                       -- Filling -+ FillingWindow electrons; with a self-energy
                       -- that depends on energy the weight of G below a gap
@@ -521,7 +524,11 @@ SigmaNew = SigmaNew + ResponseFunction.New({{SigmaStatic}, {}, mu = 0, type = "T
 if Sigma ~= nil then
   SigmaNew = Mixing * SigmaNew + (1 - Mixing) * Sigma
 end
-Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigma}})
+if iter > NLoop then
+  Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigmaFinal}})
+else
+  Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigma}})
+end
 TimeEnd("5 self-energy of the lattice")
 
 -- ---------------------------------------------------------------------------
@@ -605,6 +612,51 @@ TimeEnd("loop")
 TimePrint()
 
 end
+
+-- ---------------------------------------------------------------------------
+--  (added) the closing step: the bath of the next iteration
+--
+--  Every iteration builds its bath in step (1) from the self-energy of the
+--  iteration before, so the self-energy of the last iteration has not been
+--  used yet.  Steps (1) and (1a) once more, with that self-energy: the lattice
+--  Green function, the shift to the middle of the gap, and the bath Green
+--  function, stored with the interaction and its double counting as the input
+--  of a following XAS, cPES, ... calculation in OutputQData/Bath_<tag>_final
+-- ---------------------------------------------------------------------------
+
+print("")
+print("=== closing step: the bath Green function of the last self-energy ===")
+TimeStart("7 closing step")
+G, Aug = CalculateG(HTB, {Sigma, 0}, {{"Nk",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
+e, mufirst, mulast, nMiddle = MiddleOfFilling(G)
+GridStep = (Emax - Emin)/NE
+e = GridStep * math.floor(e/GridStep + 0.5)
+print(string.format("  the lattice holds %.2f -+ %.2f electrons for mu from %+.4f to %+.4f, %.4f in the middle; shift %+.4f",
+      Filling, FillingWindow, mufirst, mulast, nMiddle, e))
+HTB.ShiftOnsiteEnergy(e)
+Sigma  = MovePoles(Sigma, e)
+G      = MovePoles(G, e)
+Aug[1] = MovePoles(Aug[1], e)
+AugShift = e
+Delta = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
+Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1]) + AugShift * Matrix.Identity(5)}, {}, mu = 0, type = "Tri"})
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta + Hloc)
+Gbath.Chop(1E-8)
+do
+  local r = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
+  local nd, np = 0, 0
+  for a = 1, 5 do nd = nd + 2*Complex.Re(r[a][a]) end
+  for a = 6, 8 do np = np + 2*Complex.Re(r[a][a]) end
+  print(string.format("  lattice with the last self-energy: n_d %.4f, p %.4f, total %.4f", nd, np, nd + np))
+end
+Tag = string.format("NiO_U%.2f_final", U)
+io.put(QDatadirectory.."Bath_"..Tag, "Gbath")
+io.put(QDatadirectory.."Bath_"..Tag, "H1int")
+io.put(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
+io.put(QDatadirectory.."G_"..Tag, "G")
+io.put(QDatadirectory.."Sigma_"..Tag, "Sigma")
+TimeEnd("7 closing step")
+TimePrint()
 
 print("")
 print("plots in "..Plotdirectory)
