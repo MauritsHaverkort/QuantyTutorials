@@ -204,3 +204,36 @@ GammaG      = 0.06
 
 MakePlots()
 
+
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="PAMfcc"
+-- ---------------------------------------------------------------------------
+
+-- parameters; on the fcc lattice half filling of band 2 lies away from its
+-- centre, where the hybridisation t12 gamma(k) vanishes, see LatticeTightBinding.
+-- epsilon2 - epsilon1 = Delta = -1 as in the DMFT scripts at U11 = 0
+epsilon1 =  2
+epsilon2 =  1
+t1        = -0.01
+t2        = -1
+t12       = -0.5
+
+H = HTB[LatticeName](epsilon1, epsilon2, t1, t2, t12) 
+
+-- Brillouinezone sampling
+NkVec = {100,100,100}
+
+-- plotting options
+Emin        = -14
+Emax        =  7
+NE          =  4200
+EminTick    = -14
+dTick       =  2
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.1
+
+MakePlots()

@@ -1,9 +1,11 @@
 -- ---------------------------------------------------------------------------
 --  LatticeTightBinding.Quanty
 --
---  XXX tight binding models, two orbitals per site, no spin:
+--  Three tight binding models, two orbitals per site, no spin:
 --
 --      H = HTB.spchain(epsilons, epsilonp, sssigma, ppsigma, spsigma)        1D chain with an even and odd orbital
+--      H = HTB.PAMsc(epsilon1, epsilon2, t1, t2, t12)                       3D simple cubic, two even orbitals
+--      H = HTB.PAMfcc(epsilon1, epsilon2, t1, t2, t12)                      3D face centred cubic, two even orbitals
 --
 --  with epsilon the onsite energy, ll'lambda the hopping to the nearest neighbours
 --
@@ -11,7 +13,7 @@
 --  For other orbitals one needs to look at the sign of the lobes of the angular 
 --  wave functions. We use the Slater Koster parametrization
 --
---  Each of the XXX cases defines the tight binding model using the build in
+--  Each of the three cases defines the tight binding model using the build in
 --  methods of Quanty: TightBinding.New, then Cell, Atoms and Hopping.  
 --
 --  Two conventions, both of which bite if you get them wrong.
@@ -37,10 +39,10 @@
 --  chain, the square and the simple cubic lattice.
 -- ---------------------------------------------------------------------------
 
-HTB     = {}    -- the six constructors
+HTB     = {}    -- the three constructors
 Lattice = {}    -- what the rest of the tutorial needs to know about each
 
-Lattice.Names = {"spchain","PAMsc"}
+Lattice.Names = {"spchain","PAMsc","PAMfcc"}
 
 -- Dim  is the number of directions along which the lattice disperses.  A one
 --      or two dimensional lattice still has three cell vectors, Quanty always
@@ -141,5 +143,55 @@ function HTB.PAMsc(epsilon1, epsilon2, t1, t2, t12)
                {"A.s2","A.s1",{ 0, 0, 1},{{t12}}},
                {"A.s2","A.s1",{ 0, 0,-1},{{t12}}}
                }
+  return H
+end
+
+-- ---------------------------------------------------------------------------
+--  3D face centred cubic lattice with flat band and dispersive band.  z = 12, band -4t .. 12t, W = 16|t|
+--
+--  The primitive vectors point from the corner of the conventional cube to
+--  three of its face centres; the twelve nearest neighbours are the face
+--  centres around a corner, at distance sqrt(2)/2.  With nearest neighbour
+--  hopping only, every element of H(k) is its onsite value plus its hopping
+--  times the same function gamma(k) = sum_{d in NN} exp(I k.d), so the
+--  hybridisation is t12 gamma(k) = (t12/t2) (E2(k) - epsilon2).  It vanishes
+--  where band 2 crosses its own centre of gravity.  On the simple cubic
+--  lattice that is the Fermi surface of a half filled band 2, on the fcc
+--  lattice it is not: the band is not particle hole symmetric, and half
+--  filling lies at gamma = -0.91.
+-- ---------------------------------------------------------------------------
+
+Lattice.PAMfcc = {Dim = 3, EBand = {-4,12},
+                  Path = {{"G",{0,0,0}},            200,
+                          {"X",{2*Pi,0,0}},         100,
+                          {"W",{2*Pi,Pi,0}},        141,
+                          {"L",{Pi,Pi,Pi}},         173,
+                          {"G",{0,0,0}},            212,
+                          {"K",{3*Pi/2,3*Pi/2,0}},   71,
+                          {"X",{2*Pi,2*Pi,0}}}}
+
+function HTB.PAMfcc(epsilon1, epsilon2, t1, t2, t12)
+  local H = TightBinding.New()
+  H.Name  = "2-band 3D face centred cubic lattice"
+  H.Units = {"2Pi", "Angstrom", "Absolute"}
+  H.Cell  = {{  0, 1/2, 1/2},
+             {1/2,   0, 1/2},
+             {1/2, 1/2,   0}}
+  H.Atoms = {{"A", {0,0,0}, {{"s1", {"0"}}, {"s2", {"0"}}}}}
+  local Hopping = {{"A.s1","A.s1",{0,0,0},{{epsilon1}}},
+                   {"A.s2","A.s2",{0,0,0},{{epsilon2}}}}
+  -- twelve nearest neighbours at distance sqrt(2)/2, each with the four
+  -- hoppings s1-s1, s2-s2, s1-s2 and s2-s1.  The list is built first and
+  -- handed to H in one go
+  local NN = {{   0, 1/2, 1/2}, {   0,-1/2,-1/2}, {   0, 1/2,-1/2}, {   0,-1/2, 1/2},
+              { 1/2,   0, 1/2}, {-1/2,   0,-1/2}, { 1/2,   0,-1/2}, {-1/2,   0, 1/2},
+              { 1/2, 1/2,   0}, {-1/2,-1/2,   0}, { 1/2,-1/2,   0}, {-1/2, 1/2,   0}}
+  for _, T in ipairs(NN) do
+    Hopping[#Hopping+1] = {"A.s1","A.s1",T,{{t1 }}}
+    Hopping[#Hopping+1] = {"A.s2","A.s2",T,{{t2 }}}
+    Hopping[#Hopping+1] = {"A.s1","A.s2",T,{{t12}}}
+    Hopping[#Hopping+1] = {"A.s2","A.s1",T,{{t12}}}
+  end
+  H.Hopping = Hopping
   return H
 end
