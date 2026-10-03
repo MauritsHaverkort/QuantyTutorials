@@ -112,9 +112,13 @@ NSigma   = 10         -- sites of the chain of the self-energy, 5 x 5 blocks.
                       -- CalculateG embeds every pole of Sigma as a bath state
                       -- for each of the NK^3 k points, so its cost grows as
                       -- (8 + 5 NSigma)^3
-NSigmaFinal = NSigma  -- sites of the chain the self-energy of the last
+NSigmaFinal = NGtilde -- sites of the chain the self-energy of the last
                       -- iterations is cut to; the closing step builds the bath
-                      -- of a following XAS, cPES, ... calculation from it
+                      -- of a following XAS, cPES, ... calculation from it.
+                      -- With pFinal > 0 the spectra have far more poles (the
+                      -- bath tails), so the self-energy has more structure;
+                      -- NGtilde keeps all the downfold gives.  It costs only
+                      -- the closing step: (8 + 5 NSigmaFinal)^3 per k
 FillingWindow = 0.1   -- the edges of the gap are where the lattice holds
                       -- Filling -+ FillingWindow electrons; with a self-energy
                       -- that depends on energy the weight of G below a gap
