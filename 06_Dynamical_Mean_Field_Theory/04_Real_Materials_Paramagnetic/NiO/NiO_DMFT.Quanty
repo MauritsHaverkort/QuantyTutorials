@@ -382,29 +382,29 @@ end
 -- (added) check 1, used for nothing else: the impurity model is solved at
 -- the electron count N of the start determinants, nd in d and every L shell
 -- full.  At mu = 0 that should be its ground state: the lowest energies with
--- one electron less and one more should both lie above E(N).  The lowest
--- state with one electron less is started from both d(nd-1) and d(nd) with a
--- hole in L, with one more from d(nd+1).  The model has much symmetry and a
--- small Hilbert space, and from such a start Eigensystem can stay in a
--- symmetry sector that does not hold the lowest state; a small magnetic
--- field along x, which no start determinant respects, breaks that symmetry.
--- The energies are those of H without the field
+-- one electron less and one more should both lie above E(N).  The search
+-- starts from all determinants with that electron count in d and the L
+-- shells together; a start from one configuration (d8 with a hole in L, say)
+-- can end in a state that is not the lowest, the model has much symmetry.  A
+-- small magnetic field along x breaks it further; the energies are those of
+-- H without the field
 TimeStart("3b charge gap")
 do
-  local NL = 10*NvalBath
+  local NdL = nd + 10*NvalBath
+  local MaskdL = BitMaskOr(BitField.Impurity, BitField.BathVal)
   Oppd.Sx.NF = H.NF
   Oppd.Lx.NF = H.NF
   local Bx = 1E-6 * (2*Oppd.Sx + Oppd.Lx)
-  local function LowestEnergy(nD, nL)
-    local psi = Eigensystem(H + Bx, {Hbath.NF,0,{BitField.Impurity,nD,nD},{BitField.BathVal,nL,nL}}, 1)
+  local function LowestEnergy(n)
+    local psi = Eigensystem(H + Bx, {Hbath.NF, 0, {MaskdL, n, n}}, 1)
     if type(psi) == "table" then psi = psi[1] end
     return Complex.Re(psi * H * psi)
   end
   local EN = Complex.Re(Energy[1])
-  EremoveCheck = Min(LowestEnergy(nd, NL-1), LowestEnergy(nd-1, NL)) - EN
-  EaddCheck    = LowestEnergy(nd+1, NL) - EN
+  EremoveCheck = LowestEnergy(NdL - 1) - EN
+  EaddCheck    = LowestEnergy(NdL + 1) - EN
   print(string.format("  impurity model at mu = 0: E(N-1) - E(N) = %+.4f, E(N+1) - E(N) = %+.4f   (both > 0 if N = %d is its ground state)",
-        EremoveCheck, EaddCheck, nd + NL))
+        EremoveCheck, EaddCheck, NdL))
 end
 TimeEnd("3b charge gap")
 
