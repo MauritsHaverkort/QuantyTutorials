@@ -60,7 +60,7 @@ dXTick     = 2
 FirstXTick = -14
 -- the Cr-d DOS is much more peaked than the O-p DOS, so we use different y-ranges per element
 YRange     = {}
-YRange.Cr  = {Ymin = -10,  Ymax = 2.5,   dYTick = 0.5  }
+YRange.Cr  = {Ymin = -10,  Ymax = 2.5,   dYTick = 4  }
 YRange.O   = {Ymin = -1.5, Ymax = 0.8, dYTick = 0.5}
 print("Parameters (calculation):")
 print("DFT-path:",DFTPath)

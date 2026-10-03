@@ -1,0 +1,159 @@
+-- This script runs FPLO to create an LDA calculation of Al2O3 (corundum)
+-- where one of the Al atoms in the hexagonal unit cell is replaced by Cr (ruby)
+
+-- The name of the program and version
+FPLO  = "fplo22.00-62-x86_64"
+FEdit = "fedit22.00-62-x86_64"
+
+directoryname = "DFT"
+
+-- create the directory where the calculation should be stored
+os.execute("if [ ! -d \""..directoryname.."\" ]; then mkdir "..directoryname.."; fi")
+
+-- here the script to setup the calculation
+-- The hexagonal unit cell of corundum (R-3c, 167) contains 12 Al and 18 O atoms.
+-- Replacing the Al atom at (0,0,0.14772) by Cr lowers the symmetry to P3 (143).
+-- In P3 the Al/Cr atoms sit on the 1a, 1b and 1c positions (one atom per Wyckoff
+-- position) and the O atoms on the general 3d position (three atoms per Wyckoff
+-- position). This gives 12 (Al,Cr) + 6x3 (O) = 30 sites.
+FEditMenuOptions = [[
+# go to symmetry menu
+@+@
+# title
+@c@Al2O3-Cr
+# enter spacegroup select box - 143
+@s@
+@143@
+@x@
+# structure type - crystal
+@t@
+@c@
+@x@
+# lenth units - angstroem
+@u@
+@a@
+@x@
+# lattice constants;
+@l@ 4.754 4.754 12.99
+# set axis angles
+@a@ 90. 90. 120.
+# setup Wyckoff positions
+@n@18
+# Now, give list of ALL !!! Wyckoff positions.
+@1@ Al @ 0. 0. 0.35228
+@2@ Al @ 0. 0. -0.35228
+@3@ Cr @ 0. 0. 0.14772
+@4@ Al @ 0. 0. -0.14772
+@5@ Al @ -1/3 1/3 -0.31439
+@6@ Al @ -1/3 1/3 -0.01895
+@7@ Al @ -1/3 1/3 0.48105
+@8@ Al @ -1/3 1/3 0.18561
+@9@ Al @ 1/3 -1/3 0.01895
+@10@ Al @ 1/3 -1/3 0.31439
+@11@ Al @ 1/3 -1/3 -0.18561
+@12@ Al @ 1/3 -1/3 -0.48105
+@13@ O @ 0.3064 0. 1/4
+@14@ O @ -0.3064 0. -1/4
+@15@ O @ -0.0269 1/3 -5/12
+@16@ O @ 0.3603 1/3 1/12
+@17@ O @ -0.3603 -1/3 -1/12
+@18@ O @ 0.0269 -1/3 5/12
+#
+# NOW CALL UPDATE, NEVER FORGET THIS!!!
+#
+@+@
+# leave symmetry menu
+@x@
+# back in main menu
+# This was the symmetry setup, and now we follow our advise to create
+# the default =.in input by using the REBUILD-action.
+# (The space before the 'e' opens the alternative menu bar.)
+@ e@
+# now we have the default input, and are still in the main menu
+
+# Set the number of k-points
+@k@ 6 6 6
+# Set the xc-potential version
+# first enter select box
+@v@
+# select via search
+!Perdew Wang 92!
+# leave select box, go back to main menu
+@x@
+
+# Set the relativistic mode:
+@r@
+# Select by search, please note that the parentheses indicating the hotkey
+# are not considered in search mode.
+# (Have a look at the select box interactively.)
+!scalar relativistic!
+# leave select box
+@x@
+
+# Set options:
+@-@
+# The Cr impurity is placed by hand in the P3 cell, do not let FPLO
+# search for a higher symmetry
+!NO_SYMMETRYTEST!+
+#leave menu
+@x@
+
+# last action must be
+@q@
+]]
+
+-- The first run to selfconsistency.
+-- Copy the string above to an input file
+file = io.open(directoryname.."/=.pipe", "w")
+file:write(FEditMenuOptions)
+file:close()
+-- run FEdit
+os.execute("cd "..directoryname.."; "..FEdit.." -pipe <=.pipe 2>+log 1> out.fedit")
+-- run FPLO
+
+TimeStart("DFT scf low k")
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.scflow")
+TimeEnd("DFT scf low k")
+
+-- Next we increase the number of k-points
+-- (the unit cell contains 30 atoms, so 12x12x12 k-points are enough)
+FEditMenuOptionsMorekPoints = [[
+# Set the number of k-points
+@k@ 12 12 12
+
+# last action must be
+@q@
+]]
+
+-- write the above string to a file
+file = io.open(directoryname.."/=.pipekmesh", "w")
+file:write(FEditMenuOptionsMorekPoints)
+file:close()
+-- run FEdit
+os.execute("cd "..directoryname.."; "..FEdit.." -pipe <=.pipekmesh 2>+log 1> out.feditkmesh")
+-- run FPLO
+TimeStart("DFT scf k convergence")
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.scf")
+TimeEnd("DFT scf k convergence")
+
+-- calculate bands
+FEditMenuOptionsBand = [[
+@ b@
+  @b@+
+  @l@ -20
+  @u@ 20
+@x@
+@q@
+]]
+
+-- copy the string to a file
+file = io.open(directoryname.."/=.pipeband", "w")
+file:write(FEditMenuOptionsBand)
+file:close()
+-- run FEDIT
+os.execute("cd "..directoryname.."; "..FEdit.." -pipe <=.pipeband 2>+log 1> out.feditband")
+-- run FPLO
+TimeStart("DFT plot bands")
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.band")
+TimeEnd("DFT plot bands")
+TimePrint()
