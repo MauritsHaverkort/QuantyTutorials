@@ -1,0 +1,263 @@
+-- ---------------------------------------------------------------------------
+--  GenerateG0.Quanty
+--
+--  This file plots and compares the 6 different tight binding models implemented
+--  in the file LatticeTightBinding.Quanty
+--  In the file LatticeTightBinding we implement the tight binding model for an
+--  1D chain, 2D square,  and triangular lattice and 3D, sc, bcc or fcc lattice
+--  For all these cases we take one atom in the basis with a single s-shell
+--  We include the onsite energy (epsilon), nearest neighbour hopping (t) and
+--  next nearest neighbour hopping (tp)
+--
+--
+--    the band structure E(k) along a high symmetry path, and
+--    the local Green function G0(w), whose imaginary part is the local
+--    density of states.
+--
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+
+-- We place the output (plots, ascii data and Quanty data) in separate directories
+-- These directories must be present before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+
+-- ---------------------------------------------------------------------------
+--  PlotFunction
+-- ---------------------------------------------------------------------------
+
+-- this function has no input parameters, but assumes these are set globally
+function MakePlots()
+
+-- ---------------------------------------------------------------------------
+--  Bandstructure
+-- ---------------------------------------------------------------------------
+
+print("calculating the band structure for "..LatticeName)
+
+H = HTB[LatticeName](epsilon, t, tp)   -- HTB is the table of six constructors
+L = Lattice[LatticeName]               -- Dim, EBand and the k path
+
+BandEnergies = TightBinding.CalculateBands(H, L.Path)
+
+io.put(QDatadirectory..LatticeName,"BandEnergies")
+
+file = io.open(Datadirectory.."Bands_"..LatticeName..".dat", 'w')
+file:write(tostring(BandEnergies))
+file:close()
+
+PlBands = Graphics.PlotBands(L.Path, BandEnergies,
+             {{"Interpolate",true},
+              {"LineWidth",0.005},
+              {"Frame",{{"Ymin",Emin},{"Ymax",Emax},
+                        {"FirstYTick",EminTick},{"dYTick",dTick},{"YFormat",TickEFormat},
+                        {"YLabel","Energy"}}}})
+
+file = io.open(Plotdirectory.."Bands_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(PlBands,{{"RelativeSize",true}}))
+file:close()
+
+-- ---------------------------------------------------------------------------
+--  Local Green function
+-- ---------------------------------------------------------------------------
+
+print("calculating the local Green function for "..LatticeName)
+print(string.format("  %d x %d x %d k points", NkVec[1], NkVec[2], NkVec[3]))
+
+TimeStart("CalculateG")
+G0 = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+TimeEnd("CalculateG")
+
+-- Re G0 and Im G0, as a table of numbers
+SG0 = ResponseFunction.ToSpectra(G0, {{"Emin",Emin},{"Emax",Emax},
+                                      {"NE",NE},{"GammaL",GammaE}})
+SG0.Print({{"file", Datadirectory.."G0_"..LatticeName..".dat"}})
+
+-- saved as a response function object
+io.put(QDatadirectory..LatticeName,"G0")
+
+
+-- The density of states is -Im G0 / Pi.  Dividing the response function by Pi
+-- and asking for the negated imaginary part only plots exactly that; it
+-- integrates to one.  Passing {G0/Pi, GammaL = GammaE} rather than G0/Pi is
+-- what gives Graphics.Plot the broadening to use.
+PlG0 = Graphics.Plot(G0/Pi, GammaL , GammaG,
+            {{"PlotPoints",NE},{"plotRe",false},{"Negate",true},
+             -- with plotRe switched off the style list is indexed by the
+             -- curves that are actually drawn, here the single band
+             {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
+             {"Frame",{{"Ymin",0},{"Ymax",5/(Emax-Emin)},
+                       {"FirstYTick",0},{"dYTick",0.05},{"YFormat","%.2f"},
+                       {"Xmin",Emin},{"Xmax",Emax},
+                       {"FirstXTick",EminTick},{"dXTick",dTick},{"XFormat",TickEFormat},
+                       {"XLMargin",0.14},
+                       {"XLabel","Energy"},{"YLabel","density of states"}}}})
+
+file = io.open(Plotdirectory.."G0_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(PlG0,{{"RelativeSize",true}}))
+file:close()
+
+
+end
+
+
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+-- The energy unit is whatever t is.  For tp = 0 the band width is 4|t| on the
+-- chain, 8|t| square, 9|t| triangular, 12|t| sc, 16|t| bcc and 16|t| fcc, so
+-- t = -1/12 would give the simple cubic lattice a band of width one.  
+epsilon =  0
+t       = -1
+tp      =  0
+
+-- Quanty writes colours as 0xAARRGGBB: the transparency (00 opaque), then red, green, blue;
+-- 0xRRGGBB is opaque.
+ColourBlue   = 0x00000080
+ColourRed    = 0x00800000
+ColourGreen  = 0x00008000
+ColourOrange = 0x00FF8000
+ColourCyan   = 0x0000C0C0
+ColourPurple = 0x00800080
+
+-- ---------------------------------------------------------------------------
+--  Plot the bands and DOS for each of the 6 lattices
+-- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+LatticeName="chain"
+-- ---------------------------------------------------------------------------
+
+
+-- Brillouinezone sampling
+NkVec = {2000,1,1}
+
+-- plotting options
+Emin        = -2.2
+Emax        =  2.2
+NE          =  2200
+EminTick    = -2.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.04
+
+MakePlots()
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="square"
+-- ---------------------------------------------------------------------------
+
+
+-- Brillouinezone sampling
+NkVec = {400,400,1}
+
+-- plotting options
+Emin        = -4.4
+Emax        =  4.4
+NE          =  2200
+EminTick    = -4.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.08
+
+MakePlots()
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="triangular"
+-- ---------------------------------------------------------------------------
+
+
+-- Brillouinezone sampling
+NkVec = {400,400,1}
+
+-- plotting options
+Emin        = -6.6
+Emax        =  3.3
+NE          =  2200
+EminTick    = -6.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.09
+
+MakePlots()
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="sc"
+-- ---------------------------------------------------------------------------
+
+
+-- Brillouinezone sampling
+NkVec = {100,100,100}
+
+-- plotting options
+Emin        = -6.6
+Emax        =  6.6
+NE          =  2200
+EminTick    = -6.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.12
+
+MakePlots()
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="bcc"
+-- ---------------------------------------------------------------------------
+
+
+-- Brillouinezone sampling
+NkVec = {100,100,100}
+
+-- plotting options
+Emin        = -8.8
+Emax        =  8.8
+NE          =  2200
+EminTick    = -8.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.16
+
+MakePlots()
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="fcc"
+-- ---------------------------------------------------------------------------
+
+
+-- Brillouinezone sampling
+NkVec = {100,100,100}
+
+-- plotting options
+Emin        = -13.3
+Emax        =  4.4
+NE          =  2200
+EminTick    = -12.0
+dTick       =  2.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.16
+
+MakePlots()
+
+

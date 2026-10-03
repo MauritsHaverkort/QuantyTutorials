@@ -1,0 +1,239 @@
+-- ---------------------------------------------------------------------------
+--  GenerateG0.Quanty
+--
+--  This file plots and compares the 6 different tight binding models implemented
+--  in the file LatticeTightBinding.Quanty
+--  In the file LatticeTightBinding we implement the tight binding model for an
+--  1D chain, 2D square,  and triangular lattice and 3D, sc, bcc or fcc lattice
+--  For all these cases we take one atom in the basis with a single s-shell
+--  We include the onsite energy (epsilon), nearest neighbour hopping (t) and
+--  next nearest neighbour hopping (tp)
+--
+--
+--    the band structure E(k) along a high symmetry path, and
+--    the local Green function G0(w), whose imaginary part is the local
+--    density of states.
+--
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+
+-- We place the output (plots, ascii data and Quanty data) in separate directories
+-- These directories must be present before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+
+-- ---------------------------------------------------------------------------
+--  PlotFunction
+-- ---------------------------------------------------------------------------
+
+-- this function has no input parameters, but assumes these are set globally
+function MakePlots()
+
+-- ---------------------------------------------------------------------------
+--  Bandstructure
+-- ---------------------------------------------------------------------------
+
+print("calculating the band structure for "..LatticeName)
+
+L = Lattice[LatticeName]               -- Dim, EBand and the k path
+
+function EigenFunctionToCharacter1(fun)
+  return Complex.Re( fun[1]*Conjugate(fun[1]) )
+end
+function EigenFunctionToCharacter2(fun)
+	return Complex.Re( fun[2]*Conjugate(fun[2]) )
+end
+-- calculate the energies and characters
+BandEnergies, Character1, Character2 = TightBinding.CalculateBands(H,L.Path,EigenFunctionToCharacter1,EigenFunctionToCharacter2)
+
+io.put(QDatadirectory..LatticeName,"BandEnergies")
+
+file = io.open(Datadirectory.."Bands_"..LatticeName..".dat", 'w')
+file:write(tostring(BandEnergies))
+file:close()
+
+PlBands = Graphics.PlotBands(L.Path, BandEnergies,Character1,0*Character1,Character2,
+             {{"Interpolate",true},
+              {"LineWidth",0.005},
+              {"Frame",{{"Ymin",Emin},{"Ymax",Emax},
+                        {"FirstYTick",EminTick},{"dYTick",dTick},{"YFormat",TickEFormat},
+                        {"YLabel","Energy"}}}})
+
+file = io.open(Plotdirectory.."Bands_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(PlBands,{{"RelativeSize",true}}))
+file:close()
+
+-- ---------------------------------------------------------------------------
+--  Local Green function
+-- ---------------------------------------------------------------------------
+
+print("calculating the local Green function for "..LatticeName)
+print(string.format("  %d x %d x %d k points", NkVec[1], NkVec[2], NkVec[3]))
+
+TimeStart("CalculateG")
+G0 = CalculateG(H, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+TimeEnd("CalculateG")
+
+-- Re G0 and Im G0, as a table of numbers
+SG0 = ResponseFunction.ToSpectra(G0, {{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"GammaL",GammaL},{"GammaG",GammaG}})
+SG0.Print({{"file", Datadirectory.."G0_"..LatticeName..".dat"}})
+SG0diag = SG0.Sum({1/Pi,0,0,0},{0,0,0,1/Pi})
+
+
+-- saved as a response function object
+io.put(QDatadirectory..LatticeName,"G0")
+
+
+-- The density of states is -Im G0 / Pi.  Dividing the response function by Pi
+-- and asking for the negated imaginary part only plots exactly that; it
+-- integrates to one.  Passing {G0/Pi, GammaL = GammaE} rather than G0/Pi is
+-- what gives Graphics.Plot the broadening to use.
+PlG0 = Graphics.Plot(G0/Pi, GammaL , GammaG,
+            {{"PlotPoints",NE},{"plotRe",false},{"Negate",true},
+             -- with plotRe switched off the style list is indexed by the
+             -- curves that are actually drawn, here the single band
+             {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
+             {"Frame",{{"Ymin",0},{"Ymax",5/(Emax-Emin)},
+                       {"FirstYTick",0},{"dYTick",0.05},{"YFormat","%.2f"},
+                       {"Xmin",Emin},{"Xmax",Emax},
+                       {"FirstXTick",EminTick},{"dXTick",dTick},{"XFormat",TickEFormat},
+                       {"XLMargin",0.14},
+                       {"XLabel","Energy"},{"YLabel","density of states"}}}})
+
+file = io.open(Plotdirectory.."G0_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(PlG0,{{"RelativeSize",true}}))
+file:close()
+
+
+Pl = Graphics.Plot(SG0diag, {{"plotRe",false}, {"Negate",true},
+                         {"LineStyle",{{{"LineColor",0x00FF0000},{"LineWidth",0.005}},    -- red:  G[1][1]
+                                       {{"LineColor",0x000000FF},{"LineWidth",0.005}}}},  -- blue: G[2][2]
+                         {"Frame",{{"Ymin",0},{"Ymax",10/(Emax-Emin)},
+                       {"FirstYTick",0},{"dYTick",0.1},{"YFormat","%.1f"},
+                       {"Xmin",Emin},{"Xmax",Emax},
+                       {"FirstXTick",EminTick},{"dXTick",dTick},{"XFormat",TickEFormat},
+                       {"XLMargin",0.14},
+                       {"XLabel","Energy"},{"YLabel","density of states"}}}})
+
+file = io.open(Plotdirectory.."G0diag_"..LatticeName..".svg", 'w')
+file:write(Graphics.ToSVG(Pl,{{"RelativeSize",true}}))
+file:close()
+
+
+end
+
+
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+-- Quanty writes colours as 0xAARRGGBB: the transparency (00 opaque), then red, green, blue;
+-- 0xRRGGBB is opaque.
+ColourBlue   = 0x00000080
+ColourRed    = 0x00800000
+ColourGreen  = 0x00008000
+ColourOrange = 0x00FF8000
+ColourCyan   = 0x0000C0C0
+ColourPurple = 0x00800080
+
+-- ---------------------------------------------------------------------------
+--  Plot the bands and DOS for each of the 6 lattices
+-- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+LatticeName="spchain"
+-- ---------------------------------------------------------------------------
+
+-- parameters
+epsilons = -1
+epsilonp =  1
+sssigma  = -1
+ppsigma  =  2
+spsigma  =  0.5
+
+H = HTB[LatticeName](epsilons, epsilonp, sssigma, ppsigma, spsigma) 
+
+-- Brillouinezone sampling
+NkVec = {2000,1,1}
+
+-- plotting options
+Emin        = -3.3
+Emax        =  5.5
+NE          =  2200
+EminTick    = -3.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.08
+
+MakePlots()
+
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="PAMsc"
+-- ---------------------------------------------------------------------------
+
+-- parameters
+epsilon1 =  0
+epsilon2 =  1
+t1        = -0.01
+t2        = -1
+t12       = -0.2
+
+H = HTB[LatticeName](epsilon1, epsilon2, t1, t2, t12) 
+
+-- Brillouinezone sampling
+NkVec = {200,200,200}
+
+-- plotting options
+Emin        = -5.6
+Emax        =  7.6
+NE          =  2200
+EminTick    = -6.0
+dTick       =  1.0
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.06
+
+MakePlots()
+
+
+
+
+-- ---------------------------------------------------------------------------
+LatticeName="PAMfcc"
+-- ---------------------------------------------------------------------------
+
+-- parameters; on the fcc lattice half filling of band 2 lies away from its
+-- centre, where the hybridisation t12 gamma(k) vanishes, see LatticeTightBinding.
+-- epsilon2 - epsilon1 = Delta = -1 as in the DMFT scripts at U11 = 0
+epsilon1 =  2
+epsilon2 =  1
+t1        = -0.01
+t2        = -1
+t12       = -0.5
+
+H = HTB[LatticeName](epsilon1, epsilon2, t1, t2, t12) 
+
+-- Brillouinezone sampling
+NkVec = {100,100,100}
+
+-- plotting options
+Emin        = -14
+Emax        =  7
+NE          =  4200
+EminTick    = -14
+dTick       =  2
+TickEFormat = "%.0f"  -- plot the energies with 0 places behind the decimal
+
+GammaL      = 0
+GammaG      = 0.1
+
+MakePlots()

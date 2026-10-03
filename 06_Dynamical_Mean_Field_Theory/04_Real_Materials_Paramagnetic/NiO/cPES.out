@@ -1,0 +1,72 @@
+=============================================================
+====    written by Maurits W. Haverkort,                 ====
+====    Yi Lu, Robert Green, Sebastian Macke,            ====
+====    Marius Retegan, Martin Brass, Simon Heinze,      ====
+====    Charles Cardot, Michelangelo Tagliavini,         ====
+====    Sina Shokri, Kai Arnold, Paul Hill,              ====
+====    Kevin Ackermann, Aleksandrs Zacinskis,           ====
+====    Sarah Goerlitz,                                  ====
+====    (cc) 1995 - 2026 code and binaries released      ====
+====    under creative commons CC-BY 4.0 or MIT lisence  ====
+====    www.quanty.org                                   ====
+====    Beta version, be critical and report errors!!!   ====
+=============================================================
+====    Version 0.9.0 pre release                        ====
+====            compiled at: Sep 30 2026 at 23:49:48     ====
+=============================================================
+====    When used in scientific publications please cite ====
+====    one of the following papers as appropriate with  ====
+====    respect to the methods used in your publication: ====
+====    Phys. Rev. B 85, 165113 (2012)                   ====
+====    Phys. Rev. B 90, 085102 (2014)                   ====
+====    Euro Phys. Lett. 108, 57004 (2014)               ====
+====    J. of Phys.: Conf. Series 712, 012001 (2016)     ====
+====    Phys. Rev. B 100, 115134 (2019)                  ====
+====    New Journal of Physics 22 (9), 093018 (2020)     ====
+====    Phys. Rev. B 113, 195122 (2026)                  ====
+=============================================================
+Program executed on: Sat Oct  3 21:03:31 2026
+Running on host    : Mauritss-MacBook-Pro-2.fritz.box
+number of available processors              : 8
+maximum number of threads in parallel region: 4
+Smallest positive float  : 2.225074E-308 
+Smallest deviation from 1: 2.220446E-16 
+
+
+=== DMFT: 2 ligand shell(s), p = 1 ===
+--  36 spin orbitals: core 111111000000000000000000000000000000, d 000000111111111100000000000000000000, ligand 000000000000000011111111111111111111
+--  tails: the rest of the filled chain (48 sites) hangs on 10 spin orbitals of the last ligand shell, the empty chain (50 sites) on the 10 of the d shell
+  state           E       <S^2>       <L^2>        <Sz>        <Lz>       <N_d>      <N_eg>     <N_t2g>       <N_L>      <N_2p>
+      1  -152.39675     1.82151    11.13684    -0.92807     0.00000     8.14386     2.14386     6.00000    19.85614     6.00000
+      2  -152.39675     1.82151    11.13684    -0.00000     0.00000     8.14386     2.14386     6.00000    19.85614     6.00000
+      3  -152.39675     1.82151    11.13684     0.92807     0.00000     8.14386     2.14386     6.00000    19.85614     6.00000
+  impurity model at mu = 0: E(N-1) - E(N) = +2.7558, E(N+1) - E(N) = +2.5688   (both > 0 if the start is the ground state)
+  <HCoreValence> in the lowest states -1.79e-13 -8.56e-14 -3.57e-13
+  lowest 2p hole state -78.4703 above the ground state with epsilon_2p = 0; epsilon_2p = -931.4703 puts it at 853.00
+  cPES of state 1 done, Boltzmann weight 0.3333
+  cPES of state 2 done, Boltzmann weight 0.3333
+  cPES of state 3 done, Boltzmann weight 0.3333
+
+=== LFT: 1 ligand shell(s), p = 0 ===
+--  26 spin orbitals: core 11111100000000000000000000, d 00000011111111110000000000, ligand 00000000000000001111111111
+--  tails: the rest of the filled chain (49 sites) hangs on 10 spin orbitals of the last ligand shell, the empty chain (50 sites) on the 10 of the d shell
+  state           E       <S^2>       <L^2>        <Sz>        <Lz>       <N_d>      <N_eg>     <N_t2g>       <N_L>      <N_2p>
+      1   -85.83610     1.83308    11.19265    -0.93272     0.00000     8.13456     2.13456     6.00000     9.86544     6.00000
+      2   -85.83610     1.83308    11.19265    -0.00000     0.00000     8.13456     2.13456     6.00000     9.86544     6.00000
+      3   -85.83610     1.83308    11.19265     0.93272     0.00000     8.13456     2.13456     6.00000     9.86544     6.00000
+  impurity model at mu = 0: E(N-1) - E(N) = +3.2256, E(N+1) - E(N) = +2.5418   (both > 0 if the start is the ground state)
+  <HCoreValence> in the lowest states -2.26e-13 -1.77e-13 -1.13e-13
+  lowest 2p hole state -78.0951 above the ground state with epsilon_2p = 0; epsilon_2p = -931.0951 puts it at 853.00
+  cPES of state 1 done, Boltzmann weight 0.3333
+  cPES of state 2 done, Boltzmann weight 0.3333
+  cPES of state 3 done, Boltzmann weight 0.3333
+  the measurement: a binding energy E_B is drawn at 1779.05 - E_B; it is scaled by 0.07032 (its 2p3/2 integral equals that of DMFT, 12.4509)
+Timing results
+   Total_time | NumberOfRuns | Running | Name
+      0:01:43 |            1 |       0 | 2 double tridiagonal
+      0:00:00 |            2 |       0 | 3 impurity model
+      0:00:00 |            2 |       0 | 4 lowest states
+      0:00:03 |            2 |       0 | 4b charge gap
+      0:00:00 |            2 |       0 | 5 core Hamiltonian
+      0:00:09 |            2 |       0 | 5a core energy
+      1:09:02 |            6 |       0 | 5b PES spectra

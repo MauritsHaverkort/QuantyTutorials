@@ -1,0 +1,698 @@
+Verbosity(0x0)
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+--  The tight binding model: Slater Koster hopping between Ni 3d and O 2p and
+--  between the O 2p orbitals, and the onsite energies of Ni eg, Ni t2g and O 2p.
+pds     = -1.19
+pdp     =  0.60
+pps     =  0.62
+ppp     = -0.1
+edeg    = -1.01
+edt2g   = -1.57
+ep      = -4.75
+
+--  The interaction of the Ni 3d shell.  U is the shell average interaction,
+--  F0 - 2/63 (F2 + F4): the energy of a d^n configuration, averaged over all
+--  its states, is n epsilon_d + n(n-1)/2 U
+U       =  7.3
+F2dd    = 11.142
+F4dd    =  6.874
+F0dd    = U + (F2dd + F4dd)*2/63
+
+nd      =  8          -- electrons in the d shell of the formal valence, Ni2+
+
+
+kBT     = 0.01        -- temperature (only for insulators)
+
+Filling =  14         -- electrons per NiO, both spins: d8 and p6
+
+
+
+-- ---------------------------------------------------------------------------
+--  Set paths and load functions
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."TigthBindingDefinitions.Quanty")
+
+-- These directories must exist before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+
+-- The band structure is coloured by orbital character, a function of the
+-- eigenvector (x2-y2, z2, yz, xz, xy, px, py, pz) of H(k)
+function CharacterEg(psi)  return Complex.Re(psi[1]*Conjugate(psi[1]) + psi[2]*Conjugate(psi[2])) end
+function CharacterT2g(psi) return Complex.Re(psi[3]*Conjugate(psi[3]) + psi[4]*Conjugate(psi[4]) + psi[5]*Conjugate(psi[5])) end
+function CharacterP(psi)   return Complex.Re(psi[6]*Conjugate(psi[6]) + psi[7]*Conjugate(psi[7]) + psi[8]*Conjugate(psi[8])) end
+
+-- a high symmetry path of the fcc lattice; the conventional cube has edge 4
+Path = {{"G",{0,0,0}},                100,
+        {"X",{Pi/2,0,0}},              50,
+        {"W",{Pi/2,Pi/4,0}},           71,
+        {"L",{Pi/4,Pi/4,Pi/4}},        87,
+        {"G",{0,0,0}},                106,
+        {"K",{3*Pi/8,3*Pi/8,0}},       36,
+        {"X",{Pi/2,Pi/2,0}}}
+
+-- ---------------------------------------------------------------------------
+--  Convergence parameters
+-- ---------------------------------------------------------------------------
+
+NK       = 12         -- k mesh NK x NK x NK of the loop.  NiO is an insulator and
+                      -- the k sums converge fast: with a converged self-energy,
+                      -- NK = 12 and 40 give the same gap, occupations, bath and
+                      -- impurity model to 1E-4
+NK0      = 30         -- k mesh of the lattice without self-energy, a metal: its
+                      -- chemical potential and d occupation set the double
+                      -- counting H1intMFrho0 (n_d0 8.5477 at 12, 8.5524 at 30)
+NvalBath = 2          -- sites of the filled chain kept in the impurity model, the
+NconBath = 0          --
+nConf    = 3          -- Number of configurations (d8, d9 Ligand Hole, d10 Ligand double hole)
+NPsi     = 3          -- d8 gives an S=1, we need the Sz=-1, 0 and Sz=1 state
+
+NTriMaxBath = 100
+
+Emin     = -15
+Emax     =  10
+NE       = 250
+
+
+
+p = 0
+-- (added) the last NLoopFinal iterations take pFinal excitations in the bath
+-- tails for the spectra; p = 0 leaves the tails out and is fast, it is used
+-- to converge, the last turns add the tails
+NLoopFinal = 1
+pFinal     = 1
+NLanczos = 10
+NTriFull = 20
+
+NTriValBath = NTriFull
+NTriConBath = 2
+
+-- (added) the DMFT loop
+NLoop    =  4         -- DMFT iterations with p = 0; converged after about 4
+Mixing   = 0.8        -- fraction of the new self-energy kept each turn
+NGtilde  = 2*NTriFull -- sites of the chain of the augmented propagator Gtilde
+                      -- before the downfold; it holds the particle and the
+                      -- hole part
+NSigma   = 10         -- sites of the chain of the self-energy, 5 x 5 blocks.
+                      -- CalculateG embeds every pole of Sigma as a bath state
+                      -- for each of the NK^3 k points, so its cost grows as
+                      -- (8 + 5 NSigma)^3
+NSigmaFinal = NGtilde -- sites of the chain the self-energy of the last
+                      -- iterations is cut to; the closing step builds the bath
+                      -- of a following XAS, cPES, ... calculation from it.
+                      -- With pFinal > 0 the spectra have far more poles (the
+                      -- bath tails), so the self-energy has more structure;
+                      -- NGtilde keeps all the downfold gives.  It costs only
+                      -- the closing step: (8 + 5 NSigmaFinal)^3 per k
+FillingWindow = 0.1   -- the edges of the gap are where the lattice holds
+                      -- Filling -+ FillingWindow electrons; with a self-energy
+                      -- that depends on energy the weight of G below a gap
+                      -- need not be an integer
+GammaG   = 0.4        -- Gaussian broadening of the plots, wider than the
+                      -- spacing (Emax - Emin)/NE of the lattice Green function
+dETick   = 2
+GridStep = 0.05       -- (added) spacing of the grid on which CreateSpectra bins
+                      -- the bath poles of the spectra with p > 0, over the
+                      -- window Emin to Emax (see BinningGrid)
+GridReach = 1E4       -- (added) how far beyond the window that grid reaches
+
+-- Quanty writes colours as 0xAARRGGBB: the transparency (00 opaque), then red,
+-- green, blue.  Ni eg is red, Ni t2g green, O 2p blue; the imaginary part of
+-- the self-energy is drawn lighter
+ColourRed        = 0x00800000
+ColourGreen      = 0x00008000
+ColourBlue       = 0x00000080
+ColourLightRed   = 0x00FF6060
+ColourLightGreen = 0x0060C060
+
+
+
+-- ---------------------------------------------------------------------------
+--  Starting self energy
+-- ---------------------------------------------------------------------------
+
+Sigma = ResponseFunction.New({{Matrix.Zero(5), 0},
+                                   {Matrix.New({{U^2/4,0,0,0,0},{0,U^2/4,0,0,0},{0,0,0,0,0},{0,0,0,0,0},{0,0,0,0,0}})},
+                                   mu = 0, type = "ListOfPoles"})
+
+
+
+-- ---------------------------------------------------------------------------
+--  Generate the Hamiltonians and operators
+-- ---------------------------------------------------------------------------
+
+
+Oppd = AngularMomentumOperators(10,{1,3,5,7,9},{0,2,4,6,8},{{"Basis","K"}})
+H1int = F0dd * Oppd.SlaterF[0] + F2dd * Oppd.SlaterF[2] + F4dd * Oppd.SlaterF[4]
+H1int.Name = "H1 interaction Hamiltonian"
+
+OppList = {Oppd.Ssqr,Oppd.Sz,Oppd.Lsqr,Oppd.Lz,Oppd.N}
+
+HTB, Md, Mp = RocksaltTightBinding("Ni", "O", pds, pdp, pps, ppp, edeg, edt2g, ep)
+
+-- write crystal structure in a CIF file to output directory
+  -- check if the structure is ok!
+CIFData = TightBinding.ExportCIF(HTB)
+file = io.open(Datadirectory.."struct.cif",'w')
+file:write(CIFData)
+file:close()
+
+mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf = TightBinding.CalculateMu(HTB,{{"n",7},{"kBT",kBT},{"Nk",{NK0,NK0,NK0}}})
+
+HTB.ShiftOnsiteEnergy(-mu)
+EbandMin = EbandMin - mu
+EbandMax = EbandMax - mu
+mu=0
+
+print(mu, EbandMin, EbandMax, gapEf, NstateEf, NoccEf )
+
+
+G0 = Chop(CalculateG(HTB, {{"NK",{NK0,NK0,NK0}},{"Emin", Emin},{"Emax", Emax},{"NE",NE}}))
+
+rho0 = CalculateRho(G0,{{"kBT",kBT}})
+print(rho0)
+nocc0 = Matrix.Trace(rho0)
+print(nocc0)
+
+rhod0 = Matrix.AddSpin(Matrix.Sub(rho0,5))
+nd0 = Matrix.Trace(rhod0)
+
+H1intMFrho0 = ShellAverage(Chop(MeanFieldOperator(H1int,rhod0),1E-12))
+
+
+-- ---------------------------------------------------------------------------
+--  Calculate Lattice- and Bath-Green's function 
+-- ---------------------------------------------------------------------------
+
+function OnsiteFromAug(A)
+  local T = ResponseFunction.ToTable(A)
+  local n = math.floor(#T[1][1]/2 + 0.5)
+  local e = {}
+  for i = 1, n do e[i] = {} for j = 1, n do e[i][j] = 0 end end
+  for p = 1, #T[2] do
+    for i = 1, n do for j = 1, n do e[i][j] = e[i][j] + T[2][p][i][n+j] end end
+  end
+  return Matrix.New(e)
+end
+
+
+
+-- (added) a response function S with every pole moved by e: S(w) -> S(w - e).
+-- A list of poles moves its poles; a chain moves its diagonal blocks, the
+-- constant (the first block) and the couplings stay.  A chain stays a chain:
+-- CalculateG embeds a list of poles with the full block of every residue, a
+-- chain with one state per orbital of a site, here twenty times cheaper
+function MovePoles(S, e)
+  if S.type == "Tri" then
+    local t = ResponseFunction.ToTable(S)
+    local A = {t[1][1]}
+    for i = 2, #t[1] do
+      local M = Matrix.New(t[1][i])
+      A[i] = M + e * Matrix.Identity(#t[1][i])
+    end
+    return ResponseFunction.New({A, t[2], mu = 0, type = "Tri"})
+  end
+  local t = ResponseFunction.ToTable(ResponseFunction.ChangeType(S, "LP"))
+  local E = {t[1][1]}
+  for i = 2, #t[1] do E[i] = t[1][i] + e end
+  return ResponseFunction.New({E, t[2], mu = 0, type = "ListOfPoles"})
+end
+
+-- (added) the shift e that puts the chemical potential in the middle of the
+-- gap of the lattice Green function G: between the chemical potentials at
+-- which G holds Filling - FillingWindow and Filling + FillingWindow electrons.
+-- In a metal that is the chemical potential of the filling itself
+function MiddleOfFilling(G)
+  local function n(mu)
+    return 2 * Complex.Re(Matrix.Trace(CalculateRho(Copy(G), {{"mu",mu},{"kBT",kBT}})))
+  end
+  local function Crossing(nTarget)
+    local lo, hi = Emin, Emax
+    for i = 1, 60 do
+      local mid = (lo + hi)/2
+      if n(mid) < nTarget then lo = mid else hi = mid end
+    end
+    return (lo + hi)/2
+  end
+  local mufirst = Crossing(Filling - FillingWindow)
+  local mulast  = Crossing(Filling + FillingWindow)
+  return -(mufirst + mulast)/2, mufirst, mulast, n((mufirst + mulast)/2)
+end
+
+-- (added) the coefficients for Spectra.Sum that add the diagonal elements idx
+-- of an N x N response function, times f
+function Diagonal(N, idx, f)
+  local c = {}
+  for i = 1, N*N do c[i] = 0 end
+  for _, i in ipairs(idx) do c[(i-1)*N + i] = f end
+  return c
+end
+
+-- (added) the DMFT loop: steps (1) to (5) are repeated NLoop times
+for iter = 1, NLoop + NLoopFinal do
+
+if iter > NLoop then p = pFinal end
+print("")
+print(string.format("=== iteration %d, p = %d ===", iter, p))
+TimeStart("loop")
+
+TimeStart("1 lattice Green function")
+if Sigma == nil then
+  G, Aug = CalculateG(HTB,             {{"Nk",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
+else
+  G, Aug = CalculateG(HTB, {Sigma, 0}, {{"Nk",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
+end
+TimeEnd("1 lattice Green function")
+
+-- (added) the self-energy moves the gap.  All energies, the self-energy
+-- included, are shifted by the same e so that the chemical potential lies in
+-- the middle of the gap again.  That moves every response function of the
+-- lattice rigidly, G(w) -> G(w - e), the augmented propagator included, so G
+-- and Aug need not be calculated anew.  The residues stay, so the onsite
+-- energies OnsiteFromAug reads from Aug have to be raised by e by hand
+TimeStart("1 filling")
+e, mufirst, mulast, nMiddle = MiddleOfFilling(G)
+-- CalculateG puts the poles on the NE points of [Emin, Emax].  The shift is a
+-- multiple of their spacing, so that G and Aug stay on that grid; otherwise
+-- the band edges snap back to it every turn and the shift flips by half a
+-- spacing from turn to turn.  The chemical potential is then in the middle of
+-- the gap to within half a spacing
+dEG = (Emax - Emin)/NE
+e = dEG * math.floor(e/dEG + 0.5)
+print(string.format("  the lattice holds %.2f -+ %.2f electrons for mu from %+.4f to %+.4f, %.4f in the middle; shift %+.4f",
+      Filling, FillingWindow, mufirst, mulast, nMiddle, e))
+HTB.ShiftOnsiteEnergy(e)
+if Sigma ~= nil then Sigma = MovePoles(Sigma, e) end
+G      = MovePoles(G, e)
+Aug[1] = MovePoles(Aug[1], e)
+AugShift = e
+rhoLattice = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
+TimeEnd("1 filling")
+
+TimeStart("1a bath Green function")
+Hybridisation = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
+Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1]) + AugShift * Matrix.Identity(5)}, {}, mu = 0, type = "Tri"})   -- (added) + AugShift
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Hybridisation + Hloc)
+Gbath.Chop(1E-8)
+TimeEnd("1a bath Green function")
+
+-- ---------------------------------------------------------------------------
+--  (2) the double tridiagonal form
+--
+--  A chain below and a chain above the Fermi energy, each site a shell of five
+--  orbitals with the symmetry of the d shell, both attached to the impurity.
+--  At U = 0 the first is filled and the second empty.
+-- ---------------------------------------------------------------------------
+
+TimeStart("2 double tridiagonal")
+GDouble = ResponseFunction.ChangeType(Gbath, "DoubleTri", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
+GDouble.Chop(1E-5)
+TimeEnd("2 double tridiagonal")
+
+
+-- ---------------------------------------------------------------------------
+--  (3) the impurity model [2]
+--
+--  ToOperator gives the Hamiltonian of the d shell and the first NvalBath
+--  sites of the filled chain, the bit masks, and the two tails.  The spin
+--  orbitals are numbered 0 to 9 for d, (x2-y2, z2, yz, xz, xy), each spin
+--  down then up, and 10 to 19 for L in the same order.  No rotation: d stays
+--  a site of the basis.
+-- ---------------------------------------------------------------------------
+
+TimeStart("3 impurity model")
+Hbath, BitField, Tail = ResponseFunction.ToOperator(GDouble, {{"AddSpin",true},{"Nval",NvalBath},{"Ncon",NconBath}})
+NF = Hbath.NF
+
+
+Tail.GvalBath.Chop(1E-5)
+Tail.GconBath.Chop(1E-5)
+Hbath.Chop(1E-5)
+Vval={}
+for iVval=1,#Tail.GvalBathIndex do
+  Vval[iVval] = NewOperator(Hbath.NF,0,{{ Tail.GvalBathIndex[iVval],1}})
+end
+Vcon={}
+for iVcon=1,#Tail.GconBathIndex do
+  Vcon[iVcon] = NewOperator(Hbath.NF,0,{{-Tail.GconBathIndex[iVcon],1}})
+end
+
+
+
+TimeEnd("3 impurity model")
+
+
+print("Calculate The impurity eigenstates")
+
+StartRestrictions = {Hbath.NF,0,{BitField.Impurity,nd,nd},{BitField.BathVal,10*NvalBath,10*NvalBath}}
+Restrictions = {Hbath.NF,0,{BitField.Impurity,nd,nd+nConf-1}}
+
+local _, IndexUp = BitMaskToIndex(BitField.ImpurityUp)
+local _, IndexDn = BitMaskToIndex(BitField.ImpurityDn)
+
+
+H1intMFrho0.NF = Hbath.NF
+H1int.NF       = Hbath.NF
+H0 = Hbath
+H1 = H1int - H1intMFrho0
+H = H0 + H1
+
+
+H.Name="E"
+
+for i=1, #OppList do
+  OppList[i].NF = H.NF
+end
+
+Oppd.Sz.NF = H.NF
+
+PsiList = Eigensystem(H + 1E-6 * Oppd.Sz,StartRestrictions,NPsi)
+PrintExpectationValues(PsiList,OppList,H)
+
+Z=0
+Energy = BraketDiagonal(PsiList,H,PsiList)
+print(Energy)
+for i=1,NPsi do
+  Z = Z + exp((Energy[1]-Energy[i])/kBT)
+end
+
+
+-- (added) check 1, used for nothing else: the impurity model is solved at
+-- the electron count N of the start determinants, nd in d and every L shell
+-- full.  At mu = 0 that should be its ground state: the lowest energies with
+-- one electron less and one more should both lie above E(N).  The search
+-- starts from all determinants with that electron count in d and the L
+-- shells together; a start from one configuration (d8 with a hole in L, say)
+-- can end in a state that is not the lowest, the model has much symmetry.  A
+-- small magnetic field along x breaks it further; the energies are those of
+-- H without the field
+TimeStart("3b charge gap")
+do
+  local NdL = nd + 10*NvalBath
+  local MaskdL = BitMaskOr(BitField.Impurity, BitField.BathVal)
+  Oppd.Sx.NF = H.NF
+  Oppd.Lx.NF = H.NF
+  local Bx = 1E-6 * (2*Oppd.Sx + Oppd.Lx)
+  local function LowestEnergy(n)
+    local psi = Eigensystem(H + Bx, {Hbath.NF, 0, {MaskdL, n, n}}, 1)
+    if type(psi) == "table" then psi = psi[1] end
+    return Complex.Re(psi * H * psi)
+  end
+  local EN = Complex.Re(Energy[1])
+  EremoveCheck = LowestEnergy(NdL - 1) - EN
+  EaddCheck    = LowestEnergy(NdL + 1) - EN
+  print(string.format("  impurity model at mu = 0: E(N-1) - E(N) = %+.4f, E(N+1) - E(N) = %+.4f   (both > 0 if N = %d is its ground state)",
+        EremoveCheck, EaddCheck, NdL))
+end
+TimeEnd("3b charge gap")
+
+print("Calculate The impurity spectra")
+
+TimeStart("3a local greens function of anderson impurity model")
+
+
+local NF, Index = BitMaskToIndex(BitField.Impurity)
+OppCr={}
+OppAn={}
+for i=1,#Index do
+  OppCr[i] = NewOperator(NF,0,{{ Index[i],1}})
+  OppAn[i] = NewOperator(NF,0,{{-Index[i],1}})
+end
+for i=1,#Index do
+  OppCr[i+#Index] = H1 * OppCr[i] - OppCr[i] * H1
+  OppAn[i+#Index] = OppAn[i] * H1 - H1 * OppAn[i]
+end
+
+Tail.GvalBath = ResponseFunction.InvertEnergy(Tail.GvalBath)
+
+
+
+-- (added) The binning grid of the spectra with the tails.  With p > 0
+-- CreateSpectra bins the poles of the bath excitations on a grid.  Without
+-- GridPoints it spreads 8 NTriFull points evenly from the lowest to the
+-- highest pole; a few poles far away, with little weight, make that spacing
+-- coarse near the spectrum, and the continuum of the bath turns into a few
+-- sharp peaks.  Given a grid it uses it as it is, with one point more at
+-- each end if poles lie beyond it.  So always give one: fine over the window
+-- of the spectrum, step GridStep, and outside it the spacing doubles at every
+-- point up to GridReach from the window.  The routine keeps a matrix of the
+-- size of the Krylov basis per grid point, which limits how fine it can be.
+-- The grid is on the energy scale of H, not of the spectrum: the routine bins
+-- a bath excitation at its total energy, a pole of the tail plus an energy of
+-- H, and subtracts E0 = <psi|H|psi> of the initial state only afterwards.  So
+-- the window is moved by E0 (here about -150); otherwise every bath
+-- excitation lands in one bin of the coarse part of the grid
+function BinningGrid(Emin, Emax, step, reach)
+  local G = {}
+  local n = math.floor((Emax - Emin)/step + 0.5)
+  for k = 0, n do G[#G+1] = Emin + k*step end
+  local d, E = step, Emax
+  while E < Emax + reach do d = 2*d; E = E + d; G[#G+1] = E end
+  local L = {}
+  d, E = step, Emin
+  while E > Emin - reach do d = 2*d; E = E - d; L[#L+1] = E end
+  local Grid = {}
+  for k = #L, 1, -1 do Grid[#Grid+1] = L[k] end
+  for k = 1, #G do Grid[#Grid+1] = G[k] end
+  return Grid
+end
+
+-- (added) p = 0 leaves the tails out of the spectra: no hybridisation and no
+-- bath excitations, the propagator of the impurity model alone
+-- With the tails the binning grid is moved by E0 = <psi|H|psi> (see
+-- BinningGrid).  The inverse photoemission has its poles at E(N+1) - E0, from
+-- 0 to Emax, the photoemission at E(N-1) - E0, from 0 to -Emin (its energies
+-- are inverted afterwards), so the grid covers E0 - W to E0 + W
+function SpectraOfImpurity(Opp, psi)
+  if p > 0 then
+    local E0 = Complex.Re(psi * H * psi)
+    local W  = math.max(-Emin, Emax)
+    return CreateSpectra(H,Opp,psi,{{Tail.GvalBath,Vval},{Tail.GconBath,Vcon}}, {{"Tensor", true},{"NTri",NLanczos},{"NTriFull",NTriFull},{"DenseBorder",0},{"NBathExcitations",p}, {"GridPoints",BinningGrid(E0 - W, E0 + W, GridStep, GridReach)}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
+  else
+    return CreateSpectra(H,Opp,psi, {{"Tensor", true},{"NTri",NLanczos},{"DenseBorder",0}, {"Emin", Emin}, {"Emax", Emax}, {"NE", NE}, {"Gamma", 0.1}})
+  end
+end
+
+Gtilde = nil
+for i=1,NPsi do
+  Weight = exp((Energy[1]-Energy[i])/kBT) / Z
+  print(Weight)
+  
+  print("Start IPES")
+  _, Gp = SpectraOfImpurity(OppCr, PsiList[i])
+  print("Start PES")
+  _, Gm = SpectraOfImpurity(OppAn, PsiList[i])
+  if i==1 then
+    Gtilde = Weight * (Gp + ResponseFunction.InvertEnergy(Gm))
+  else
+    Gtilde = Gtilde + Weight * (Gp + ResponseFunction.InvertEnergy(Gm))
+  end
+end
+
+TimeEnd("3a local greens function of anderson impurity model")
+
+
+-- ---------------------------------------------------------------------------
+--  (added) (4) the self-energy
+--
+--  Gtilde is the propagator of the ten d operators a and q = [a,H1], 20 x 20,
+--  averaged over the NPsi states.  The self-energy is the 22 block of its
+--  inverse, inverted: Sigma(w) - Sigma_static = ( [Gtilde^-1(w)]_22 )^-1.
+--  H1 = H1int - H1intMFrho0, so the static part <{q,a^dag}> is the
+--  Hartree-Fock potential of H1int less the double counting.
+-- ---------------------------------------------------------------------------
+
+TimeStart("4 downfold")
+Pq = {}
+for i = 1, #Index do
+  Pq[i] = {}
+  for j = 1, 2*#Index do Pq[i][j] = 0 end
+  Pq[i][#Index + i] = 1
+end
+GtildeChain  = ResponseFunction.ChangeType(Gtilde, "Tri", {{"NTriMax", NGtilde}})
+SigmaDynamic = ResponseFunction.Downfold(GtildeChain, Matrix.New(Pq), {{"NTriMax", NGtilde}})
+SigmaDynamic = ResponseFunction.ChangeType(SigmaDynamic, "LP")
+TimeEnd("4 downfold")
+
+-- the static part, averaged over the NPsi states with their weights.  Spin
+-- orbital 2a-1 is d orbital a with spin down, 2a with spin up
+SigmaStaticSpin = Matrix.Zero(#Index)
+nImpurity = 0
+for k = 1, NPsi do
+  local w = exp((Energy[1]-Energy[k])/kBT) / Z
+  for i = 1, #Index do
+    for j = 1, #Index do
+      SigmaStaticSpin[i][j] = SigmaStaticSpin[i][j] + w * (PsiList[k] * (OppAn[i+#Index]*OppCr[j] + OppCr[j]*OppAn[i+#Index]) * PsiList[k])
+    end
+  end
+  nImpurity = nImpurity + w * Complex.Re(PsiList[k] * Oppd.N * PsiList[k])
+end
+
+-- ---------------------------------------------------------------------------
+--  (added) (5) the self-energy of the lattice
+--
+--  The average of the two spins, a 5 x 5 matrix on the Ni 3d shell, plus the
+--  static part.  Mixing concatenates the two self-energies; the result is cut
+--  to a chain of NSigma sites, which keeps its first 2 NSigma moments and
+--  caps the number of poles that go into CalculateG.
+-- ---------------------------------------------------------------------------
+
+TimeStart("5 self-energy of the lattice")
+Sdn, Sup = {}, {}
+for a = 1, 5 do
+  Sdn[a], Sup[a] = {}, {}
+  for j = 1, 10 do Sdn[a][j], Sup[a][j] = 0, 0 end
+  Sdn[a][2*a-1], Sup[a][2*a] = 1, 1
+end
+SigmaStatic = Matrix.Zero(5)
+for a = 1, 5 do
+  for b = 1, 5 do SigmaStatic[a][b] = Complex.Re(SigmaStaticSpin[2*a-1][2*b-1] + SigmaStaticSpin[2*a][2*b])/2 end
+end
+SigmaNew = (Rotate(SigmaDynamic, Sdn) + Rotate(SigmaDynamic, Sup)) / 2
+SigmaNew = SigmaNew + ResponseFunction.New({{SigmaStatic}, {}, mu = 0, type = "Tri"})
+if Sigma ~= nil then
+  SigmaNew = Mixing * SigmaNew + (1 - Mixing) * Sigma
+end
+if iter > NLoop then
+  Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigmaFinal}})
+else
+  Sigma = ResponseFunction.ChangeType(SigmaNew, "Tri", {{"NTriMax", NSigma}})
+end
+TimeEnd("5 self-energy of the lattice")
+
+-- ---------------------------------------------------------------------------
+--  (added) output of this iteration
+-- ---------------------------------------------------------------------------
+
+do
+  local L = {}
+  for a = 1, 8 do L[a] = 2*Complex.Re(rhoLattice[a][a]) end
+  print(string.format("  Sigma static eg = %+.4f, t2g = %+.4f", SigmaStatic[1][1], SigmaStatic[3][3]))
+  print(string.format("  n_d impurity %.4f; lattice (Sigma before) eg %.4f, t2g %.4f, d %.4f, p %.4f, total %.4f",
+        nImpurity, L[1]+L[2], L[3]+L[4]+L[5], L[1]+L[2]+L[3]+L[4]+L[5], L[6]+L[7]+L[8],
+        L[1]+L[2]+L[3]+L[4]+L[5]+L[6]+L[7]+L[8]))
+end
+
+TimeStart("6 output")
+Tag = string.format("NiO_U%.2f_%02d", U, iter)
+-- the Gaussian broadening of ToSpectra costs the square of the number of
+-- points; 20 per unit of energy is well below GammaG
+NEPlot = math.floor(20*(Emax - Emin) + 0.5)
+SG = ResponseFunction.ToSpectra(G, {{"Emin",Emin},{"Emax",Emax},{"NE",NEPlot},{"GammaG",GammaG}})
+SG.Print({{"file", Datadirectory.."G_"..Tag..".dat"}})
+SS = ResponseFunction.ToSpectra(Sigma, {{"Emin",Emin},{"Emax",Emax},{"NE",NEPlot},{"GammaG",GammaG}})
+SS.Print({{"file", Datadirectory.."Sigma_"..Tag..".dat"}})
+io.put(QDatadirectory.."G_"..Tag, "G")
+io.put(QDatadirectory.."Sigma_"..Tag, "Sigma")
+-- the input of a following XAS, cPES, ... calculation: the bath Green
+-- function of this iteration, in its frame (all shifts so far included), and
+-- the interaction and its double counting.  Read them with io.get from
+-- OutputQData/Bath_<Tag>
+io.put(QDatadirectory.."Bath_"..Tag, "Gbath")
+io.put(QDatadirectory.."Bath_"..Tag, "H1int")
+io.put(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
+
+-- the density of states of Ni eg, Ni t2g and O 2p, -Im G / Pi, of the
+-- lattice Green function with the self-energy of the turn before
+SGdos = SG.Sum(Diagonal(8, {1,2}, 1/Pi), Diagonal(8, {3,4,5}, 1/Pi), Diagonal(8, {6,7,8}, 1/Pi))
+PlG = Graphics.Plot(SGdos,
+        {{"plotRe",false},{"Negate",true},
+         {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourRed}},
+                       {{"LineWidth",0.005},{"LineColor",ColourGreen}},
+                       {{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
+         {"Frame",{{"Ymin",0},{"Ymax",2.0},{"FirstYTick",0},{"dYTick",0.5},
+                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",Emin},{"dXTick",dETick},
+                   {"XFormat","%.0f"},{"YFormat","%.1f"},{"XLMargin",0.14},
+                   {"XLabel","Energy"},{"YLabel","density of states"}}}})
+file = io.open(Plotdirectory.."G_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PlG,{{"RelativeSize",true}}))
+file:close()
+
+-- Re and Im of the new self-energy for x2-y2 (eg) and xy (t2g)
+SSdiag = SS.Sum(Diagonal(5, {1}, 1), Diagonal(5, {5}, 1))
+SigmaRange = 1.5 * U
+PlS = Graphics.Plot(SSdiag,
+        {{"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourRed}},
+                       {{"LineWidth",0.005},{"LineColor",ColourLightRed}},
+                       {{"LineWidth",0.005},{"LineColor",ColourGreen}},
+                       {{"LineWidth",0.005},{"LineColor",ColourLightGreen}}}},
+         {"Frame",{{"Ymin",-SigmaRange},{"Ymax",SigmaRange},{"FirstYTick",-SigmaRange},{"dYTick",SigmaRange/3},
+                   {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",Emin},{"dXTick",dETick},
+                   {"XFormat","%.0f"},{"YFormat","%.1f"},{"XLMargin",0.14},
+                   {"XLabel","Energy"},{"YLabel","self-energy"}}}})
+file = io.open(Plotdirectory.."Sigma_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PlS,{{"RelativeSize",true}}))
+file:close()
+
+-- the bands with the new self-energy, coloured eg red, t2g green, O 2p blue
+TimeStart("6a Calculate Bands")
+Bands, BandsEg, BandsT2g, BandsP = TightBinding.CalculateBands(HTB, Path, {Sigma, 0}, CharacterEg, CharacterT2g, CharacterP)
+PLBand = Graphics.PlotBands(Path, Bands, BandsEg, BandsT2g, BandsP, {{"GammaL",0},{"GammaG",GammaG},{"Saturation",2},
+                              {"NPixelX",800},{"NPixelY",500},
+                              {"Frame",{{"Ymin",Emin},{"Ymax",Emax},{"FirstYTick",Emin},{"dYTick",dETick},{"YFormat","%.0f"},{"YLabel","Energy"},{"XLabel","k-path"},{"XLMargin",0.14}}}})
+file = io.open(Plotdirectory.."Band_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PLBand,{{"RelativeSize",true}}))
+file:close()
+TimeEnd("6a Calculate Bands")
+TimeEnd("6 output")
+
+TimeEnd("loop")
+-- the timers accumulate over the iterations
+TimePrint()
+
+end
+
+-- ---------------------------------------------------------------------------
+--  (added) the closing step: the bath of the next iteration
+--
+--  Every iteration builds its bath in step (1) from the self-energy of the
+--  iteration before, so the self-energy of the last iteration has not been
+--  used yet.  Steps (1) and (1a) once more, with that self-energy: the lattice
+--  Green function, the shift to the middle of the gap, and the bath Green
+--  function, stored with the interaction and its double counting as the input
+--  of a following XAS, cPES, ... calculation in OutputQData/Bath_<tag>_final
+-- ---------------------------------------------------------------------------
+
+print("")
+print("=== closing step: the bath Green function of the last self-energy ===")
+TimeStart("7 closing step")
+G, Aug = CalculateG(HTB, {Sigma, 0}, {{"Nk",{NK,NK,NK}},{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"HybridizationFunction",true}})
+e, mufirst, mulast, nMiddle = MiddleOfFilling(G)
+dEG = (Emax - Emin)/NE
+e = dEG * math.floor(e/dEG + 0.5)
+print(string.format("  the lattice holds %.2f -+ %.2f electrons for mu from %+.4f to %+.4f, %.4f in the middle; shift %+.4f",
+      Filling, FillingWindow, mufirst, mulast, nMiddle, e))
+HTB.ShiftOnsiteEnergy(e)
+Sigma  = MovePoles(Sigma, e)
+G      = MovePoles(G, e)
+Aug[1] = MovePoles(Aug[1], e)
+AugShift = e
+Hybridisation = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
+Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1]) + AugShift * Matrix.Identity(5)}, {}, mu = 0, type = "Tri"})
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Hybridisation + Hloc)
+Gbath.Chop(1E-8)
+do
+  local r = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
+  local nd, np = 0, 0
+  for a = 1, 5 do nd = nd + 2*Complex.Re(r[a][a]) end
+  for a = 6, 8 do np = np + 2*Complex.Re(r[a][a]) end
+  print(string.format("  lattice with the last self-energy: n_d %.4f, p %.4f, total %.4f", nd, np, nd + np))
+end
+Tag = string.format("NiO_U%.2f_final", U)
+io.put(QDatadirectory.."Bath_"..Tag, "Gbath")
+io.put(QDatadirectory.."Bath_"..Tag, "H1int")
+io.put(QDatadirectory.."Bath_"..Tag, "H1intMFrho0")
+io.put(QDatadirectory.."G_"..Tag, "G")
+io.put(QDatadirectory.."Sigma_"..Tag, "Sigma")
+TimeEnd("7 closing step")
+TimePrint()
+
+print("")
+print("plots in "..Plotdirectory)
+print("data  in "..Datadirectory)

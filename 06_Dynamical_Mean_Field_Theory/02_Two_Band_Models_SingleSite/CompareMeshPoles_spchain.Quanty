@@ -1,0 +1,122 @@
+-- ---------------------------------------------------------------------------
+--  CompareMeshPoles_spchain.Quanty
+--
+--  Compares the last iteration of DMFTSelfConsistencyMesh_spchain.Quanty and
+--  DMFTSelfConsistencyPoles_spchain.Quanty at U = 4 and U = 8.  It reads the
+--  lattice Green function and the self-energy that the two scripts wrote with
+--  io.put to OutputQData, and draws for each U
+--
+--    Compare_G_<U>       the density of states of s and p, -Im G / pi
+--    Compare_Sigma_<U>   -Im Sigma of s and p
+--    Compare_Gamma_<U>   the spectral function of s and p at Gamma and at X,
+--    Compare_X_<U>       from the bands with the self-energy
+--    Band_<U>_Mesh       the bands with the self-energy of either method
+--    Band_<U>_Poles
+--
+--  The mesh version is drawn dark, the Poles version light; s is red, p blue.
+--  Both are broadened by the same GammaG.  Run the two DMFT scripts first, or
+--  use the results of iteration 10 that come with the tutorial.
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
+
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+Iteration = 10
+GammaG    = 0.8
+
+-- the lattice of the DMFT scripts: the hopping of GenerateG0.Quanty, and both
+-- onsite energies raised by the shift step (0) finds for two electrons per
+-- site, which puts the chemical potential in the middle of the gap
+epsilon0 = 0.37505659
+H = HTB.spchain(-1 + epsilon0, 1 + epsilon0, -1, 2, 0.5)
+Path = Lattice.spchain.Path
+-- the path runs X (-pi) to Gamma to X (pi), 100 steps each
+iX, iGamma = 1, 101
+
+function CharacterS(psi)    return Complex.Re(psi[1]*Conjugate(psi[1])) end
+function CharacterNone(psi) return 0 end
+function CharacterP(psi)    return Complex.Re(psi[2]*Conjugate(psi[2])) end
+
+ColourMeshS  = 0x00800000
+ColourMeshP  = 0x00000080
+ColourPolesS = 0x00FF8080
+ColourPolesP = 0x008080FF
+Styles = {{{"LineWidth",0.005},{"LineColor",ColourMeshS}}, {{"LineWidth",0.005},{"LineColor",ColourMeshP}},
+          {{"LineWidth",0.005},{"LineColor",ColourPolesS}}, {{"LineWidth",0.005},{"LineColor",ColourPolesP}}}
+Legend = {{"s, mesh", ColourMeshS}, {"p, mesh", ColourMeshP}, {"s, poles", ColourPolesS}, {"p, poles", ColourPolesP}}
+
+for _, U in ipairs({4, 8}) do
+
+  local Emin = -0.5*math.ceil((7 + U)/0.5)
+  local Emax =  0.5*math.ceil((12 + U)/0.5)
+  local NE   = math.floor(100*(Emax - Emin) + 0.5)
+  local EminTick = 5*math.ceil(Emin/5)
+  local Spec = {{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"GammaG",GammaG}}
+  local function Frame(Ymin, Ymax, dY, YLabel)
+    return {{"Ymin",Ymin},{"Ymax",Ymax},{"FirstYTick",Ymin},{"dYTick",dY},
+            {"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",EminTick},{"dXTick",5},
+            {"XFormat","%.0f"},{"YFormat","%.1f"},{"XLMargin",0.14},
+            {"XLabel","Energy"},{"YLabel",YLabel}}
+  end
+
+  local Gs, Sigmas = {}, {}
+  for _, method in ipairs({"Mesh", "Poles"}) do
+    local Tag = string.format("spchain_Uss%.2f_Upp%.2f_Usp%.2f_d1_%s_%02d", U, U, U/2, method, Iteration)
+    io.get(QDatadirectory.."G_"..Tag, "G")
+    io.get(QDatadirectory.."Sigma_"..Tag, "Sigma")
+    Gs[method], Sigmas[method] = G, Sigma
+  end
+
+  -- the density of states of s and p
+  local curves = {}
+  for _, method in ipairs({"Mesh", "Poles"}) do
+    -- a list of curves takes Spectra objects of one spectrum each
+    local S = ResponseFunction.ToSpectra(Gs[method], Spec)
+    curves[#curves+1] = S.Sum({1/Pi,0,0,0})
+    curves[#curves+1] = S.Sum({0,0,0,1/Pi})
+  end
+  local pl = Graphics.Plot(curves, {{"plotRe",false},{"Negate",true},{"LineStyle",Styles},
+                                    {"Frame",Frame(0, 0.6, 0.1, "density of states")}})
+  AddLegend(pl, 0.95, 0.95, Legend, 0.005)
+  SaveGraphics(pl, Plotdirectory..string.format("Compare_G_U%d", U))
+
+  -- the imaginary part of the self-energy of s and p
+  curves = {}
+  for _, method in ipairs({"Mesh", "Poles"}) do
+    local S = ResponseFunction.ToSpectra(Sigmas[method], Spec)
+    curves[#curves+1] = S.Sum({1,0,0,0})
+    curves[#curves+1] = S.Sum({0,0,0,1})
+  end
+  pl = Graphics.Plot(curves, {{"plotRe",false},{"Negate",true},{"LineStyle",Styles},
+                              {"Frame",Frame(0, U, 0.2*U, "-Im self-energy")}})
+  AddLegend(pl, 0.95, 0.95, Legend, 0.005)
+  SaveGraphics(pl, Plotdirectory..string.format("Compare_Sigma_U%d", U))
+
+  -- the bands with the self-energy, and the spectral function at Gamma and X
+  local Bs, Bp = {}, {}
+  for _, method in ipairs({"Mesh", "Poles"}) do
+    local B, BS, BN, BP = TightBinding.CalculateBands(H, Path, Sigmas[method], CharacterS, CharacterNone, CharacterP)
+    Bs[method], Bp[method] = BS, BP
+    local PLBand = Graphics.PlotBands(Path, B, BS, BN, BP, {{"GammaL",0},{"GammaG",GammaG},{"Saturation",2},{"NPixelX",800},{"NPixelY",500},
+                     {"Frame",{{"Ymin",Emin},{"Ymax",Emax},{"FirstYTick",EminTick},{"dYTick",5},{"YFormat","%.0f"},
+                               {"YLabel","Energy"},{"XLabel","k-path"},{"XLMargin",0.14}}}})
+    SaveGraphics(PLBand, Plotdirectory..string.format("Band_U%d_%s", U, method))
+  end
+  for _, point in ipairs({{"Gamma", iGamma}, {"X", iX}}) do
+    local ik = point[2]
+    curves = {}
+    for _, method in ipairs({"Mesh", "Poles"}) do
+      curves[#curves+1] = ResponseFunction.ToSpectra(Bs[method][ik]/Pi, Spec)
+      curves[#curves+1] = ResponseFunction.ToSpectra(Bp[method][ik]/Pi, Spec)
+    end
+    pl = Graphics.Plot(curves, {{"plotRe",false},{"Negate",true},{"LineStyle",Styles},
+                                {"Frame",Frame(0, 0.6, 0.1, "spectral function at "..point[1])}})
+    AddLegend(pl, 0.95, 0.95, Legend, 0.005)
+    SaveGraphics(pl, Plotdirectory..string.format("Compare_%s_U%d", point[1], U))
+  end
+
+  print(string.format("U = %d done", U))
+end

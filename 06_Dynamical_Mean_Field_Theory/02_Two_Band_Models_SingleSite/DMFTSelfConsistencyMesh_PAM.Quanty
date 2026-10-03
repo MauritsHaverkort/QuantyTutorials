@@ -1,0 +1,740 @@
+Verbosity(0x0)
+-- ---------------------------------------------------------------------------
+--  DMFTSelfConsistencyMesh_PAM.Quanty
+--
+--  Periodic Anderson model: a narrow band 1 and a wide band 2, both from an
+--  even orbital, with an interaction in band 1 only,
+--
+--      H = sum_k H(k) + sum_i [ U11 n_1,dn n_1,up ]_i
+--
+--  in dynamical mean-field theory on the real frequency axis, with the
+--  natural impurity orbital solver of [1,2] and the discrete self-energy of
+--  [3].  At two electrons per site the non interacting lattice is an
+--  insulator: the narrow band lies inside the wide one and the hopping
+--  between the two opens a hybridisation gap where they cross.  With the
+--  interaction band 1 tends to one electron per site, a local moment, and the
+--  gap that survives is that of a Kondo insulator.
+--
+--  The lattice is the face centred cubic one (HTB.PAMfcc).  With hopping to
+--  the nearest neighbours only the hybridisation is t12 gamma(k) =
+--  (t12/t2) (E2(k) - epsilon2) and vanishes where band 2 crosses its centre.
+--  On the simple cubic lattice (HTB.PAMsc) that is exactly the Fermi surface
+--  of a half filled band 2, so once band 1 holds one electron the gap closes:
+--  the local moment sees no hybridisation at the Fermi energy.  The fcc band
+--  is not particle hole symmetric, half filling lies away from its centre,
+--  and the hybridisation at the Fermi surface is 0.91 |t12| everywhere on it.
+--
+--  The loop is that of DMFTSelfConsistencyMesh_spchain.Quanty, which follows
+--  ../01_Single_Band_Hubbard_Model/DMFTSelfConsistencyMesh.Quanty.  Three
+--  things differ from the s-p chain:
+--   (a) the interaction acts on band 1 only.  An onsite shift common to both
+--       bands fixes the number of electrons per site, but the Hartree energy
+--       raises band 1 alone and would move its electrons into band 2.  The
+--       energy difference of the two bands is fixed by Delta, see the
+--       parameters
+--   (b) both orbitals are even, so on a site they mix: the local G, the
+--       hybridisation and the bath have off-diagonal elements between the two
+--       bands.  Sigma lives in band 1 only, because q = [a,Hint] vanishes for
+--       band 2
+--   (c) the energy mesh has to be finer than the gap near the Fermi energy,
+--       or the poles on both sides of it share mesh points and the lattice
+--       holds the wrong number of electrons
+--
+--  One turn of the loop
+--
+--   (1) the lattice Green function and from it the bath (Weiss) function
+--   (2) the bath in natural impurity orbitals: two chains, one filled and one
+--       empty at U = 0
+--   (3) the Anderson impurity model of the first Nval and Ncon sites of the
+--       two chains, and its ground state at the filling of the lattice
+--   (4) the self-energy from the augmented propagator of a and q = [a,Hint];
+--       the rest of the two chains enters as a hybridisation, with up to d
+--       excitations in it at once
+--   (5) mix, and back to (1)
+--
+--  [1] Y. Lu, M. Hoeppner, O. Gunnarsson, and M. W. Haverkort,
+--      Phys. Rev. B 90, 085102 (2014)
+--  [2] Y. Lu, X. Cao, P. Hansmann, and M. W. Haverkort,
+--      Phys. Rev. B 100, 115134 (2019)
+--  [3] A. Zacinskis, F. T. Ebel, M. Pelz, F. B. Kugler, K. Held, J. von Delft,
+--      M. W. Haverkort, and A. Gleis, arXiv:2605.04974 (2026)
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."LatticeTightBinding.Quanty")
+
+-- These directories must exist before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+LatticeName = "PAMfcc"
+t1          = -0.01      -- nearest neighbour hopping in band 1, band 2 and
+t2          = -1         -- between the two; |t2| is the unit of energy.  Alone
+t12         = -0.5       -- band 2 would run from -12 to 4 and band 1 be 0.16
+                         -- wide; the hybridisation spreads them over -13.4 to
+                         -- 6, with a gap of 0.37 at U11 = 1
+NkVec       = {20,20,20} -- k mesh; 30 x 30 x 30 changes the filling by 2E-3
+
+--  On the simple cubic lattice, LatticeName = "PAMsc", the parameters of
+--  GenerateG0.Quanty are t1 = -0.01, t2 = -1, t12 = -0.2: a gap of only 0.12,
+--  and it closes once band 1 holds one electron
+
+U11         =  1.0       -- two electrons in band 1 cost U11; band 2 has no
+                         -- interaction
+
+--  The energy of the two bands.  Delta is the energy it costs to move an
+--  electron from band 1 to band 2, starting from one electron in band 1 and
+--  one in band 2.  Without correlation the electron in band 1 is spread over
+--  both spins, half an electron each, and the interaction energy of the
+--  start is U11 <n_1,dn><n_1,up> = U11/4:
+--      E(n1 = 1, n2 = 1) = epsilon1 + epsilon2 + U11/4
+--      E(n1 = 0, n2 = 2) = 2 epsilon2
+--      Delta = E(0,2) - E(1,1) = epsilon2 - epsilon1 - U11/4
+--  Delta is kept as U11 changes, so epsilon1 = epsilon2 - Delta - U11/4.  The
+--  common shift of both bands is left to the filling.  For the pure
+--  configuration n1 = 1, n2 = 1 the interaction energy is zero, so the
+--  atomic cost of moving the electron is Delta + U11/4.
+--
+--  Delta decides where the gap opens.  The hybridisation gap lies where band
+--  1 crosses band 2, at the gamma(k) for which the k with smaller gamma hold
+--  n1/2 per spin, and its width there is Gamma = pi t12^2 gamma^2 rho(gamma).
+--  At n1 = 1 that is gamma = -0.91 and Gamma = 0.09 whatever Delta is.  With
+--  t2 < 0 a band 1 above the centre of band 2, n1 < 1, moves the crossing
+--  towards the top of band 2, where the density of states is large: Gamma =
+--  0.2 at n1 = 0.9, 0.4 at n1 = 0.8.  n1 > 1 moves it to gamma = 0, where the
+--  hybridisation vanishes: Gamma = 0.004 at n1 = 1.2.  On the surface
+--  gamma = 0 the two bands do not mix, so the gap is never larger than the
+--  distance of the two levels there, about |Delta + U11/4|/2 at U = 0
+epsilon2    =  1
+Delta       = -1
+epsilon1    =  epsilon2 - Delta - U11/4
+
+--  Give the filling (electrons per site, both spins and both bands) to shift
+--  both onsite energies by the same amount until the lattice holds that many,
+--  or nil to keep them as given.  The chemical potential stays at zero.
+Filling     =  2.0
+
+--  The impurity model
+Nval        =  2         -- sites of the filled and of the empty chain kept in the
+Ncon        =  2         -- impurity model.  The first site of each chain is a
+                         -- combination of the impurity and its bath partner.  A
+                         -- site holds both bands, so the model has
+                         -- 4 (Nval + Ncon) spin orbitals.  The rest of each chain
+                         -- is the hybridisation of step (4)
+NHoleImp    =  3         -- holes allowed in the impurity orbitals after the
+NElecExt    =  3         -- rotation of step (3), filled at U = 0, electrons in
+NHoleVal    =  1         -- their bath partners, empty at U = 0, holes in the kept
+NElecCon    =  1         -- part of the filled chain and electrons in the kept part
+                         -- of the empty chain
+d           =  1         -- excitations allowed at once in the hybridisation, p in [2]
+NTriMax     = 100        -- sites per chain; the resolution of the bath
+NLanczos    = 10         -- Krylov steps of the impurity model, each a block of
+                         -- six states (a for four spin orbitals, q for the two
+                         -- of band 1).  The cost of step (4) grows as their square
+kBT         =  0.001     -- decides which poles of the bath are filled and which
+                         -- empty, and the filling of the lattice.  At kBT = 0 a
+                         -- pole on the Fermi energy is assigned by its last digits
+
+--  The energy mesh of the lattice Green function, the impurity propagator and
+--  the self-energy.  CreateSpectra puts the poles at k (EmaxMesh -
+--  EminMesh)/NEMesh, and so does InvertEnergy for the hole part; EminMesh has
+--  to be a multiple of that spacing for Downfold and CalculateG to use the
+--  same points.  Each of them extends the mesh where the spectrum reaches
+--  beyond it, with a spacing that doubles at every step, so the weight there
+--  lands on a few isolated poles.  The window is the spectrum, -15 to 4.5
+--  once the chemical potential sits in the gap, widened by 3 + U11 on both
+--  sides, where the self-energy has its weight.  0
+--  is on the mesh.  A pole between two mesh points is split over both, so the
+--  mesh spacing has to be below half the gap.  On the simple cubic lattice,
+--  gap 0.12, a spacing of 0.5 never gives two electrons: the filling jumps
+--  from 1.67 to 2.56
+MeshStep    =  0.1       -- the cost of step (4) grows with the number of mesh
+                         -- points, and CreateSpectra computes them out to the
+                         -- bound of its spectrum, beyond the window
+EminMesh    = -MeshStep * math.ceil((18 + U11)/MeshStep)
+EmaxMesh    =  MeshStep * math.ceil((8 + U11)/MeshStep)
+NEMesh      =  math.floor((EmaxMesh - EminMesh)/MeshStep + 0.5)
+
+NLoop       = 10         -- DMFT iterations
+Mixing      =  1.0       -- fraction of the new self-energy kept each turn
+
+--  The self-energy of the first turn: nil for none, the name of a file an
+--  earlier run wrote with io.put (OutputQData/Sigma_<tag>, read with io.get), or
+--  a response function made here.  The target filling and the first guess of
+--  dE still come from the lattice without interaction.  Examples:
+--      the self-energy of iteration 10 of a run at U11 = 1
+--  SigmaStart = QDatadirectory.."Sigma_PAMfcc_U1.00_Delta-1.00_d1_Mesh_10"
+--      the atomic limit of a Mott insulator, (U11^2/4)/w in band 1
+--  SigmaStart = ResponseFunction.New({{Matrix.New({{0,0},{0,0}}), 0},
+--                                     {Matrix.New({{U11^2/4,0},{0,0}})}, mu = 0, type = "ListOfPoles"})
+SigmaStart  =  nil
+NDoubleCounting = 8      -- secant steps for the onsite energy shift of step (3a)
+NFillingSteps   = 6      -- Newton steps for the onsite energies of step (0)
+FillingAccuracy = 1E-4   -- how closely the fillings have to match
+
+--  The data files cover the whole window; the plots show the part around the
+--  gap.  Set EminPlot and EmaxPlot to EminMesh and EmaxMesh to see all of it
+Emin        =  EminMesh
+Emax        =  EmaxMesh
+NE          =  math.floor(100*(Emax - Emin) + 0.5)
+EminPlot    = -8
+EmaxPlot    =  8
+GammaG      =  0.16      -- Gaussian broadening used only to draw things.  It
+                         -- has to be wider than the mesh spacing, or the poles
+                         -- on the mesh show as a comb
+GammaL      =  0
+dETick      =  2
+EminTick    =  dETick * math.ceil(EminPlot/dETick)
+
+--  The band structure is drawn with the self-energy of the iteration, by
+--  Method "Mesh"; the spacing of its grid is the resolution of the dispersion
+--  and wants to lie well below GammaG
+NBandE      = math.floor(100*(EmaxPlot - EminPlot) + 0.5)   -- points of the band grid, from EminPlot to EmaxPlot
+
+-- Quanty writes colours as 0xAARRGGBB: the transparency (00 opaque), then red,
+-- green, blue.  Band 1 is red, band 2 blue; the imaginary part is drawn lighter
+ColourBlue      = 0x00000080
+ColourRed       = 0x00800000
+ColourLightBlue = 0x006060FF
+ColourLightRed  = 0x00FF6060
+
+-- The band structure is coloured by orbital character.  A character is a
+-- function of the eigenvector (1, 2) of H(k), quadratic in it; PlotBands
+-- draws three of them as red, green and blue.  Band 1 is red, band 2 blue
+function Character1(psi)    return Complex.Re(psi[1]*Conjugate(psi[1])) end
+function CharacterNone(psi) return 0 end
+function Character2(psi)    return Complex.Re(psi[2]*Conjugate(psi[2])) end
+
+-- ---------------------------------------------------------------------------
+--  (0) the onsite energies from the filling
+--
+--  Shifting both onsite energies by e is the same as shifting the chemical
+--  potential by -e, so one Green function of the unshifted lattice gives the
+--  filling for every e.  n(e) falls monotonically from 4 to 0.  Inside a gap
+--  it is flat and every e there gives the filling; the first and the last e
+--  that give it within FillingAccuracy are found by bisection and their middle
+--  is taken, which puts the chemical potential in the middle of the gap.  In
+--  a metal the two coincide.  A few Newton steps on the lattice as the loop
+--  builds it remove the difference the finite energy mesh makes; in a gap
+--  there is none.  The shift is common to both bands and keeps Delta.
+-- ---------------------------------------------------------------------------
+
+epsilon0 = 0
+if Filling ~= nil then
+  if (Filling <= 0) or (Filling >= 4) then
+    error(string.format("Filling is %g; it counts both spins and both bands, so it has to lie strictly between 0 and 4", Filling))
+  end
+  TimeStart("0 onsite energy from the filling")
+  local H0 = HTB[LatticeName](epsilon1, epsilon2, t1, t2, t12)
+  local G0 = CalculateG(H0, {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}})
+  local function n(e)
+    local rho = CalculateRho(Copy(G0), {{"mu",-e},{"kBT",kBT}})
+    return 2 * Complex.Re(rho[1][1] + rho[2][2])
+  end
+  -- e runs over the shifts that put the chemical potential on the mesh
+  local elo, ehi = -Emax, -Emin
+  if (n(elo) < Filling) or (n(ehi) > Filling) then
+    error(string.format("a filling of %g is not reached on the energy mesh; widen Emin and Emax", Filling))
+  end
+  -- the e at which n falls below nTarget
+  local function Crossing(nTarget)
+    local lo, hi = elo, ehi
+    for i = 1, 60 do
+      local mid = (lo + hi)/2
+      if n(mid) > nTarget then lo = mid else hi = mid end
+    end
+    return (lo + hi)/2
+  end
+  local efirst = Crossing(Filling + FillingAccuracy)
+  local elast  = Crossing(Filling - FillingAccuracy)
+  epsilon0 = (efirst + elast)/2
+  print(string.format("--  the filling %.6f holds for shifts from %+.6f to %+.6f", Filling, efirst, elast))
+  local h     = (Emax - Emin)/NE
+  local slope = (n(epsilon0 + h) - n(epsilon0 - h))/(2*h)
+  local nnow
+  for i = 1, NFillingSteps do
+    local rho = CalculateRho(
+             CalculateG(HTB[LatticeName](epsilon1 + epsilon0, epsilon2 + epsilon0, t1, t2, t12),
+                        {{"Nk",NkVec},{"Emin",Emin},{"Emax",Emax},{"NE",NE}}),
+             {{"mu",0},{"kBT",kBT}})
+    nnow = 2 * Complex.Re(rho[1][1] + rho[2][2])
+    if Abs(nnow - Filling) < FillingAccuracy then break end
+    if slope == 0 then break end
+    epsilon0 = epsilon0 - (nnow - Filling)/slope
+  end
+  TimeEnd("0 onsite energy from the filling")
+  print(string.format("--  a filling of %.6f asks for a shift of %+.8f of both onsite energies, which gives n = %.6f", Filling, epsilon0, nnow))
+end
+
+-- ---------------------------------------------------------------------------
+--  The lattice
+-- ---------------------------------------------------------------------------
+
+H = HTB[LatticeName](epsilon1 + epsilon0, epsilon2 + epsilon0, t1, t2, t12)
+-- the local part of H(k), the onsite energies of the two bands; the hopping
+-- has no local part
+EpsilonLocal = Matrix.New({{epsilon1 + epsilon0, 0}, {0, epsilon2 + epsilon0}})
+
+-- the points of the mesh that span the poles of a list of poles S.  Every
+-- response function of the loop has its poles on such points
+function MeshSpanning(S)
+  local e = ResponseFunction.ToTable(S)[1]   -- e[1] is the constant part
+  local lo, hi = math.huge, -math.huge
+  for i = 2, #e do
+    local k = math.floor((e[i] - EminMesh)/MeshStep + 0.5)
+    lo, hi = Min(lo, k), Max(hi, k)
+  end
+  if lo > hi then lo, hi = 0, 1 end
+  local grid = {}
+  for k = lo, Max(hi, lo + 1) do grid[#grid+1] = EminMesh + k*MeshStep end
+  return grid
+end
+
+print("--------------------------------------------------------")
+print(string.format("--  %s, epsilon1 = %.4f, epsilon2 = %.4f, Delta = epsilon2 - epsilon1 - U11/4 = %.4f",
+      LatticeName, epsilon1 + epsilon0, epsilon2 + epsilon0, Delta))
+print(string.format("--  t1 = %.4f, t2 = %.4f, t12 = %.4f", t1, t2, t12))
+print(string.format("--  U11 = %.4f, d = %d, mu = 0, mesh %.2f to %.2f in steps of %.3f", U11, d, EminMesh, EmaxMesh, MeshStep))
+print("--------------------------------------------------------")
+
+Sigma = nil   -- no self-energy on the first turn, unless SigmaStart gives one
+if SigmaStart ~= nil then
+  -- the filling and the band width of the lattice without interaction, which
+  -- step (1) takes on the first turn otherwise
+  local G0 = CalculateG(H, {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh}})
+  local r  = CalculateRho(Copy(G0), {{"mu",0},{"kBT",kBT}})
+  nLattice0 = {2*Complex.Re(r[1][1]), 2*Complex.Re(r[2][2])}
+  nLattice  = nLattice0[1] + nLattice0[2]
+  local e = ResponseFunction.ToTable(G0)[1]
+  local lo, hi = math.huge, -math.huge
+  for i = 2, #e do lo, hi = Min(lo, e[i]), Max(hi, e[i]) end
+  W = hi - lo
+  print(string.format("--  lattice filling without interaction at mu = 0 : n = %.6f   (band 1 %.6f, band 2 %.6f)", nLattice, nLattice0[1], nLattice0[2]))
+  if type(SigmaStart) == "string" then
+    io.get(SigmaStart, "Sigma")
+    print("--  start from the self-energy in "..SigmaStart)
+  else
+    Sigma = SigmaStart
+    print("--  start from the self-energy given in SigmaStart")
+  end
+end
+
+for iter = 1, NLoop do
+
+print("")
+print(string.format("=== iteration %d ===", iter))
+TimeStart("loop")
+
+-- ---------------------------------------------------------------------------
+--  (1) the lattice Green function and the bath function
+--
+--  CalculateG sums 1/(w - H(k) - Sigma(w)) over the Brillouin zone, here a
+--  2 x 2 matrix for every k.  With Method "Mesh" it does so off the real axis
+--  and returns the poles on the mesh, every exact pole split over its two
+--  neighbouring mesh points, so the cost does not grow with the number of
+--  poles of Sigma.  With the option HybridizationFunction it also returns the
+--  augmented propagator of (c, H c), 4 x 4 here, and the Schur complement onto
+--  its second block is the hybridisation Delta(w) = w - Sigma(w) - G^-1(w) -
+--  EpsilonLocal.  The bath function G0^-1 = w - EpsilonLocal - Delta follows
+--  without subtracting G^-1 from w - Sigma, which loses all accuracy where
+--  Sigma has a pole.  The augmented propagator is cut to a chain of NTriMax
+--  sites before the Schur complement is taken; step (2) cuts the bath to that
+--  length anyway.
+--
+--  Both orbitals are even and the hopping t12 between them goes to the
+--  neighbours, so on a site the two bands mix through the lattice: G, the
+--  hybridisation and the bath have off-diagonal elements between band 1 and
+--  band 2.
+-- ---------------------------------------------------------------------------
+
+TimeStart("1 lattice Green function")
+if Sigma == nil then
+  G, Aug = CalculateG(H,        {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"HybridizationFunction",true}})
+else
+  G, Aug = CalculateG(H, Sigma, {{"Nk",NkVec},{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"HybridizationFunction",true}})
+end
+TimeEnd("1 lattice Green function")
+
+TimeStart("1 bath function")
+-- the filling of the lattice at mu = 0, per band.  On the first turn this is
+-- the non interacting lattice, whose total filling step (3a) keeps the
+-- impurity at; later turns show how the interaction redistributes it
+rhoLattice = CalculateRho(Copy(G), {{"mu",0},{"kBT",kBT}})
+nLattice1  = 2 * Complex.Re(rhoLattice[1][1])
+nLattice2  = 2 * Complex.Re(rhoLattice[2][2])
+if nLattice == nil then
+  nLattice  = nLattice1 + nLattice2
+  nLattice0 = {nLattice1, nLattice2}
+  print(string.format("  lattice filling at mu = 0 : n = %.6f   (band 1 %.6f, band 2 %.6f)", nLattice, nLattice1, nLattice2))
+  -- the width of the spectrum, for the first slope of step (3a)
+  local e = ResponseFunction.ToTable(G)[1]
+  local lo, hi = math.huge, -math.huge
+  for i = 2, #e do lo, hi = Min(lo, e[i]), Max(hi, e[i]) end
+  W = hi - lo
+end
+AugChain = ResponseFunction.ChangeType(Aug[1], "Tri", {{"NTriMax", NTriMax}})
+Delta_w = ResponseFunction.Downfold(AugChain, Matrix.New({{0,0,1,0},{0,0,0,1}}), {{"NTriMax", NTriMax}})
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Delta_w + ResponseFunction.New({{EpsilonLocal}, {}, mu = 0, type = "Tri"}))
+TimeEnd("1 bath function")
+
+-- ---------------------------------------------------------------------------
+--  (2) natural impurity orbitals [1]
+--
+--  Two chains, one below and one above the Fermi energy, each site holding
+--  both bands.  At U = 0 the first is filled and the second empty, and only
+--  the impurity orbitals have a fractional occupation.
+-- ---------------------------------------------------------------------------
+
+TimeStart("2 natural impurity orbitals")
+GNat = ResponseFunction.ChangeType(Gbath, "Nat", {{"NTriMax",NTriMax},{"EffectivekBT",kBT}})
+TimeEnd("2 natural impurity orbitals")
+
+-- ---------------------------------------------------------------------------
+--  (3) the Anderson impurity model [2]
+--
+--  ToOperator gives the Hamiltonian of the first Nval and Ncon sites, the bit
+--  masks naming impurity, filled and empty chain, the two tails beyond, and a
+--  matrix T.  Rotating by T mixes the impurity orbitals with the head of each
+--  chain so that at U = 0 every orbital is either full or empty; the starting
+--  determinant below is then the exact non interacting ground state.
+--
+--  The spin orbitals of the impurity are numbered 0 band 1,dn  1 band 1,up
+--  2 band 2,dn  3 band 2,up.
+-- ---------------------------------------------------------------------------
+
+TimeStart("3 Anderson impurity model")
+Hbath, BitField, Tail = ResponseFunction.ToOperator(GNat, {{"AddSpin",true},{"Nval",Nval},{"Ncon",Ncon}})
+NF = Hbath.NF
+T  = Matrix.Expand(BitField.T, NF, 1)
+Hbath = Rotate(Hbath, T)
+
+-- the interaction and the operators of the impurity orbitals, written in the
+-- unrotated basis and rotated along
+n1dn = Rotate(NewOperator(NF, 0, {{0,-0,1}}), T)
+n1up = Rotate(NewOperator(NF, 0, {{1,-1,1}}), T)
+n2dn = Rotate(NewOperator(NF, 0, {{2,-2,1}}), T)
+n2up = Rotate(NewOperator(NF, 0, {{3,-3,1}}), T)
+n1   = n1dn + n1up
+n2   = n2dn + n2up
+Nimp = n1 + n2
+Hint = U11 * n1dn * n1up
+An = {}
+Cr = {}
+for i = 1, 4 do
+  An[i] = Rotate(NewOperator("An", NF, i-1), T)
+  Cr[i] = Rotate(NewOperator("Cr", NF, i-1), T)
+end
+
+-- the non interacting ground state: impurity and filled chain occupied
+StartOcc = BitMaskOr(BitField.Impurity, BitField.BathVal)
+
+-- After the rotation the impurity orbitals are filled at U = 0 and their bath
+-- partners empty, the filled chain filled and the empty chain empty.  The
+-- interaction moves a few electrons from the first to the second, most of
+-- them between the impurity and its partner.  The ground state and the
+-- spectra of step (4) use the same restrictions; a larger space for the
+-- excited states than for the ground state puts weight on the wrong side of
+-- the chemical potential.  They have to leave room for a and q acting on psi,
+-- or step (4) loses spectral weight: one hole or electron more in each shell
+-- than the ground state needs.
+local function CountBits(m) return select(2, string.gsub(m, "1", "")) end
+Restrictions = {NF, 0}
+for _, r in ipairs({{BitField.Impurity, NHoleImp, true}, {BitField.BathExt, NElecExt, false},
+                    {BitField.BathVal,  NHoleVal, true}, {BitField.BathCon, NElecCon, false}}) do
+  local k = CountBits(r[1])
+  if k > 0 then
+    if r[3] then Restrictions[#Restrictions+1] = {r[1], k - Min(r[2], k), k}   -- at most r[2] holes
+    else         Restrictions[#Restrictions+1] = {r[1], 0, Min(r[2], k)} end   -- at most r[2] electrons
+  end
+end
+RestrictionOption = {{"Restrictions", Restrictions}}
+TimeEnd("3 Anderson impurity model")
+
+--  (3a) the onsite shift dE.  Switching on the interaction raises band 1 by
+--  its Hartree energy U11 n_1/2 and would empty it.  dE, added to both bands
+--  alike, puts the electrons back so that the impurity holds as many per site
+--  as the lattice, which keeps the chemical potential at zero.  How they
+--  divide over the two bands is set by Delta, which fixed the difference of
+--  the two onsite energies before step (0).  n(dE) falls monotonically; a
+--  secant iteration starts from the Hartree energy averaged with the
+--  occupations as weights, with a first slope from bands of total width W
+--  holding four electrons.
+
+StartPsi = NewWavefunction(NF, 0, {{StartOcc, 1}})
+
+function ImpurityFilling(dEshift)
+  local p = Copy(StartPsi)
+  Eigensystem(Hbath + Hint + dEshift*Nimp, p, RestrictionOption)
+  return Complex.Re(p * Nimp * p), p
+end
+
+TimeStart("3a onsite shift")
+do
+  local n10, n20 = nLattice0[1], nLattice0[2]
+  dE = -(n10 * U11*n10/2)/(n10 + n20)
+end
+dEold = nil
+nold  = nil
+for idc = 1, NDoubleCounting do
+  nImpurity, psi = ImpurityFilling(dE)
+  if Abs(nImpurity - nLattice) < FillingAccuracy then break end
+  if idc == NDoubleCounting then break end   -- leave dE the one psi belongs to
+  local slope = -4/W
+  if dEold ~= nil and dE ~= dEold then slope = (nImpurity - nold)/(dE - dEold) end
+  if slope == 0 then break end
+  dEold, nold = dE, nImpurity
+  dE = dE - (nImpurity - nLattice)/slope
+end
+nImpurity1 = Complex.Re(psi * n1 * psi)
+nImpurity2 = Complex.Re(psi * n2 * psi)
+nsqr1  = psi * n1dn * n1up * psi
+TimeEnd("3a onsite shift")
+
+Himp = Hbath + Hint + dE*Nimp
+
+--  (3b) a check, used for nothing else.  The cluster is solved at the fixed
+--  electron count N of the start determinant, but at mu = 0 its ground state
+--  should have that count: the lowest energies with one electron less and one
+--  more, in the same restricted space, should both lie above E(N).  When one
+--  of them comes close to zero the loop is in trouble; for the s-p chain at
+--  U = 16 that showed one to three iterations before the filling of step (3a)
+--  could no longer be met.
+TimeStart("3b charge gap")
+do
+  local function SetBit(m, i, c) return string.sub(m, 1, i-1)..c..string.sub(m, i+1) end
+  local Minus = SetBit(StartOcc, string.find(BitField.Impurity, "1"), "0")
+  local Plus  = SetBit(StartOcc, string.find(BitField.BathExt,  "1"), "1")
+  local E = {}
+  for k, m in ipairs({Minus, StartOcc, Plus}) do
+    local p = NewWavefunction(NF, 0, {{m, 1}})
+    Eigensystem(Himp, p, RestrictionOption)
+    E[k] = Complex.Re(p * Himp * p)
+  end
+  EremoveCheck, EaddCheck = E[1] - E[2], E[3] - E[2]
+end
+TimeEnd("3b charge gap")
+
+-- ---------------------------------------------------------------------------
+--  (4) the self-energy [3]
+--
+--  The augmented propagator Gtilde is the propagator of the impurity
+--  operators a and q = [a,Hint].  The interaction acts in band 1 only, so q
+--  vanishes for band 2 and is kept for the two spin orbitals of band 1: four
+--  a and two q, 6 x 6.  Its 11 block is the impurity Green function, and the
+--  self-energy of band 1 is the 22 block of its inverse, inverted:
+--
+--      Sigma(w) - Sigma_HF = ( [Gtilde^-1(w)]_22 )^-1
+--
+--  which is what Downfold returns.  Nothing is subtracted, so the result is
+--  causal.  Hint is the interaction alone; dE is a one particle term and has
+--  no part in the commutator.  An interaction in band 2 as well would need
+--  its two q here, and a 4 x 4 self-energy.
+--
+--  The tails of the two chains enter as a hybridisation on the last kept site
+--  of each: the empty tail through the annihilation operators there, the
+--  filled tail through the creation operators, with its energies inverted
+--  because its excitations are holes.  Up to d particles and holes are
+--  allowed in them at once [2].  The ground state is that of the kept sites
+--  alone, the approximation of [2] that keeps the calculation affordable.
+--
+--  Method "Mesh" gives the propagator as poles on the mesh k (EmaxMesh -
+--  EminMesh)/NEMesh, every exact pole split over its two neighbouring mesh
+--  points with its weight and first moment kept.  At d = 1 that is exact; at
+--  d = 2 the mesh keeps only the processes in which the excitation added last
+--  leaves first (NonCrossing).  Downfold on the same mesh then gives the
+--  self-energy without a chain or a number of Lanczos steps to choose.
+-- ---------------------------------------------------------------------------
+
+for i = 1, 2 do
+  An[i+4] = An[i]*Hint - Hint*An[i]     -- q     = [a,Hint]
+  Cr[i+4] = Hint*Cr[i] - Cr[i]*Hint     -- q^dag = [Hint,a^dag]
+end
+
+Hybridisation = {}
+if Tail ~= nil then
+  if Tail.GvalBath ~= nil then
+    local V = {}
+    for i = 1, #Tail.GvalBathIndex do V[i] = NewOperator(NF, 0, {{ Tail.GvalBathIndex[i], 1}}) end
+    Hybridisation[#Hybridisation+1] = {ResponseFunction.InvertEnergy(Tail.GvalBath), V}
+  end
+  if Tail.GconBath ~= nil then
+    local V = {}
+    for i = 1, #Tail.GconBathIndex do V[i] = NewOperator(NF, 0, {{-Tail.GconBathIndex[i], 1}}) end
+    Hybridisation[#Hybridisation+1] = {Tail.GconBath, V}
+  end
+end
+
+SpectraOptions = {{"Tensor",true},{"NTri",NLanczos},{"Method","Mesh"}, {"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh},{"NBathExcitations",d}}
+if d > 1 then SpectraOptions[#SpectraOptions+1] = {"NonCrossing", true} end
+SpectraOptions[#SpectraOptions+1] = {"Restrictions", Restrictions}
+
+TimeStart("4 augmented propagator")
+Sp, Gp = CreateSpectra(Himp, Cr, psi, Hybridisation, SpectraOptions)
+Sm, Gm = CreateSpectra(Himp, An, psi, Hybridisation, SpectraOptions)
+Gtilde = Gp + ResponseFunction.InvertEnergy(Gm)
+
+-- a check: the weight of the particle and of the hole part in the four
+-- impurity operators, against its exact value from psi (4 - n and n), and the
+-- part of it below zero.  Too narrow restrictions lose weight here, too wide
+-- ones for the excited states put weight below zero
+do
+  local function Weight(Gx)
+    local T = ResponseFunction.ToTable(ResponseFunction.ChangeType(Gx, "LP"))
+    local w, wneg = 0, 0
+    for n = 2, #T[1] do
+      local t = 0
+      for i = 1, 4 do t = t + Complex.Re(T[2][n-1][i][i]) end
+      w = w + t
+      if T[1][n] < 0 then wneg = wneg + t end
+    end
+    return w, wneg
+  end
+  WeightParticle, WeightParticleBelow = Weight(Gp)
+  WeightHole,     WeightHoleBelow     = Weight(Gm)
+end
+TimeEnd("4 augmented propagator")
+
+TimeStart("4 downfold")
+SigmaDynamic = ResponseFunction.Downfold(Gtilde, Matrix.New({{0,0,0,0,1,0},
+                                                             {0,0,0,0,0,1}}),
+                                         {{"Method","Mesh"},{"Emin",EminMesh},{"Emax",EmaxMesh},{"NE",NEMesh}})
+TimeEnd("4 downfold")
+
+-- The static part: the Hartree-Fock value <{q,a^dag}> [3], for this
+-- interaction U11 n_1/2 on band 1, plus the onsite shift dE on both bands,
+-- both measured against the bath.  Spin orbital 1 is band 1 with spin down,
+-- 2 band 1 with spin up; the average of the two spins is the paramagnetic
+-- solution.
+SigmaHartreeFock = Matrix.Zero(2)
+for i = 1, 2 do
+  for j = 1, 2 do
+    SigmaHartreeFock[i][j] = psi * (An[i+4]*Cr[j] + Cr[j]*An[i+4]) * psi
+  end
+end
+SigmaStatic = Matrix.New({{Complex.Re(SigmaHartreeFock[1][1] + SigmaHartreeFock[2][2])/2 + dE, 0}, {0, dE}})
+print(string.format("  Sigma static band 1 = %+.6f, band 2 = %+.6f   (Hartree-Fock %+.6f, dE %+.6f)",
+      SigmaStatic[1][1], SigmaStatic[2][2], SigmaStatic[1][1] - dE, dE))
+
+-- ---------------------------------------------------------------------------
+--  (5) the self-energy of the lattice
+--
+--  The average of the two spins, placed in the band 1 element of a 2 x 2
+--  matrix; band 2 gets only the static dE.  Mixing concatenates the two lists
+--  of poles.  Both have their poles on points of the mesh, so PlaceOnMesh onto
+--  the points that span them merges the two without moving any weight.
+-- ---------------------------------------------------------------------------
+
+TimeStart("5 self-energy of the lattice")
+SigmaNew = (Rotate(SigmaDynamic, {{1,0},{0,0}}) + Rotate(SigmaDynamic, {{0,1},{0,0}})) / 2
+-- a chain with one entry and no coupling is a constant
+SigmaNew = SigmaNew + ResponseFunction.New({{SigmaStatic}, {}, mu = 0, type = "Tri"})
+if Sigma ~= nil then
+  SigmaNew = Mixing * SigmaNew + (1 - Mixing) * Sigma
+end
+SigmaNew = ResponseFunction.ChangeType(SigmaNew, "LP")
+Sigma = ResponseFunction.PlaceOnMesh(SigmaNew, MeshSpanning(SigmaNew))
+TimeEnd("5 self-energy of the lattice")
+
+-- ---------------------------------------------------------------------------
+--  output of this iteration
+-- ---------------------------------------------------------------------------
+
+print(string.format("  impurity filling n = %.6f   (band 1 %.6f, band 2 %.6f)", nImpurity, nImpurity1, nImpurity2))
+print(string.format("  lattice  filling n = %.6f   (band 1 %.6f, band 2 %.6f)   with the Sigma of the turn before", nLattice1 + nLattice2, nLattice1, nLattice2))
+print(string.format("  onsite shift dE    = %+.6f", dE))
+print(string.format("  double occupation of band 1  %.6f", Complex.Re(nsqr1)))
+print(string.format("  cluster at mu = 0  E(N-1) - E(N) = %+.6f, E(N+1) - E(N) = %+.6f   (both > 0 if N is its ground state)", EremoveCheck, EaddCheck))
+print(string.format("  spectral weight    particle %.6f (exact %.6f), hole %.6f (exact %.6f); below zero %.6f and %.6f",
+      WeightParticle, 4 - nImpurity, WeightHole, nImpurity, WeightParticleBelow, WeightHoleBelow))
+
+-- the density matrix per spin in (band 1, band 2): of the lattice, of the
+-- impurity from psi, and of the impurity from Gtilde, counting the weight
+-- below the chemical potential as the lattice does.  At self-consistency all
+-- three agree
+do
+  local function SpinAverage(M)
+    local R = Matrix.Zero(2)
+    for a = 1, 2 do
+      for b = 1, 2 do R[a][b] = Complex.Re(M[2*a-1][2*b-1] + M[2*a][2*b])/2 end
+    end
+    return R
+  end
+  local RhoPsi = Matrix.Zero(4)
+  for i = 1, 4 do
+    for j = 1, 4 do RhoPsi[i][j] = psi * (Cr[i]*An[j]) * psi end
+  end
+  local RhoGimp = CalculateRho(Rotate(Gtilde, {{1,0,0,0,0,0},{0,1,0,0,0,0},{0,0,1,0,0,0},{0,0,0,1,0,0}}),
+                               {{"mu",0},{"kBT",kBT}})
+  print("  density matrix per spin, (1, 2)      11        12        21        22")
+  for _, r in ipairs({{"lattice (Sigma before)", rhoLattice}, {"impurity, psi", SpinAverage(RhoPsi)}, {"impurity, Gtilde", SpinAverage(RhoGimp)}}) do
+    local M = r[2]
+    print(string.format("    %-24s %9.6f %9.6f %9.6f %9.6f", r[1], Complex.Re(M[1][1]), Complex.Re(M[1][2]), Complex.Re(M[2][1]), Complex.Re(M[2][2])))
+  end
+end
+
+TimeStart("6 output")
+Tag = string.format("%s_U%.2f_Delta%.2f_d%d_Mesh_%02d", LatticeName, U11, Delta, d, iter)
+
+SG = ResponseFunction.ToSpectra(G, {{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"GammaG",GammaG}})
+SG.Print({{"file", Datadirectory.."G_"..Tag..".dat"}})
+SS = ResponseFunction.ToSpectra(Sigma, {{"Emin",Emin},{"Emax",Emax},{"NE",NE},{"GammaG",GammaG}})
+SS.Print({{"file", Datadirectory.."Sigma_"..Tag..".dat"}})
+io.put(QDatadirectory.."G_"..Tag, "G")
+io.put(QDatadirectory.."Sigma_"..Tag, "Sigma")
+
+-- the diagonal elements G_11 and G_22; the density of states is -Im G / Pi
+SGdiag = SG.Sum({1/Pi,0,0,0},{0,0,0,1/Pi})
+PlG = Graphics.Plot(SGdiag,
+        {{"plotRe",false},{"Negate",true},
+         {"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourRed}},
+                       {{"LineWidth",0.005},{"LineColor",ColourBlue}}}},
+         {"Frame",{{"Ymin",0},{"Ymax",0.4},{"FirstYTick",0},{"dYTick",0.1},
+                   {"Xmin",EminPlot},{"Xmax",EmaxPlot},{"FirstXTick",EminTick},{"dXTick",dETick},
+                   {"XFormat","%.0f"},{"YFormat","%.1f"},{"XLMargin",0.14},
+                   {"XLabel","Energy"},{"YLabel","density of states"}}}})
+file = io.open(Plotdirectory.."G_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PlG,{{"RelativeSize",true}}))
+file:close()
+
+-- Re and Im of Sigma_11 and Sigma_22; the second is the constant dE.  The
+-- frame grows with the interaction
+SSdiag = SS.Sum({1,0,0,0},{0,0,0,1})
+SigmaRange = 1.5 * U11
+PlS = Graphics.Plot(SSdiag,
+        {{"LineStyle",{{{"LineWidth",0.005},{"LineColor",ColourRed}},
+                       {{"LineWidth",0.005},{"LineColor",ColourLightRed}},
+                       {{"LineWidth",0.005},{"LineColor",ColourBlue}},
+                       {{"LineWidth",0.005},{"LineColor",ColourLightBlue}}}},
+         {"Frame",{{"Ymin",-SigmaRange},{"Ymax",SigmaRange},{"FirstYTick",-SigmaRange},{"dYTick",SigmaRange/3},
+                   {"Xmin",EminPlot},{"Xmax",EmaxPlot},{"FirstXTick",EminTick},{"dXTick",dETick},
+                   {"XFormat","%.0f"},{"YFormat","%.1f"},{"XLMargin",0.14},
+                   {"XLabel","Energy"},{"YLabel","self-energy"}}}})
+file = io.open(Plotdirectory.."Sigma_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PlS,{{"RelativeSize",true}}))
+file:close()
+
+TimeStart("6a Calculate Bands")
+Bands, Bands1, BandsNone, Bands2 = TightBinding.CalculateBands(H, Lattice[LatticeName].Path, Sigma, Character1, CharacterNone, Character2,
+                                     {{"Method","Mesh"},{"Emin",EminPlot},{"Emax",EmaxPlot},{"NE",NBandE}})
+PLBand = Graphics.PlotBands(Lattice[LatticeName].Path, Bands, Bands1, BandsNone, Bands2, {{"GammaL",GammaL},{"GammaG",GammaG},{"Saturation",2},
+                                                               {"NPixelX",800},{"NPixelY",500},
+                                                               {"Frame",{{"Ymin",EminPlot},{"Ymax",EmaxPlot},{"FirstYTick",EminTick},{"dYTick",dETick},{"YFormat","%.0f"},{"YLabel","Energy"},{"XLabel","k-path"},{"XLMargin",0.14}}}})
+file = io.open(Plotdirectory.."Band_"..Tag..".svg", 'w')
+file:write(Graphics.ToSVG(PLBand,{{"RelativeSize",true}}))
+file:close()
+TimeEnd("6a Calculate Bands")
+TimeEnd("6 output")
+
+TimeEnd("loop")
+-- the timers accumulate over the iterations
+TimePrint()
+
+end
+
+print("")
+print("plots in "..Plotdirectory)
+print("data  in "..Datadirectory)
