@@ -2031,5 +2031,5 @@ G = ResponseFunction.New({ { { { 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 } ,
   { 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 } , 
   { 0 , 0 , 0 , 0 , 0 , 0 , 0 , 0 } } } ,
   [ "mu" ] = 0 ,
-  [ "type" ] = "ListOfPoles" ,
-  [ "name" ] = "" })
+  [ "name" ] = "" ,
+  [ "type" ] = "ListOfPoles" })

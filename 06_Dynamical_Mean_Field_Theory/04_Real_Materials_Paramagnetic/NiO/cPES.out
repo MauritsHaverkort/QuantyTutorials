@@ -25,7 +25,7 @@
 ====    New Journal of Physics 22 (9), 093018 (2020)     ====
 ====    Phys. Rev. B 113, 195122 (2026)                  ====
 =============================================================
-Program executed on: Sat Oct  3 17:21:41 2026
+Program executed on: Sat Oct  3 21:03:31 2026
 Running on host    : Mauritss-MacBook-Pro-2.fritz.box
 number of available processors              : 8
 maximum number of threads in parallel region: 4
@@ -37,12 +37,12 @@ Smallest deviation from 1: 2.220446E-16
 --  36 spin orbitals: core 111111000000000000000000000000000000, d 000000111111111100000000000000000000, ligand 000000000000000011111111111111111111
 --  tails: the rest of the filled chain (48 sites) hangs on 10 spin orbitals of the last ligand shell, the empty chain (50 sites) on the 10 of the d shell
   state           E       <S^2>       <L^2>        <Sz>        <Lz>       <N_d>      <N_eg>     <N_t2g>       <N_L>      <N_2p>
-      1  -152.34392     1.82146    11.13663    -0.92805     0.00000     8.14390     2.14390     6.00000    19.85610     6.00000
-      2  -152.34392     1.82146    11.13663    -0.00000     0.00000     8.14390     2.14390     6.00000    19.85610     6.00000
-      3  -152.34392     1.82146    11.13663     0.92805     0.00000     8.14390     2.14390     6.00000    19.85610     6.00000
-  impurity model at mu = 0: E(N-1) - E(N) = +2.7517, E(N+1) - E(N) = +2.5690   (both > 0 if the start is the ground state)
-  <HCoreValence> in the lowest states -1.16e-13 -1.73e-13 -1.07e-13
-  lowest 2p hole state -78.4764 above the ground state with epsilon_2p = 0; epsilon_2p = -931.4764 puts it at 853.00
+      1  -152.39675     1.82151    11.13684    -0.92807     0.00000     8.14386     2.14386     6.00000    19.85614     6.00000
+      2  -152.39675     1.82151    11.13684    -0.00000     0.00000     8.14386     2.14386     6.00000    19.85614     6.00000
+      3  -152.39675     1.82151    11.13684     0.92807     0.00000     8.14386     2.14386     6.00000    19.85614     6.00000
+  impurity model at mu = 0: E(N-1) - E(N) = +2.7558, E(N+1) - E(N) = +2.5688   (both > 0 if the start is the ground state)
+  <HCoreValence> in the lowest states -1.79e-13 -8.56e-14 -3.57e-13
+  lowest 2p hole state -78.4703 above the ground state with epsilon_2p = 0; epsilon_2p = -931.4703 puts it at 853.00
   cPES of state 1 done, Boltzmann weight 0.3333
   cPES of state 2 done, Boltzmann weight 0.3333
   cPES of state 3 done, Boltzmann weight 0.3333
@@ -51,22 +51,22 @@ Smallest deviation from 1: 2.220446E-16
 --  26 spin orbitals: core 11111100000000000000000000, d 00000011111111110000000000, ligand 00000000000000001111111111
 --  tails: the rest of the filled chain (49 sites) hangs on 10 spin orbitals of the last ligand shell, the empty chain (50 sites) on the 10 of the d shell
   state           E       <S^2>       <L^2>        <Sz>        <Lz>       <N_d>      <N_eg>     <N_t2g>       <N_L>      <N_2p>
-      1   -85.83235     1.83305    11.19250    -0.93271     0.00000     8.13458     2.13458     6.00000     9.86542     6.00000
-      2   -85.83235     1.83305    11.19250    -0.00000     0.00000     8.13458     2.13458     6.00000     9.86542     6.00000
-      3   -85.83235     1.83305    11.19250     0.93271     0.00000     8.13458     2.13458     6.00000     9.86542     6.00000
-  impurity model at mu = 0: E(N-1) - E(N) = +3.2249, E(N+1) - E(N) = +2.5419   (both > 0 if the start is the ground state)
-  <HCoreValence> in the lowest states -3.15e-13 -2.43e-13 -2.22e-13
-  lowest 2p hole state -78.0962 above the ground state with epsilon_2p = 0; epsilon_2p = -931.0962 puts it at 853.00
+      1   -85.83610     1.83308    11.19265    -0.93272     0.00000     8.13456     2.13456     6.00000     9.86544     6.00000
+      2   -85.83610     1.83308    11.19265    -0.00000     0.00000     8.13456     2.13456     6.00000     9.86544     6.00000
+      3   -85.83610     1.83308    11.19265     0.93272     0.00000     8.13456     2.13456     6.00000     9.86544     6.00000
+  impurity model at mu = 0: E(N-1) - E(N) = +3.2256, E(N+1) - E(N) = +2.5418   (both > 0 if the start is the ground state)
+  <HCoreValence> in the lowest states -2.26e-13 -1.77e-13 -1.13e-13
+  lowest 2p hole state -78.0951 above the ground state with epsilon_2p = 0; epsilon_2p = -931.0951 puts it at 853.00
   cPES of state 1 done, Boltzmann weight 0.3333
   cPES of state 2 done, Boltzmann weight 0.3333
   cPES of state 3 done, Boltzmann weight 0.3333
-  the measurement: a binding energy E_B is drawn at 1779.51 - E_B; it is scaled by 0.07152 (its 2p3/2 integral equals that of DMFT, 12.4511)
+  the measurement: a binding energy E_B is drawn at 1779.05 - E_B; it is scaled by 0.07032 (its 2p3/2 integral equals that of DMFT, 12.4509)
 Timing results
    Total_time | NumberOfRuns | Running | Name
-      0:01:33 |            1 |       0 | 2 double tridiagonal
+      0:01:43 |            1 |       0 | 2 double tridiagonal
       0:00:00 |            2 |       0 | 3 impurity model
       0:00:00 |            2 |       0 | 4 lowest states
-      0:00:04 |            2 |       0 | 4b charge gap
+      0:00:03 |            2 |       0 | 4b charge gap
       0:00:00 |            2 |       0 | 5 core Hamiltonian
-      0:00:03 |            2 |       0 | 5a core energy
-      1:19:25 |            6 |       0 | 5b PES spectra
+      0:00:09 |            2 |       0 | 5a core energy
+      1:09:02 |            6 |       0 | 5b PES spectra

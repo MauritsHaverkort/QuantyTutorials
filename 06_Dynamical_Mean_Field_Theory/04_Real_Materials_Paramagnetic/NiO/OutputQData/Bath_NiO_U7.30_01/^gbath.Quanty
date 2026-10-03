@@ -8304,5 +8304,5 @@ Gbath = ResponseFunction.New({ { { { 0 , 0 , 0 , 0 , 0 } ,
   { 1.1004881491531567E-06 , -3.0547504279061237E-07 , 1.6293284551804805E-06 , 3.4284373358365654E-06 , 0 } , 
   { 0 , 0 , 0 , 0 , 0 } } } ,
   [ "mu" ] = 0 ,
-  [ "type" ] = "And" ,
-  [ "name" ] = "Block Anderson Matrix" })
+  [ "name" ] = "Block Anderson Matrix" ,
+  [ "type" ] = "And" })
