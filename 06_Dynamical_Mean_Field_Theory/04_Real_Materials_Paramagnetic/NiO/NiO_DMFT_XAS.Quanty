@@ -46,6 +46,8 @@ EminXAS  = EL3Onset - 5
 EmaxXAS  = EL3Onset + 30
 NEXAS    = 3500
 GammaXAS = 0.3        -- Lorentzian broadening of the spectra
+EL2L3    = 862        -- between the L3 and the L2 edge; the measurement is
+                      -- scaled to the calculation over the L3 region below it
 NLanczos = 20         -- Krylov steps of the impurity model, each a block of
                       -- three states (x, y and z)
 NTriFull = 20         -- sites of the chain of the propagator with the tails
@@ -348,11 +350,15 @@ end   -- the loop over the models
 -- ---------------------------------------------------------------------------
 --  The models against the measurement
 --
---  Each spectrum is scaled to 1 at its maximum.  The measurement is a list of
---  points {E, I}; it first loses its lowest value, the background before the
---  edge (the continuum above the edges is not part of the calculation).  The
---  calculations are -Im of the spectrum: multiplied by I that is the real
---  part, so one plot takes them all with plotIm = false
+--  The calculations are drawn as they are, -Im of the spectrum on one common
+--  scale: their integrals obey the sum rules, so the intensities of the two
+--  models and of L3 against L2 keep their meaning.  Multiplied by I, -Im is
+--  the real part, so one plot takes them all with plotIm = false.
+--  The measurement is a list of points {E, I}.  It loses its lowest value,
+--  the background before the edge, and is then scaled so that its integral
+--  over the L3 region, up to EL2L3, equals that of the first model.  Only
+--  the L3 region: the measurement also holds the edge jump, the continuum
+--  above the edges, which the calculation does not have
 -- ---------------------------------------------------------------------------
 
 do
@@ -361,14 +367,27 @@ do
     local x, y = line:match("^%s*(%S+)%s+(%S+)")
     if tonumber(x) and tonumber(y) then Expt[#Expt+1] = {tonumber(x), tonumber(y)} end
   end
-  local lo, hi = math.huge, -math.huge
-  for _, pt in ipairs(Expt) do lo = Min(lo, pt[2]); hi = Max(hi, pt[2]) end
-  for _, pt in ipairs(Expt) do pt[2] = (pt[2] - lo)/(hi - lo) end
+  local lo = math.huge
+  for _, pt in ipairs(Expt) do lo = Min(lo, pt[2]) end
+  for _, pt in ipairs(Expt) do pt[2] = pt[2] - lo end
+  -- the integral over the L3 region of the measurement (trapezoids) and of
+  -- the first model (its spectrum is on an equidistant grid)
+  local IExpt = 0
+  for k = 2, #Expt do
+    if Expt[k][1] <= EL2L3 then IExpt = IExpt + 0.5*(Expt[k][2] + Expt[k-1][2])*(Expt[k][1] - Expt[k-1][1]) end
+  end
+  local ICalc = 0
+  for _, v in ipairs(Spectra.ToTable(Models[1].SXASiso)[1]) do
+    if v[1] <= EL2L3 then ICalc = ICalc - Complex.Im(v[2]) end
+  end
+  ICalc = ICalc * (EmaxXAS - EminXAS)/NEXAS
+  for _, pt in ipairs(Expt) do pt[2] = pt[2] * ICalc/IExpt end
+  print(string.format("  the measurement is scaled by %.4g: its L3 integral equals that of %s, %.4f", ICalc/IExpt, Models[1].Name, ICalc))
   local Curves, Styles, Legend = {}, {}, {}
+  local top = 0
   for _, M in ipairs(Models) do
-    local top = 0
     for _, v in ipairs(Spectra.ToTable(M.SXASiso)[1]) do top = Max(top, -Complex.Im(v[2])) end
-    Curves[#Curves+1] = M.SXASiso * (I/top)
+    Curves[#Curves+1] = M.SXASiso * I
     Styles[#Styles+1] = {{"LineWidth",0.004},{"LineColor",M.Color}}
     Legend[#Legend+1] = {M.Title, M.Color, 0.004}
   end
@@ -377,8 +396,8 @@ do
   Legend[#Legend+1] = {"experiment, PRB 57, 11623 (1998)", 0x00000000, 0.002}
   PlXAS = Graphics.Plot(Curves, {{"plotIm",false},{"LineStyle",Styles},
             {"Frame",{{"Xmin",EminXAS},{"Xmax",EmaxXAS},{"FirstXTick",5*math.ceil(EminXAS/5)},{"dXTick",5},{"XFormat","%.0f"},
-                      {"Ymin",0},{"Ymax",1.1},{"FirstYTick",0},{"dYTick",0.2},{"YFormat","%.1f"},
-                      {"XLMargin",0.14},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic (scaled)"}}}})
+                      {"Ymin",0},{"Ymax",1.1*top},{"FirstYTick",0},{"dYTick",0.2},{"YFormat","%.1f"},
+                      {"XLMargin",0.14},{"XLabel","Energy (eV)"},{"YLabel","XAS, isotropic"}}}})
   -- the legend: a sample of each line and its title, in the upper right corner
   for k, entry in ipairs(Legend) do
     local y = 0.92 - 0.04*k
