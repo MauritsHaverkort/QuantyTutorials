@@ -5,11 +5,6 @@
 -- We set the output of the program to a minimum
 Verbosity(0)
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 -- we need a 2p and 3d shell
 NF=16
 NB=0
@@ -202,20 +197,20 @@ nIXSSpectra.Print({{"file",ScriptDirectory.."NiOnIXS_L23.dat"}});
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- we add the legend as text and lines with pl.Add (Graphics.Add).
 
 ML, MB = 0.10, 0.08*sqrt(2)
 MR, MT = 0.01, 0.01*sqrt(2)
 -- nIXSSpectra contains 12 spectra: the three eigenstates for each direction of q, 001, 110,
 -- 111 and 123. For each direction we sum over the three eigenstates with Spectra.Sum and shift
--- the energy. A table of spectra is plotted in one figure; WatterfallShift moves the n-th
+-- the energy. A table of spectra is plotted in one figure; WaterfallShift moves the n-th
 -- spectrum up by (n-1) times its value, so the table goes from the lowest to the highest curve.
 energyshift=857.6
 q001 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {1,1,1, 0,0,0, 0,0,0, 0,0,0}), energyshift)
 q110 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 1,1,1, 0,0,0, 0,0,0}), energyshift)
 q111 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 1,1,1, 0,0,0}), energyshift)
 q123 = Spectra.Shift(Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 0,0,0, 1,1,1}), energyshift)
-pl = Graphics.Plot({q001, q123, q111, q110}, {{"Negate",true},{"plotRe",false},{"WatterfallShift",0.05},
+pl = Graphics.Plot({q001, q123, q111, q110}, {{"Negate",true},{"plotRe",false},{"WaterfallShift",0.05},
                    {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0x00FF0000}},    -- red
                                  {{"LineWidth",0.002},{"LineColor",0x00000000}},    -- black
                                  {{"LineWidth",0.002},{"LineColor",0x0000C000}},    -- green
@@ -226,5 +221,16 @@ pl = Graphics.Plot({q001, q123, q111, q110}, {{"Negate",true},{"plotRe",false},{
                              {"XAxis",-0.01},{"YAxis",energyshift-10},   -- no lines through y=0 and x=0
                              {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
                              {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
-AddLegend(pl, 1-MR, 1-MT, {{"011",0x0000FF},{"111",0x00C000},{"123",0x000000},{"001",0xFF0000}}, 0.002, 0.028)
-SaveGraphics(pl, ScriptDirectory.."NiOnIXS_L23")
+-- the legend in the upper right corner of the frame, from the highest curve to the lowest: for
+-- each curve a short line in its colour and its title left of it. Positions are fractions of the
+-- page.
+Titles = {"110", "111", "123", "001"}
+Colors = {0x0000FF, 0x00C000, 0x000000, 0xFF0000}
+for i=1,#Titles do
+  local y = 0.99 - 0.05*i
+  pl.Add({{0.90,y},{0.97,y}}, {{"Color",Colors[i]},{"Line Width",0.002}})
+  pl.Add(Titles[i], 0.89, y-0.01, {{"Size",0.028},{"Alignment","r"}})
+end
+file = assert(io.open(ScriptDirectory.."NiOnIXS_L23.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

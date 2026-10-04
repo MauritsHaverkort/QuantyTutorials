@@ -12,10 +12,6 @@
 -- and then there is an energy gap of about 1 eV. We thus only need to consider the 3
 -- lowest states (Npsi=3 later on)
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
 
 NF=26
 NB=0
@@ -505,7 +501,7 @@ XASSpectra.Print({{"file",ScriptDirectory.."XASSpec.dat"}})
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- we add the legends as text and lines with pl.Add (Graphics.Add).
 
 -- margins: room for the tick labels and the labels of the axes left (ML) and below (MB)
 ML, MB = 0.12, 0.25
@@ -527,7 +523,21 @@ function PartialSpectra(list, Titles, SizeX, SizeY)
                                       {"XFormat","%g"},{"YFormat","%.1f"},{"FontSize",0.045},
                                       {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
   pl.SizeX, pl.SizeY = SizeX, SizeY
-  AddLegend(pl, 1-MR, 1-MT, {{Titles[1],0x000000},{Titles[2],0xFF0000},{Titles[3],0x008000}}, 0.003, 0.035)
+  -- the legend in the upper right corner of the frame: for each spectrum a short line in its
+  -- colour and its title left of it. Positions are fractions of the figure, the size of the text
+  -- is a fraction of sqrt(SizeX*SizeY); EmX and EmY are that size as fraction of the width and
+  -- of the height of the figure.
+  local Colors = {0x000000, 0xFF0000, 0x008000}
+  local Size = 0.035
+  local EmX = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeX
+  local EmY = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeY
+  for i=1,3 do
+    local y  = 1 - MT - 1.25*i*EmY
+    local x1 = 1 - MR - 0.6*EmX
+    local x0 = x1 - 2.5*EmX
+    pl.Add({{x0,y},{x1,y}}, {{"Line Width",0.003},{"Color",Colors[i]}})
+    pl.Add(Titles[i], x0-0.5*EmX, y-0.33*EmY, {{"Size",Size},{"Alignment","r"}})
+  end
   return pl
 end
 -- The total spectrum for x polarization and the ground state (spectrum 1) compared to the
@@ -543,4 +553,6 @@ page.Add(pl)
 pl = PartialSpectra({1,6,7}, {"x-total Sz=-1","x-d8    Sz=-1","x-d9    Sz=-1"}, 200, 80)
 pl.OriginY = 0
 page.Add(pl)
-SaveGraphics(page, ScriptDirectory.."XASpartialSpec")
+file = assert(io.open(ScriptDirectory.."XASpartialSpec.svg", "w"))
+file:write(Graphics.ToSVG(page, {{"RelativeSize",true}}))
+file:close()

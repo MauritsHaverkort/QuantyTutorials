@@ -13,7 +13,7 @@ Verbosity(0)
 -- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
 -- for energy level diagrams are in the file PlottingFunctions.Quanty in the main directory of
 -- the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."PlottingFunctions.Quanty")
 
 -- we have a single d-shell in the bases and thus need 10 Fermions, grouped in 5 orbitals
 -- with spin down and 5 with spin up.
@@ -123,12 +123,3 @@ file:close()
 -- EnergyLevelDiagram_Graphics.svg (open it in a web browser) and EnergyLevelDiagram_Graphics.ps
 pl = PlotEnergyLevelDiagram(x, E, {XLabel="10Dq (eV)", YLabel="Energy (eV)"})
 SaveGraphics(pl, ScriptDirectory.."EnergyLevelDiagram")
-
--- if you don't have a good svg viewer, this creates one for your browser.
-SVGViewer, SVGSequenceViewer = Graphics.SVGHTMLViewer()
-file = assert(io.open(ScriptDirectory.."SVGViewer.html",'w'))
-file:write(SVGViewer)
-file:close()
-file = assert(io.open(ScriptDirectory.."SVGSequenceViewer.html",'w'))
-file:write(SVGSequenceViewer)
-file:close()

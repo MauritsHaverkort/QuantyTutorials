@@ -2,10 +2,6 @@
 -- ligand field theory. We assume that the decay of the 1s core hole is fast such
 -- that the 3d state is unchanged by the 1s core hole.
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
 
 -- The basis
 
@@ -329,27 +325,66 @@ XESIsoSpectra.Broaden(0.4,1.0)
 XESSpectra.Print({{"file",ScriptDirectory.."XESSpec.dat"}})
 XESIsoSpectra.Print({{"file",ScriptDirectory.."XESIsoSpec.dat"}})
 
--- We plot the spectra with the plotting functions loaded at the start of this script (see
--- PlottingFunctions.Quanty in the main directory of the tutorials). The plots are saved as
--- .svg files, which can be opened in any web browser.
--- SpectraCurve and PlotSpectraGrid take spectrum number n of a Spectra object. The calculated
--- object is complex and minus the imaginary part is the intensity, hence Part="Im" and Scale=-1.
--- XESSpectra contains 18 spectra: for the polarizations x, y and z and each of the three
--- eigenstates, the emission of a spin down and a spin up electron. The emitted photon energy
--- is energyshift minus the energy of the spectrum, hence XScale=-1 and XShift=energyshift.
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
+-- as .svg files, which can be opened in any web browser.
+-- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
+-- the imaginary part and Negate=true plots it with a minus sign.
+-- The spectra are plotted against the energy E of the calculation. The emitted photon energy is
+-- energyshift - E: the photon energy goes up from right to left.
+-- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
+-- we add the titles and the legend as text and lines with pl.Add (Graphics.Add).
 energyshift=7475
+Emin, Emax = -20, 25
+XLabel = "E (eV), photon energy = "..energyshift.." eV - E"
+
+-- XESSpectra contains 18 spectra: for the polarizations x, y and z and each of the three
+-- eigenstates, the emission of a spin down and a spin up electron. Graphics.Plot with Nrow and
+-- Ncolumn draws them in a grid of figures, filled row by row from the top left: one row for each
+-- polarization. ML (left) and MB (bottom) are the margins of the page, with room for the tick
+-- labels and the labels of the axes; MR and MT are the margins inside each figure.
+ML, MB = 0.08, 0.08*sqrt(2)
+MR, MT = 0.01, 0.01*sqrt(2)
+NR, NC = 3, 6
+pl = Graphics.Plot(XESSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
+                   {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x000000}}}},
+                   {"Frame",{{"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-20},{"dXTick",20},{"NMinorXTick",0},
+                             {"Ymin",-0.05},{"Ymax",1.3},{"FirstYTick",0},{"dYTick",0.5},{"NMinorYTick",0},
+                             {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                             {"XAxis",-0.05},{"YAxis",Emin},   -- no lines through y=0 and x=0
+                             {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
+                             {"XLabel",XLabel},{"YLabel","Intensity (arb. units)"}}}})
+-- the titles: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+-- The position of a text is given as fraction of the page, its size as fraction of
+-- sqrt(width*height) of the page.
 Titles = {}
 for _,pol in ipairs({"x","y","z"}) do
   for _,Sz in ipairs({"-1"," 0"," 1"}) do
     for _,spin in ipairs({"dn","up"}) do
-      Titles[#Titles+1] = pol.."-polarized "..spin.." Sz="..Sz
+      Titles[#Titles+1] = pol.." "..spin.." Sz="..Sz
     end
   end
 end
-SaveGraphics(PlotSpectraGrid(XESSpectra, Titles, {Part="Im", Scale=-1, XScale=-1, XShift=energyshift, Xmin=7450, Xmax=7495, Columns=3}), ScriptDirectory.."XESSpec")
+W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
+for k=1,NR*NC do
+  local col, row = (k-1) % NC, math.floor((k-1) / NC)
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.005, MB + (NR-row-MT)*H - 0.035, {{"Size",0.016},{"Alignment","r"}})
+end
+file = assert(io.open(ScriptDirectory.."XESSpec.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
 
--- the isotropic spectrum
+-- the isotropic spectrum, multiplied by intensityscale
 intensityscale=48
-pl = PlotCurves({SpectraCurve(XESIsoSpectra, {Part="Im", Scale=-intensityscale, XScale=-1, XShift=energyshift,
-                                              Title="isotropic theory", Width=3})}, {Xmin=7450, Xmax=7495})
-SaveGraphics(pl, ScriptDirectory.."XESIsoSpec")
+pl = Graphics.Plot(intensityscale * XESIsoSpectra, {{"Negate",true},{"plotRe",false},
+                   {"LineStyle",{{{"LineWidth",0.003},{"LineColor",0x000000}}}},
+                   {"Frame",{{"Xmin",Emin},{"Xmax",Emax},{"FirstXTick",-20},{"dXTick",5},
+                             {"Ymin",-1},{"Ymax",55},{"FirstYTick",0},{"dYTick",10},
+                             {"XAxis",-1},{"YAxis",Emin},   -- no lines through y=0 and x=0
+                             {"XLabel",XLabel},{"YLabel","Intensity (arb. units)"}}}})
+-- the legend in the upper right corner of the frame: a short line and the title left of it.
+-- Positions are fractions of the page.
+pl.Add({{0.90,0.94},{0.97,0.94}}, {{"Color",0x000000},{"Line Width",0.003}})
+pl.Add("isotropic theory", 0.89, 0.93, {{"Size",0.03},{"Alignment","r"}})
+file = assert(io.open(ScriptDirectory.."XESIsoSpec.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

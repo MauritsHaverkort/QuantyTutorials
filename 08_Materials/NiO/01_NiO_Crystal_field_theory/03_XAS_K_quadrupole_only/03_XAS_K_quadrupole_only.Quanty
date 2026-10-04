@@ -16,10 +16,6 @@
 -- and the odd spin-orbitals to be spin up. In order to calculate 2p to 3d excitations we
 -- also need a Ni 2p shell. We thus have a total of 10+6=16 fermions, 6 Ni-2p and 10 Ni-3d
 -- spin-orbitals
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
 
 NF=12
 NB=0
@@ -225,7 +221,7 @@ XASIsoSpectra.Print({{"file",ScriptDirectory.."XASIsoSpec.dat"}})
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- we add the legends as text and lines with pl.Add (Graphics.Add).
 
 -- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
 -- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
@@ -242,34 +238,59 @@ MR, MT = 0.01, 0.01*sqrt(2)
 -- plotted in two grids; Spectra.Element takes the spectra of one group out of XASSpectra.
 energyshift=8331
 ShiftedSpectra = Spectra.Shift(XASSpectra, energyshift)
--- A grid with NR rows of three figures of the spectra in the list Numbers, with the titles of
--- the polarizations in Polarizations, and the intensity axis from 0 to Ymax with ticks every dY
-function PlotQuadrupoleGrid(Numbers, Polarizations, filenameroot, Ymax, dY)
-  local NR, NC = #Polarizations, 3
-  local Titles = {}
-  for _,pol in ipairs(Polarizations) do
-    for _,Sz in ipairs({"-1"," 0"," 1"}) do
-      Titles[#Titles+1] = pol.."-polarized Sz="..Sz
-    end
+
+-- the excitations into t2g: spectra 1 to 9, in 3 rows of 3 figures
+Titles = {}
+for _,pol in ipairs({"yz","xz","xy"}) do
+  for _,Sz in ipairs({"-1"," 0"," 1"}) do
+    Titles[#Titles+1] = pol.."-polarized Sz="..Sz
   end
-  local pl = Graphics.Plot(Spectra.Element(ShiftedSpectra, Numbers), {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
-                           {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00000000}}}},
-                           {"Frame",{{"Xmin",8332.5},{"Xmax",8335},{"FirstXTick",8333},{"dXTick",1},{"NMinorXTick",0},
-                                     {"Ymin",-0.05*Ymax},{"Ymax",Ymax},{"FirstYTick",0},{"dYTick",dY},{"NMinorYTick",0},
-                                     {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
-                                     {"XAxis",-0.05*Ymax},{"YAxis",8332.5},   -- no lines through y=0 and x=0
-                                     {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.025},
-                                     {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
-  -- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC
-  local W, H = (1-ML)/NC, (1-MB)/NR             -- size of one figure, as fraction of the page
-  for k=1,NR*NC do
-    local col, row = (k-1) % NC, math.floor((k-1) / NC)
-    AddLegend(pl, ML + (col+1-MR)*W, MB + (NR-row-MT)*H, {{Titles[k]}}, 0.004*sqrt(W*H))
-  end
-  SaveGraphics(pl, filenameroot)
 end
-PlotQuadrupoleGrid({1,2,3, 4,5,6, 7,8,9}, {"yz","xz","xy"}, ScriptDirectory.."XASSpec_t2g", 0.15, 0.05)
-PlotQuadrupoleGrid({10,11,12, 13,14,15},  {"z2","x2y2"},    ScriptDirectory.."XASSpec_eg",  50,   10)
+NR, NC = 3, 3
+pl = Graphics.Plot(Spectra.Element(ShiftedSpectra, {1,2,3, 4,5,6, 7,8,9}), {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
+                   {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00000000}}}},
+                   {"Frame",{{"Xmin",8332.5},{"Xmax",8335},{"FirstXTick",8333},{"dXTick",1},{"NMinorXTick",0},
+                             {"Ymin",-0.0075},{"Ymax",0.15},{"FirstYTick",0},{"dYTick",0.05},{"NMinorYTick",0},
+                             {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                             {"XAxis",-0.0075},{"YAxis",8332.5},   -- no lines through y=0 and x=0
+                             {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.025},
+                             {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+-- the titles: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+-- The position of a text is given as fraction of the page, its size as fraction of sqrt(width*height)
+-- of the page.
+W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
+for k=1,NR*NC do
+  local col, row = (k-1) % NC, math.floor((k-1) / NC)
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.01, MB + (NR-row-MT)*H - 0.04, {{"Size",0.02},{"Alignment","r"}})
+end
+file = assert(io.open(ScriptDirectory.."XASSpec_t2g.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
+
+-- the excitations into eg: spectra 10 to 15, in 2 rows of 3 figures
+Titles = {}
+for _,pol in ipairs({"z2","x2y2"}) do
+  for _,Sz in ipairs({"-1"," 0"," 1"}) do
+    Titles[#Titles+1] = pol.."-polarized Sz="..Sz
+  end
+end
+NR, NC = 2, 3
+pl = Graphics.Plot(Spectra.Element(ShiftedSpectra, {10,11,12, 13,14,15}), {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
+                   {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0x00000000}}}},
+                   {"Frame",{{"Xmin",8332.5},{"Xmax",8335},{"FirstXTick",8333},{"dXTick",1},{"NMinorXTick",0},
+                             {"Ymin",-2.5},{"Ymax",50},{"FirstYTick",0},{"dYTick",10},{"NMinorYTick",0},
+                             {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                             {"XAxis",-2.5},{"YAxis",8332.5},   -- no lines through y=0 and x=0
+                             {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.025},
+                             {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+W, H = (1-ML)/NC, (1-MB)/NR
+for k=1,NR*NC do
+  local col, row = (k-1) % NC, math.floor((k-1) / NC)
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.01, MB + (NR-row-MT)*H - 0.04, {{"Size",0.02},{"Alignment","r"}})
+end
+file = assert(io.open(ScriptDirectory.."XASSpec_eg.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
 
 -- the isotropic spectrum: the sum of the five polarizations for the ground state (spectra 1, 4,
 -- 7, 10 and 13), shifted in energy and scaled
@@ -283,8 +304,13 @@ pl = Graphics.Plot(Iso, {{"Negate",true},{"plotRe",false},
                                    {"XAxis",-200},{"YAxis",8330},   -- no lines through y=0 and x=0
                                    {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
                                    {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
-AddLegend(pl, 1-MR, 1-MT, {{"isotropic theory"}}, 0.002, 0.028)
-SaveGraphics(pl, ScriptDirectory.."XASSpec_isotropic")
+-- the legend in the upper right corner of the frame: a short line in the colour of the curve
+-- and its title left of it. Positions are fractions of the page.
+pl.Add({{0.90,0.94},{0.97,0.94}}, {{"Color",0x000000},{"Line Width",0.002}})
+pl.Add("isotropic theory", 0.89, 0.93, {{"Size",0.022},{"Alignment","r"}})
+file = assert(io.open(ScriptDirectory.."XASSpec_isotropic.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
 
 -- the same from Spectra.Sum, which was broadened
 intensityscale=48
@@ -296,5 +322,8 @@ pl = Graphics.Plot(intensityscale * Spectra.Shift(XASIsoSpectra, energyshift), {
                              {"XAxis",-2},{"YAxis",8330},   -- no lines through y=0 and x=0
                              {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
                              {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
-AddLegend(pl, 1-MR, 1-MT, {{"isotropic theory"}}, 0.005, 0.028)
-SaveGraphics(pl, ScriptDirectory.."XASIsoSpec")
+pl.Add({{0.90,0.94},{0.97,0.94}}, {{"Color",0x000000},{"Line Width",0.005}})
+pl.Add("isotropic theory", 0.89, 0.93, {{"Size",0.022},{"Alignment","r"}})
+file = assert(io.open(ScriptDirectory.."XASIsoSpec.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

@@ -10,11 +10,6 @@
 -- direction of the incoming electron one finds a different intensity  
 -- Here we define the transition operator, depending on the polarisation and detector position
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 function YlmClmYlm (l1,m1,l2,m2,l3,m3)
   return (-1)^m1 * sqrt((2*l1+1)*(2*l3+1)) * ThreeJSymbol({l1,0},{l2,0},{l3,0}) * ThreeJSymbol({l1,-m1},{l2,m2},{l3,m3})
 end
@@ -307,7 +302,7 @@ IPESSpectra.Print({{"file",ScriptDirectory.."IPESSpectra.dat"}})
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- we add the titles as text with pl.Add (Graphics.Add).
 
 -- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
 -- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
@@ -332,10 +327,14 @@ pl = Graphics.Plot(IPESSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"pl
                              {"XAxis",-0.004},{"YAxis",-5},   -- no lines through y=0 and x=0
                              {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
                              {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
--- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC
+-- the titles: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+-- The position of a text is given as fraction of the page, its size as fraction of sqrt(width*height)
+-- of the page.
 W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
 for k=1,NR*NC do
   local col, row = (k-1) % NC, math.floor((k-1) / NC)
-  AddLegend(pl, ML + (col+1-MR)*W, MB + (NR-row-MT)*H, {{Titles[k]}}, 0.004*sqrt(W*H))
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.01, MB + (NR-row-MT)*H - 0.04, {{"Size",0.02},{"Alignment","r"}})
 end
-SaveGraphics(pl, ScriptDirectory.."IPESSpectra")
+file = assert(io.open(ScriptDirectory.."IPESSpectra.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

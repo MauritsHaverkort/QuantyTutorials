@@ -10,11 +10,6 @@
 -- different methods to calculate this tensor, once creating 9 spectra with different
 -- polarizations, once using the option Tensor in the CreateSpectra function
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 
 NF=26
 NB=0
@@ -263,9 +258,9 @@ TXASypiz =  sqrt(1/2)*(TXASy + I * TXASz)
 TXASzpix =  sqrt(1/2)*(TXASz + I * TXASx) 
 TXASxpiy =  sqrt(1/2)*(TXASx + I * TXASy) 
 
-TimeStart("Mehtod1")
+TimeStart("Method1")
 XASSpectra = CreateSpectra(XASHamiltonian, {TXASx,TXASy,TXASz,TXASypz,TXASzpx,TXASxpy,TXASypiz,TXASzpix,TXASxpiy}, psiList[1], {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",0.1}})
-TimeEnd("Mehtod1")
+TimeEnd("Method1")
 
 -- Broaden these 9 spectra
 TimeStart("Broaden")
@@ -285,7 +280,7 @@ XASSigma_method1.Print({{"file",ScriptDirectory.."XASSigma_method1.dat"}})
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- we add the legends as text and lines with pl.Add (Graphics.Add).
 
 -- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
 -- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
@@ -311,22 +306,31 @@ function PlotSigmaTensor(Sigma, filenameroot, YLabel)
                                      {"XAxis",-0.3},{"YAxis",-10},   -- no lines through y=0 and x=0
                                      {"XFormat","%g"},{"YFormat","%.1f"},{"FontSize",0.03},
                                      {"XLabel","E (eV)"},{"YLabel",YLabel}}}})
+  -- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+  -- In the upper right corner of each figure a short line in the colour of the real and of the
+  -- imaginary part and the title left of it. Positions are fractions of the page.
   local W, H = (1-ML)/NC, (1-MB)/NR             -- size of one figure, as fraction of the page
   for k,element in ipairs({"xx","xy","xz","yx","yy","yz","zx","zy","zz"}) do
     local col, row = (k-1) % NC, math.floor((k-1) / NC)
-    AddLegend(pl, ML + (col+1-MR)*W, MB + (NR-row-MT)*H,
-              {{"Re[σ"..element.."]",0xFF0000},{"Im[σ"..element.."]",0x0000FF}}, 0.006*sqrt(W*H))
+    local right, top = ML + (col+1-MR)*W, MB + (NR-row-MT)*H
+    for i,entry in ipairs({{"Re[σ"..element.."]",0xFF0000},{"Im[σ"..element.."]",0x0000FF}}) do
+      local y = top - 0.035*i
+      pl.Add({{right-0.05,y},{right-0.01,y}}, {{"Color",entry[2]},{"Line Width",0.002}})
+      pl.Add(entry[1], right-0.055, y-0.007, {{"Size",0.018},{"Alignment","r"}})
+    end
   end
-  SaveGraphics(pl, filenameroot)
+  local file = assert(io.open(filenameroot..".svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
 end
 PlotSigmaTensor(XASSigma_method1, ScriptDirectory.."SigmaTensor_method1", "Intensity (arb. units)")
 
 --------------------------- Method 2 -----------------------------
 
 
-TimeStart("Mehtod2")
+TimeStart("Method2")
 XASSigma_method2, SigmaTri = CreateSpectra(XASHamiltonian, {TXASx,TXASy,TXASz}, psiList[1], {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",0.1}, {"Tensor",true}})
-TimeEnd("Mehtod2")
+TimeEnd("Method2")
 
 -- Broaden these 9 spectra
 TimeStart("Broaden")

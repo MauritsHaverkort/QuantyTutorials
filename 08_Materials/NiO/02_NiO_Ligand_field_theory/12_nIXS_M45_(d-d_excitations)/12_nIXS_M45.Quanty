@@ -6,11 +6,6 @@
 -- of much higher energy. These photons now cary non negligible momentum and one can make
 -- transitions beyond the dipole limit.
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 -- Here we look at k=2 and k=4 transitions between the Ni 3d orbitals
 
 NF=20
@@ -290,20 +285,50 @@ nIXSSpectra = CreateSpectra(Hamiltonian, {Tq001, Tq111, Tq123, Tq110}, psiList, 
 
 -- print the spectra to a file
 nIXSSpectra.Print({{"file",ScriptDirectory.."NiOnIXS_dd.dat"}})
-
--- We plot the spectra with the plotting functions loaded at the start of this script (see
--- PlottingFunctions.Quanty in the main directory of the tutorials). The plots are saved as
--- .svg files, which can be opened in any web browser.
--- SpectraCurve and PlotSpectraGrid take spectrum number n of a Spectra object. The calculated
--- object is complex and minus the imaginary part is the intensity, hence Part="Im" and Scale=-1.
--- nIXSSpectra contains 12 spectra: the three eigenstates for each direction of q, 001, 111,
--- 123 and 110. We plot the sum over the three eigenstates, shifted vertically, and compare
--- to experiment.
-Experiment = ScriptDirectory.."../../NiO Experiment/NIXS_dd_JSR_16_469_2009"
-pl = PlotCurves({DataCurve(Experiment, {Scale=0.01, Fill=true, FillAlpha=0.5, Title="experiment"}),
-                 SpectraCurve(nIXSSpectra, {Spectrum={10,11,12}, Part="Im", Scale=-1, Offset=3.25, Color=0x800080, Title="q // 011"}),
-                 SpectraCurve(nIXSSpectra, {Spectrum={7,8,9},    Part="Im", Scale=-1, Offset=2.50, Color=0x00C000, Title="q // 123"}),
-                 SpectraCurve(nIXSSpectra, {Spectrum={4,5,6},    Part="Im", Scale=-1, Offset=1.75, Color=0x0000FF, Title="q // 111"}),
-                 SpectraCurve(nIXSSpectra, {Spectrum={1,2,3},    Part="Im", Scale=-1, Offset=1.00, Color=0xFF0000, Title="q // 001"})},
-                {Ymin=0, Ymax=6.5, Size={180,90}})
-SaveGraphics(pl, ScriptDirectory.."NiOnIXS_dd")
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plot as
+-- an .svg file, which can be opened in any web browser.
+-- nIXSSpectra contains 12 spectra: the three eigenstates for each direction of q, 001, 111, 123
+-- and 110. For each direction we sum the spectra of the three eigenstates (Spectra.Sum). A
+-- spectrum is complex and minus the imaginary part is the intensity. Multiplying a spectrum by I
+-- makes minus its imaginary part the real part.
+S001 = Spectra.Sum(nIXSSpectra, {1,1,1, 0,0,0, 0,0,0, 0,0,0}) * I
+S111 = Spectra.Sum(nIXSSpectra, {0,0,0, 1,1,1, 0,0,0, 0,0,0}) * I
+S123 = Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 1,1,1, 0,0,0}) * I
+S110 = Spectra.Sum(nIXSSpectra, {0,0,0, 0,0,0, 0,0,0, 1,1,1}) * I
+-- The experiment is a file with two columns, the energy loss and the intensity, which we read as
+-- a list of points {{E_1, I_1}, {E_2, I_2}, ...}, with the intensity multiplied by 0.01.
+-- Graphics.Plot plots such a list as it is. Its values are real, as those of the spectra
+-- multiplied by I, so that all are plotted with plotIm=false.
+Experiment = {}
+for line in io.lines(ScriptDirectory.."../../NiO Experiment/NIXS_dd_JSR_16_469_2009") do
+  local E, Intensity = line:match("(%S+)%s+(%S+)")
+  if E then Experiment[#Experiment+1] = {tonumber(E), 0.01*tonumber(Intensity)} end
+end
+-- A waterfall plot: curve n is shifted up by WaterfallOffset + (n-1) WaterfallShift. The
+-- experiment is at the bottom, then the directions of q from the weakest to the strongest
+-- d-d excitations. The elastic line at zero energy loss is outside the plotted range.
+Curves = {Experiment, S001, S110, S123, S111}
+Titles = {"experiment", "q // 001", "q // 110", "q // 123", "q // 111"}
+Colors = {0x000000, 0xFF0000, 0x800080, 0x00C000, 0x0000FF}
+Shift = 1.25
+Xmin, Xmax, Ymin, Ymax = 0.5, 4, -0.1, 8.3
+XLMargin, XRMargin, YLMargin, YRMargin = 0.06, 0.15, 0.113, 0.014
+pl = Graphics.Plot(Curves, {{"plotIm",false}, {"WaterfallOffset",0}, {"WaterfallShift",Shift},
+                   {"LineStyle",{{{"LineWidth",0.002},{"LineColor",Colors[1]}},
+                                 {{"LineWidth",0.002},{"LineColor",Colors[2]}},
+                                 {{"LineWidth",0.002},{"LineColor",Colors[3]}},
+                                 {{"LineWidth",0.002},{"LineColor",Colors[4]}},
+                                 {{"LineWidth",0.002},{"LineColor",Colors[5]}}}},
+                   {"Frame",{{"Xmin",Xmin}, {"Xmax",Xmax}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstXTick",1}, {"dXTick",1}, {"XFormat","%g"},
+                             {"YTicks",false}, {"XAxis",-10}, {"YAxis",-10},
+                             {"XLMargin",XLMargin}, {"XRMargin",XRMargin}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin},
+                             {"XLabel","energy loss (eV)"}, {"YLabel","intensity (arb. units), shifted"}}}})
+-- the title of each curve to the right of the frame, at the height of its base line. Positions
+-- are fractions of the page.
+for n=1,#Curves do
+  local y = YLMargin + ((n-1)*Shift - Ymin)/(Ymax-Ymin) * (1-YLMargin-YRMargin)
+  pl.Add(Titles[n], 1-XRMargin+0.01, y, {{"Size",0.025}, {"Alignment","l"}, {"Color",Colors[n]}})
+end
+file = assert(io.open(ScriptDirectory.."NiOnIXS_dd.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
