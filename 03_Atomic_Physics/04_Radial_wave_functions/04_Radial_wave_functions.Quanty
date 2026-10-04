@@ -23,7 +23,7 @@ print("========== Example 1 ============")
 dir="../FPLO radial function/Standard FPLO Basis Non Relativistic/Ni/"
 PnlNiNonRel = ReadFPLOBasisFunctions({"3d","4s"},dir.."+fval.001.1")
 
-pdfplot({PnlNiNonRel[1],PnlNiNonRel[2]}, 0, 5, "r", "Pnl", {"3d","4s"}, "Ni3d4s")
+svgplot({PnlNiNonRel[1],PnlNiNonRel[2]}, 0, 5, "r", "Pnl", {"3d","4s"}, "Ni3d4s")
 
 
 print("The norm of the functions\n")
@@ -52,7 +52,7 @@ PnlAuFullRelG, PnlAuFullRelF = ReadFPLOBasisFunctions({"2p1/2","2p3/2"},dir.."+f
 -- The order of the functions returned relates to the list of orbital indices given
 -- as input. 
 
-pdfplot({PnlAuNonRel[1],PnlAuFullRelG[1],PnlAuFullRelG[2],PnlAuFullRelF[1],PnlAuFullRelF[2]}, 0, 0.4, "r", "Pnl", {"2p","2p_{1/2} - large","2p_{3/2} - large","2p_{1/2} - small","2p_{3/2} - small"}, "Au2p")
+svgplot({PnlAuNonRel[1],PnlAuFullRelG[1],PnlAuFullRelG[2],PnlAuFullRelF[1],PnlAuFullRelF[2]}, 0, 0.4, "r", "Pnl", {"2p","2p_{1/2} - large","2p_{3/2} - large","2p_{1/2} - small","2p_{3/2} - small"}, "Au2p")
 
 print("The norm of the functions\n")
 
