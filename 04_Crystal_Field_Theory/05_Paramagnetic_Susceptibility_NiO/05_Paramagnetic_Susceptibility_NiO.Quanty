@@ -192,30 +192,31 @@ end
  
 file:close() 
 
--- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
--- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
-gnuplotInput = [[
+-- Quanty can plot the susceptibility itself. Graphics.Plot takes a list of points
+-- {{x_1,y_1},{x_2,y_2},...}, so we make a list of the points {T, M/B} and one of the
+-- points {T, B/M}. The values are real, which Graphics.Plot plots as the real part (plotIm=false).
+XzPoints = {}
+InverseXzPoints = {}
+for T=1,300 do
+  XzPoints[T] = {T, Xz[T]}
+  InverseXzPoints[T] = {T, 1/Xz[T]}
+end
 
-set xlabel "T (K)" font "Times,12"
-set ylabel "M/B (emu per mole)" font "Times,12"
-
-set out 'Xz.ps'
-set size 1.0, 1.0
-set terminal postscript landscape enhanced color  "Times" 12
-
-plot "Xz.dat"  u 1:2 notitle with lines ls  1
-
-set ylabel "B/M (mole per emu)" font "Times,12"
-
-plot "Xz.dat"  u 1:(1/$2) notitle with lines ls  1
-]]
-
--- next we save this string to a file
-file = io.open("Xz.gnuplot", "w")
-file:write(gnuplotInput)
+-- we plot M/B and B/M as a function of T and write each plot as svg, which any web browser can show
+pl = Graphics.Plot(XzPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",300}, {"Ymin",0}, {"Ymax",1.4},
+                             {"FirstXTick",0}, {"dXTick",50}, {"XFormat","%.0f"},
+                             {"FirstYTick",0}, {"dYTick",0.2}, {"YFormat","%.1f"},
+                             {"XLMargin",0.13}, {"XLabel","T (K)"}, {"YLabel","M/B (emu per mole)"}}}})
+file = assert(io.open("Xz.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
 file:close()
 
--- and finally call gnuplot to execute the script
-os.execute("gnuplot Xz.gnuplot")
--- as I like pdf to view I transform the format
-os.execute(" ps2pdf Xz.ps")
+pl = Graphics.Plot(InverseXzPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",300}, {"Ymin",0}, {"Ymax",250},
+                             {"FirstXTick",0}, {"dXTick",50}, {"XFormat","%.0f"},
+                             {"FirstYTick",0}, {"dYTick",50}, {"YFormat","%.0f"},
+                             {"XLMargin",0.13}, {"XLabel","T (K)"}, {"YLabel","B/M (mole per emu)"}}}})
+file = assert(io.open("InverseXz.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

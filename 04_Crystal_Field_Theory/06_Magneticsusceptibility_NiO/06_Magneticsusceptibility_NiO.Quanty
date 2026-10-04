@@ -332,61 +332,77 @@ end
  
 file:close() 
 
--- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
--- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
-gnuplotInput = [[
+-- Quanty can plot the results itself. Graphics.Plot takes a list of points {{x_1,y_1},{x_2,y_2},...}
+-- so we make lists of the points {T, value}. A list of such lists gives several curves in one plot,
+-- drawn in the default styles of Graphics.Plot: x in black, y in red and z in blue.
+XPoints  = {}
+MPoints  = {{},{},{}}
+SiPoints = {{},{},{}}
+LiPoints = {{},{},{}}
+SjPoints = {{},{},{}}
+LjPoints = {{},{},{}}
+for T=1,Tmax do
+  XPoints[T] = {T, X[T]}
+  MPoints[1][T]  = {T, Mx[T]};  MPoints[2][T]  = {T, My[T]};  MPoints[3][T]  = {T, Mz[T]}
+  SiPoints[1][T] = {T, Sxi[T]}; SiPoints[2][T] = {T, Syi[T]}; SiPoints[3][T] = {T, Szi[T]}
+  LiPoints[1][T] = {T, Lxi[T]}; LiPoints[2][T] = {T, Lyi[T]}; LiPoints[3][T] = {T, Lzi[T]}
+  SjPoints[1][T] = {T, Sxj[T]}; SjPoints[2][T] = {T, Syj[T]}; SjPoints[3][T] = {T, Szj[T]}
+  LjPoints[1][T] = {T, Lxj[T]}; LjPoints[2][T] = {T, Lyj[T]}; LjPoints[3][T] = {T, Lzj[T]}
+end
 
-set xlabel "T (K)" font "Times,12"
-
-set out 'M.ps'
-set size 1.0, 1.0
-set terminal postscript landscape enhanced color  "Times" 12
-
-set ylabel "M/B (emu / mole)" font "Times,12"
-
-plot "M.dat"  u 1:17  title "X" with lines ls  1,\
-      0 notitle with lines ls 1
-
-set ylabel "M (mu_B)" font "Times,12"
-
-plot "M.dat"  u 1:2  title "Mx" with lines ls  1,\
-     "M.dat"  u 1:3  title "My" with lines ls  2,\
-     "M.dat"  u 1:4  title "Mz" with lines ls  3
-     
-     
-set ylabel "S_i (mu_B)" font "Times,12"
-
-plot "M.dat"  u 1:5  title "Sx_i" with lines ls  1,\
-     "M.dat"  u 1:6  title "Sy_i" with lines ls  2,\
-     "M.dat"  u 1:7  title "Sz_i" with lines ls  3
-     
-set ylabel "L_i (mu_B)" font "Times,12"
-
-plot "M.dat"  u 1:8  title "Lx_i" with lines ls  1,\
-     "M.dat"  u 1:9  title "Ly_i" with lines ls  2,\
-     "M.dat"  u 1:10 title "Lz_i" with lines ls  3
-     
-set ylabel "S_j (mu_B)" font "Times,12"
-
-plot "M.dat"  u 1:11 title "Sx_j" with lines ls  1,\
-     "M.dat"  u 1:12 title "Sy_j" with lines ls  2,\
-     "M.dat"  u 1:13 title "Sz_j" with lines ls  3
-     
-set ylabel "L_j (mu_B)" font "Times,12"
-
-plot "M.dat"  u 1:14 title "Lx_j" with lines ls  1,\
-     "M.dat"  u 1:15 title "Ly_j" with lines ls  2,\
-     "M.dat"  u 1:16 title "Lz_j" with lines ls  3
-
-]]
-
--- next we save this string to a file
-file = io.open("M.gnuplot", "w")
-file:write(gnuplotInput)
+-- we plot each and write it as svg, which any web browser can show.
+-- the values are real, which Graphics.Plot plots as the real part (plotIm=false).
+-- Small numbers are written in scientific notation with the format "%.0e".
+pl = Graphics.Plot(XPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",Tmax}, {"Ymin",0}, {"Ymax",0.0007},
+                             {"FirstXTick",0}, {"dXTick",200}, {"XFormat","%.0f"},
+                             {"FirstYTick",0}, {"dYTick",0.0001}, {"YFormat","%.0e"},
+                             {"XLMargin",0.14}, {"XLabel","T (K)"}, {"YLabel","M/B (emu / mole)"}}}})
+file = assert(io.open("X.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
 file:close()
 
--- and finally call gnuplot to execute the script
-os.execute("gnuplot M.gnuplot")
--- as I like pdf to view I transform the format
-os.execute(" ps2pdf M.ps")
+pl = Graphics.Plot(MPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",Tmax}, {"Ymin",-0.0001}, {"Ymax",0.00006},
+                             {"FirstXTick",0}, {"dXTick",200}, {"XFormat","%.0f"},
+                             {"FirstYTick",-0.0001}, {"dYTick",0.00002}, {"YFormat","%.0e"},
+                             {"XLMargin",0.14}, {"XLabel","T (K)"}, {"YLabel","M (mu_B)"}}}})
+file = assert(io.open("M.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
 
+pl = Graphics.Plot(SiPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",Tmax}, {"Ymin",-1}, {"Ymax",0.6},
+                             {"FirstXTick",0}, {"dXTick",200}, {"XFormat","%.0f"},
+                             {"FirstYTick",-1}, {"dYTick",0.2}, {"YFormat","%.1f"},
+                             {"XLMargin",0.14}, {"XLabel","T (K)"}, {"YLabel","S_i (mu_B)"}}}})
+file = assert(io.open("S_i.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
+
+pl = Graphics.Plot(LiPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",Tmax}, {"Ymin",-0.00002}, {"Ymax",0.00004},
+                             {"FirstXTick",0}, {"dXTick",200}, {"XFormat","%.0f"},
+                             {"FirstYTick",-0.00002}, {"dYTick",0.00001}, {"YFormat","%.0e"},
+                             {"XLMargin",0.14}, {"XLabel","T (K)"}, {"YLabel","L_i (mu_B)"}}}})
+file = assert(io.open("L_i.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
+
+pl = Graphics.Plot(SjPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",Tmax}, {"Ymin",-0.6}, {"Ymax",1},
+                             {"FirstXTick",0}, {"dXTick",200}, {"XFormat","%.0f"},
+                             {"FirstYTick",-0.6}, {"dYTick",0.2}, {"YFormat","%.1f"},
+                             {"XLMargin",0.14}, {"XLabel","T (K)"}, {"YLabel","S_j (mu_B)"}}}})
+file = assert(io.open("S_j.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
+
+pl = Graphics.Plot(LjPoints, {{"plotIm",false},
+                   {"Frame",{{"Xmin",0}, {"Xmax",Tmax}, {"Ymin",-0.00002}, {"Ymax",0.00004},
+                             {"FirstXTick",0}, {"dXTick",200}, {"XFormat","%.0f"},
+                             {"FirstYTick",-0.00002}, {"dYTick",0.00001}, {"YFormat","%.0e"},
+                             {"XLMargin",0.14}, {"XLabel","T (K)"}, {"YLabel","L_j (mu_B)"}}}})
+file = assert(io.open("L_j.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

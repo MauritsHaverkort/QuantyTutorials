@@ -63,40 +63,38 @@ end
 
 SpectraT = Spectra.Sum(specList,pi(0.01),pi(10),pi(30),pi(100))
 
--- in order to plot the spectra we write them to file in ASCII format
+-- we write the spectra to file in ASCII format, so that they can be plotted by any program.
 -- note that the calculated object, i.e. <psi | T^dag 1/(w-H+IG/2) T | psi>
 -- is complex. Minus the imaginary part is the absorption.
 SpectraT.Print({{"file","spec.dat"}})
 
--- in order to plot we use gnuplot. You can use any program, but gnuplot is nice as it can
--- be called from within Quanty. We first define the gnuplot script as a string inside Quanty
-gnuplotInput = [[
-
-set style line  1 lt 1 lw 1 lc rgb "#000000"
-set style line  2 lt 1 lw 1 lc rgb "#800000"
-set style line  3 lt 1 lw 1 lc rgb "#FF0000"
-set style line  4 lt 1 lw 1 lc rgb "#FF8000"
-
-set xlabel "E (eV)" font "Times,12"
-set ylabel "Intensity (arb. units)" font "Times,12"
-
-set out 'spec.ps'
-set size 1.0, 1.0
-set terminal postscript landscape enhanced color  "Times" 12
-
-
-plot "spec.dat"  u 1:(-$3 + 0.00002 ) title 'spectrum T=  0K' with lines ls  1,\
-     "spec.dat"  u 1:(-$5 + 0.00004 ) title 'spectrum T= 10K' with lines ls  2,\
-     "spec.dat"  u 1:(-$7 + 0.00006 ) title 'spectrum T= 30K' with lines ls  3,\
-     "spec.dat"  u 1:(-$9 + 0.00008 ) title 'spectrum T=100K' with lines ls  4
-]]
-
--- next we save this string to a file
-file = io.open("spec.gnuplot", "w")
-file:write(gnuplotInput)
+-- Quanty can plot the spectra itself. Graphics.Plot plots minus the imaginary part
+-- (plotRe=false, Negate=true) of each of the four spectra, curve n shifted up by
+-- WaterfallOffset + (n-1) WaterfallShift, each in its own LineStyle.
+-- The colours are 0xRRGGBB.
+Colors = {0x000000, 0x800000, 0xFF0000, 0xFF8000}
+Titles = {"T = 0 K", "T = 10 K", "T = 30 K", "T = 100 K"}
+-- the margins of the frame as fractions of the page, the legend is placed in its upper right corner
+XLMargin, XRMargin, YLMargin, YRMargin = 0.1, 0.01, 0.113, 0.014
+pl = Graphics.Plot(SpectraT, {{"plotRe",false}, {"Negate",true}, {"WaterfallOffset",0.00002}, {"WaterfallShift",0.00002},
+                   {"LineStyle",{ {{"LineColor",Colors[1]}}, {{"LineColor",Colors[2]}}, {{"LineColor",Colors[3]}}, {{"LineColor",Colors[4]}} }},
+                   {"Frame",{{"Xmin",-0.01}, {"Xmax",0.01}, {"Ymin",0}, {"Ymax",0.00016},
+                             {"FirstXTick",-0.01}, {"dXTick",0.005}, {"XFormat","%.3f"}, {"YTicks",false},
+                             {"XLMargin",XLMargin}, {"XRMargin",XRMargin}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin},
+                             {"XLabel","E (eV)"}, {"YLabel","Intensity (arb. units)"}}}})
+-- a legend: for each temperature a short line in its colour and the title left of it.
+-- Positions are fractions of the page, Size the size of the text.
+Size = 0.028
+EmX = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeX
+EmY = Size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeY
+for i = 1, 4 do
+  local y  = 1 - YRMargin - 1.25*i*EmY
+  local x1 = 1 - XRMargin - 0.6*EmX
+  local x0 = x1 - 2.5*EmX
+  pl.Add({{x0,y},{x1,y}}, {{"Line Width",0.002}, {"Color",Colors[i]}})
+  pl.Add(Titles[i], x0-0.5*EmX, y-0.33*EmY, {{"Size",Size}, {"Alignment","r"}})
+end
+-- and finally we write the plot as svg, which any web browser can show
+file = assert(io.open("spec.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
 file:close()
-
--- and finally call gnuplot to execute the script
-os.execute("gnuplot spec.gnuplot")
--- as I like pdf to view I transform the format
-os.execute(" ps2pdf spec.ps")
