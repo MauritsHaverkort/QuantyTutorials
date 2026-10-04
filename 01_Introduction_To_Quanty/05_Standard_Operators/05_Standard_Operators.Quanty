@@ -100,8 +100,61 @@ print(OppS2)
 
 
 
+print("=================================");
+-- In physics and chemistry we often deal with basis states that are (roughly) given
+-- by atomic shells. It is then useful to have a set of operators acting on this atomic
+-- shell. For example you want the operators Sx, Sy, Sz, S^2, Lx, Ly, Lz, L^2, Jx, ...
+-- We can generate a whole list of atomic opperators using the function
+OppList = AngularMomentumOperators(NF, IndexUp, IndexDn)
+print("The elements in the angular momentum operator list are")
+
+for index, value in pairs(OppList) do
+  print(index, type(value))
+end
+
+print("The number of Fermions in the basis of these operators is, ",OppList.NF)
+print("The index used is:\n",OppList.Index)
+print("The basis used is, ",OppList.Basis)
+
+print("Some elements are tables such as the Slater operators for Coulomb interaction or the Casimir operators")
+print("SlaterF")
+for index, value in pairs(OppList.SlaterF) do
+  print(index, type(value))
+end
+print("Casimir")
+for index, value in pairs(OppList.Casimir) do
+  print(index, type(value))
+end
+
+print("=================================");
+
+-- The standard basis to represent states with angular momentum are the complex spherical harmonics
+-- These are given by Y_{l,m}(theta,phi) as defined
+-- https://www.quanty.org/physics_chemistry/orbitals/y
+-- In many codes one uses real linear combinations
+-- There are two standard options
+-- One can either combine m with -m to get a real function, or use the eigenstates (irriducible representations)
+-- of the cubic point-group
+-- The linear combinations of m and -m we call Tesseral Harmonics (function Z_{l,m}(theta,phi))
+-- https://www.quanty.org/physics_chemistry/orbitals/z
+-- The eigenstates of the cubic point-group we call cubic (Kubic) Harmonics (function K_{l,m}(theta,phi))
+-- https://www.quanty.org/physics_chemistry/orbitals/k
+-- Last but not least we can define the basis on an jj_z coupled set of states
+-- (note that in this case the index is given by l=j-1/2 and l=j+1/2, i.e. they have different lengths
+-- The function AngularMomentumOperators accepts options to set the basis
+-- WARNING WARNING. You get the same physics independent of the basis choice
+--   you get wrong results if you define two operators on a different basis
 
 
+OppListY = AngularMomentumOperators(NF, IndexUp, IndexDn, {{"basis","SphericalHarmonicsY"}})
+OppListZ = AngularMomentumOperators(NF, IndexUp, IndexDn, {{"basis","TesseralHarmonicsZ"}})
+OppListK = AngularMomentumOperators(NF, IndexUp, IndexDn, {{"basis","KubicHarmonicsK"}})
+OppListJ = AngularMomentumOperators(NF, {0,1}, {2,3,4,5}, {{"basis","jjz"}})
 
+
+print(OppListY.Basis)
+print(OppListZ.Basis)
+print(OppListK.Basis)
+print(OppListJ.Basis)
 
 

@@ -1,5 +1,7 @@
 -- We define a few additional functions used to plot the unit cell and lattice
 dofile("Additional_Functions.Quanty")
+-- Since version 0.9 one can export the lattice defined in a tight binding model to 
+-- a cif file, making the functions in Additional_Functions.Quanty obsolete
 
 -- Here we create a tight binding model for the p_z C orbitals in Graphene
 -- We take the distance between two C atoms as the unit of distance
@@ -18,6 +20,12 @@ HTB.Atoms = { {"C1", {      0,0,0},       {{"p", {"z"}}}},
 
 twoDPlotUnitCell(HTB, "UnitCell.svg")
 twoDPlotCrystal(HTB,  "Crystal.svg")
+
+-- or export to a cif file and use your favorit program to view the structure
+cif=TightBinding.ExportCIF(HTB)
+file = io.open("Graphene.cif",'w')
+file:write(cif)
+file:close()
 
 -- We now can define the hopping parameters
 -- We take nearest neighbour hopping only (reasonable)
