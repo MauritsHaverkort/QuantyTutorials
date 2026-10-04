@@ -9,8 +9,8 @@
 -- they contribute.
 
 -- We store several useful functions in a library
-dofile("17_Utility_Functions.Quanty")
-dofile("17_Utility_Operators.Quanty")
+dofile("06_Utility_Functions.Quanty")
+dofile("06_Utility_Operators.Quanty")
 
 -- define the labels of atomic orbitals considered in the calculation:
 orbital_labels = {"1s1/2","2s1/2","3s1/2","4s1/2","5s1/2","6s1/2","2p1/2","3p1/2","4p1/2","5p1/2","2p3/2","3p3/2","4p3/2","5p3/2","3d3/2","4d3/2","3d5/2","4d5/2","4f5/2","4f7/2"}
@@ -28,7 +28,7 @@ NB = 0 -- no Bosons in calculation
 Z = 67
 
 -- import 1-particle radial wave-functions from FPLO stored in +fval.* and +fcore.*
-dir = "../18 Radial wave functions/FPLO radial function/Standard FPLO Basis Full Relativistic/Ho"
+dir = "../FPLO radial function/Standard FPLO Basis Full Relativistic/Ho"
 print("Read core orbitals")
 Gcor, Fcor = ReadFPLOBasisFunctions(orbital_labels,dir.."/+fcor.001.1", dir.."/+fcor.001.2")
 print("read valence orbitals")

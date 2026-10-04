@@ -6,7 +6,7 @@ Verbosity(0)
 -- The plot is made with the plotting functions of Quanty (the Graphics object). The functions
 -- for energy level diagrams and term symbols are in the file PlottingFunctions.Quanty in the
 -- main directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."08_PlottingFunctions.Quanty")
 
 -- In this example we will calculate the energy level diagrams for a d1 to d9 system
 -- going from LS coupled multiplets (no soc) to jj coupled states (SOC much bigger then 
