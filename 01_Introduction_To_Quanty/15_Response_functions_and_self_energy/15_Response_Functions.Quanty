@@ -32,7 +32,7 @@ Emax  =  10
 Gamma =  0.1
 NE    =floor(10*(Emax-Emin)/Gamma)
 
-NTri=20 -- number of states in the tri-diagonal representation of the spectrum.
+NTri=50 -- number of states in the tri-diagonal representation of the spectrum.
         -- for f electron systems you might need to go to 300, for d electron systems 200 is 
         -- normally good, here we increase the speed of the calculation
 
@@ -66,8 +66,14 @@ S0IPESk, G0IPESk = CreateSpectra(H0,TIPESk[1], psi0,{{"NE",NE},{"Emin",Emin},{"E
 print(Chop(GPESk(0.1,0.1)))
 
 -- you can add response functions and mirror their energy
-Gk  = Chop( GIPESk  + ResponseFunction.InvertEnergy(GPESk) )
-G0k = Chop( G0IPESk + ResponseFunction.InvertEnergy(G0PESk) )
+Gk  = GIPESk  + ResponseFunction.InvertEnergy(GPESk)
+G0k = G0IPESk + ResponseFunction.InvertEnergy(G0PESk)
+
+Gk  = Chop(ResponseFunction.ReducePoles(Gk, 1E-3,{{"Method","Weight"}}))
+G0k = Chop(ResponseFunction.ReducePoles(G0k,1E-3,{{"Method","Weight"}}))
+
+print(Gk)
+print(G0k)
 
 -- you can calculate the self energy
 Sigmak = ResponseFunction.CalculateSelfEnergy(G0k,Gk)

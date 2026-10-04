@@ -180,3 +180,18 @@ S2exp = Braket(psiList,OppSsqr,psiList)
 print(S2exp)
 
 
+
+print("=================================");
+-- instead of looking at operators as matrices on the basis of some set of states
+-- we generally want to look at the expectation values of a set of states for a set of operators
+-- For example if we calculate a set of eigenstates of an Hamiltonian we then can look at the
+-- expectation values of S^s, Sx, Sy, Sz, L^2, Lx, Ly, and Lz. 
+-- This can be done with the function PrintExpectationValues(psiList, opList, Hamiltonian, extraLists, options)
+-- https://www.quanty.org/documentation/language_reference/functions/printexpectationvalues
+psiList = {psi0, psi1, psi2, psi3, psi4, psi5, psi6, psi7, psi8, psi9, psi10, psi11, psi12, psi13, psi14}
+OppList = {OppSsqr, OppSx, OppSy, OppSz, OppLsqr, OppLx, OppLy, OppLz}
+
+PrintExpectationValues(psiList, OppList)
+
+
+

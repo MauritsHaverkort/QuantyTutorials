@@ -104,6 +104,17 @@ print(Chop(psiListSsqr))
 -- determinants are much harder to predict. The latter is essential for entanglement
 -- and relates to (the definition of) correlated matter.
 
+print("=================================");
+-- We can generate a list of expectation values of different operators for a set of eigenstates using
+-- PrintExpectationValues(psiList, opList, Hamiltonian, extraLists, options)
+-- https://www.quanty.org/documentation/language_reference/functions/printexpectationvalues
+OppList = {OppSsqr, OppSx, OppSy, OppSz, OppLsqr, OppLx, OppLy, OppLz}
+
+print("Expectation values of the eigenstates of the S^2 operator")
+PrintExpectationValues(psiListSsqr, OppList)
 
 
+print("Note the values above can change between runs, this is correct behaviour!!!")
+print("You can find the answer in the formum, in the tutorials and ...")
+print("Hint: degenerate eigenstates")
 
