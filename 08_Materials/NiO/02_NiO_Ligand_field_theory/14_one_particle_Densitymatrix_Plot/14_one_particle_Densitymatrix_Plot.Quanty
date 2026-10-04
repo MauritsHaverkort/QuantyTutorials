@@ -10,8 +10,7 @@
 -- the input string needs calculated data which will be substituted before calling mathematica
 
 -- You need to change the absolute path 
-path = "/Users/haverkort/Documents/Posters and Talks/2022 10 Quanty workshop/Tutorials/Tutorial_Tuesday_Afternoon/NiO Ligand field theory/14 one particle Densitymatrix Plot"
-Mathematica = "/Applications/Mathematica.app/Contents/MacOS/MathKernel"
+Mathematica = "/Applications/Mathematica13.2.app/Contents/MacOS/MathKernel"
 
 -- Mathematica input
 mathematicaInput = [[
@@ -19,7 +18,7 @@ Needs["Quanty`PlotTools`"];
 rho=%s;
 pl = Table[ Rasterize[ DensityMatrixPlot[IdentityMatrix[10] - rho[ [i] ], PlotRange -> {{-0.4, 0.4}, {-0.4, 0.4}, {-0.4, 0.4}}] ], {i, 1, Length[rho]}];
 For[i = 1, i <= Length[pl], i++,
-    Export["]]..path..[[/Rho" <> ToString[i] <> ".png", pl[ [i] ] ];
+    Export["]]..ScriptDirectory..[[/Rho" <> ToString[i] <> ".png", pl[ [i] ] ];
    ];
 Quit[];
 ]]
@@ -231,6 +230,3 @@ file:write( mathematicaInput:format( rhoListMathematicaForm ) )
 file:close()
 
 os.execute("\""..Mathematica.."\" -run '<<densitymatrix.nb'")
---os.execute("convert Rho1.png -transparent white temp.png ; convert temp.png Rho1.eps ; rm temp.png")
---os.execute("convert Rho2.png -transparent white temp.png ; convert temp.png Rho2.eps ; rm temp.png")
---os.execute("convert Rho3.png -transparent white temp.png ; convert temp.png Rho3.eps ; rm temp.png")

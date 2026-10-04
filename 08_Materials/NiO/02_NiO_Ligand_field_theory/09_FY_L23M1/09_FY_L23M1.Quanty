@@ -1,11 +1,6 @@
 -- This example calculates the fluorescence yield spectra for NiO (L23M45, i.e. 2p to
 -- 3d excitation and decay from 3s to 2p) within the ligand field theory approximation
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 NF=28
 NB=0
 IndexDn_2p={ 0, 2, 4}
@@ -281,26 +276,81 @@ XASSpectra.Print({{"file",ScriptDirectory.."FYL23M1_XAS.dat"}});
 FYSpectra = CreateFluorescenceYield(XASHamiltonian, {T2p3dz, T2p3dr, T2p3dl}, {T3s2px, T3s2py, T3s2pz}, psiList, {{"Emin",-10}, {"Emax",20}, {"NE",3500}, {"Gamma",1.0}})
 FYSpectra.Print({{"file",ScriptDirectory.."FYL23M1_Spec.dat"}})
 
--- We plot the spectra with the plotting functions loaded at the start of this script (see
--- PlottingFunctions.Quanty in the main directory of the tutorials). The plots are saved as
--- .svg files, which can be opened in any web browser.
--- SpectraCurve and PlotSpectraGrid take spectrum number n of a Spectra object. The calculated
--- object is complex and minus the imaginary part is the intensity, hence Part="Im" and Scale=-1.
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
+-- as .svg files, which can be opened in any web browser.
+-- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
+-- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
+-- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
+-- we add the titles and the legend as text and lines with pl.Add (Graphics.Add).
+
 -- XASSpectra contains 9 spectra: the three eigenstates for the polarizations z, r and l.
 -- FYSpectra contains for each of these 9 the fluorescence yield for the outgoing polarizations
--- x, y and z, i.e. 27 spectra. The fluorescence yield is the real part of these spectra.
--- In every figure the absorption (filled) is compared to the fluorescence yield.
-Panels = {}
-for ip,pol in ipairs({"z","r","l"}) do
-  for is,Sz in ipairs({"-1"," 0"," 1"}) do
-    local n = 3*(ip-1) + is
-    local Curves = {SpectraCurve(XASSpectra, {Spectrum=n, Part="Im", Scale=-1, Fill=true, FillAlpha=0.5,
-                                              Title=pol.."-polarized Sz="..Sz})}
-    for iout,out in ipairs({"x","y","z"}) do
-      Curves[#Curves+1] = SpectraCurve(FYSpectra, {Spectrum=3*(n-1)+iout, Part="Re", Scale=9/2,
-                                                  Color=({0xFF0000,0x00FF00,0x0000FF})[iout], Title="FY - "..out.." out"})
-    end
-    Panels[n] = Curves
+-- x, y and z, i.e. 27 spectra: spectrum 3*(n-1)+iout belongs to absorption spectrum n and
+-- outgoing polarization iout. The absorption is minus the imaginary part of the spectrum
+-- (plotRe=false, Negate=true), the fluorescence yield is the real part (plotIm=false).
+
+-- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
+-- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
+-- ML (left) and MB (bottom) are the margins of the page, with room for the tick labels and the
+-- labels of the axes; MR and MT are the margins inside each figure, used on all four sides.
+ML, MB = 0.10, 0.08*sqrt(2)
+MR, MT = 0.01, 0.01*sqrt(2)
+NR, NC = 3, 3
+Frame = {{"Xmin",-10},{"Xmax",20},{"FirstXTick",-10},{"dXTick",5},{"NMinorXTick",0},
+         {"Ymin",-0.02},{"Ymax",0.75},{"FirstYTick",0},{"dYTick",0.1},{"NMinorYTick",0},
+         {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+         {"XAxis",-0.02},{"YAxis",-10},   -- no lines through y=0 and x=0
+         {"XFormat","%g"},{"YFormat","%.1f"},{"FontSize",0.03},
+         {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}
+-- In a grid every figure holds one spectrum. To have the absorption and the three fluorescence
+-- yield spectra in one figure we make four grids with the same frame and put them on top of
+-- each other: G1 + G2 is G1 with G2 as a layer on top of it. The frame of the grids on top is
+-- not drawn (LineWidth and FontSize 0), as it is already drawn by the first.
+NoFrame = {}
+for _,o in ipairs(Frame) do NoFrame[#NoFrame+1] = o end
+NoFrame[#NoFrame+1] = {"LineWidth",0}
+NoFrame[#NoFrame+1] = {"FontSize",0}
+-- the absorption in grey
+pl = Graphics.Plot(XASSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plotRe",false},
+                                {"LineStyle",{{{"LineWidth",0.006},{"LineColor",0x00A0A0A0}}}},
+                                {"Frame",Frame}})
+-- the fluorescence yield for outgoing x, y and z polarization, multiplied by 9/2, in red, green
+-- and blue. SpectraStart and SpectraStep take every third spectrum of FYSpectra, starting at iout.
+-- The fluorescence yield for x and y out is the same, the red line is drawn wider so that it
+-- can be seen next to the green one.
+Colors = {0xFF0000, 0x00A000, 0x0000FF}
+Widths = {0.008, 0.004, 0.004}
+for iout=1,3 do
+  pl = pl + Graphics.Plot(FYSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"plotIm",false},{"Scale",9/2},
+                                      {"SpectraStart",iout},{"SpectraStep",3},
+                                      {"LineStyle",{{{"LineWidth",Widths[iout]},{"LineColor",Colors[iout]}}}},
+                                      {"Frame",NoFrame}})
+end
+-- the titles: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+-- The position of a text is given as fraction of the page, its size as fraction of sqrt(width*height)
+-- of the page.
+Titles = {}
+for _,pol in ipairs({"z","r","l"}) do
+  for _,Sz in ipairs({"-1"," 0"," 1"}) do
+    Titles[#Titles+1] = pol.."-polarized Sz="..Sz
   end
 end
-SaveGraphics(PlotGrid(Panels, {Columns=3, Ymin=0, Ymax=0.6}), ScriptDirectory.."FYL23M1")
+W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
+for k=1,NR*NC do
+  local col, row = (k-1) % NC, math.floor((k-1) / NC)
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.01, MB + (NR-row-MT)*H - 0.04, {{"Size",0.02},{"Alignment","r"}})
+end
+-- the legend, once, in the upper right figure below its title, between 5 and 10 eV where the
+-- spectra are flat
+LegendTitles = {"XAS", "FY - x out", "FY - y out", "FY - z out"}
+LegendColors = {0xA0A0A0, Colors[1], Colors[2], Colors[3]}
+for i=1,4 do
+  local y = 1 - MT*H - 0.04 - 0.035*i
+  pl.Add({{0.87,y},{0.91,y}}, {{"Color",LegendColors[i]},{"Line Width",0.002}})
+  pl.Add(LegendTitles[i], 0.86, y-0.007, {{"Size",0.018},{"Alignment","r"}})
+end
+-- the fluorescence yield is multiplied by 9/2, which is written below the figures
+pl.Add("FY multiplied by 9/2", 0.99, 0.02, {{"Size",0.02},{"Alignment","r"}})
+file = assert(io.open(ScriptDirectory.."FYL23M1.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

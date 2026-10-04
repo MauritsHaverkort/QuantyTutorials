@@ -3,11 +3,6 @@
 -- 3d shell back to the 2p shell (final "hole" in the 3d shell M45 edge). These spectra
 -- measure d-d excitations and or magnons.
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The plots are
--- saved with the function SaveGraphics from the file PlottingFunctions.Quanty in the main
--- directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 NF=26
 NB=0
 IndexDn_2p={ 0, 2, 4}
@@ -290,9 +285,8 @@ RIXSSpectra_xy.Print({{"file", ScriptDirectory.."RIXSL23M45_xy.dat"}})
 print("Finished calculating the spectra, now plotting.")
 
 -- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
--- as .svg files, which can be opened in any web browser (SaveGraphics, from the file
--- PlottingFunctions.Quanty loaded at the start of this script). The examples in the folder
--- 99_Plots in the main directory of the tutorials show the options used here.
+-- as .svg files, which can be opened in any web browser. The examples in the folder 99_Plots
+-- in the main directory of the tutorials show the options used here.
 -- A spectrum is complex and minus the imaginary part is the intensity: plotRe=false plots only
 -- the imaginary part and Negate=true plots it with a minus sign.
 -- Each RIXS spectrum knows its incoming energy (ResonantEnergy, from -10 to 20 eV relative to the
@@ -335,55 +329,74 @@ L2Map.OriginX = W
 Page = Graphics.New({{"Canvas.Size.X",2*W}, {"Canvas.Size.Y",H}})
 Page.Add(L3Map)
 Page.Add(L2Map)
-SaveGraphics(Page, ScriptDirectory.."RIXSL23M45_Map")
+file = assert(io.open(ScriptDirectory.."RIXSL23M45_Map.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()
 
 -- 2. The absorption and the fluorescence yield next to the RIXS spectra, with the energy of the
 -- incoming photons vertical in both plots, once for RIXSSpectra (x in, x out; RIXSL23M45_Spec) and
--- once for RIXSSpectra_xy (x in, y out; RIXSL23M45_Spec_xy). Both plots have the size of the whole page, W by H mm,
--- and their margins put their frames next to each other: the absorption from the left margin XL
--- to XM, the RIXS spectra from XM to the right margin XR (fractions of the page width). The two
--- frames have the same bottom and top margins, so that their energy axes agree.
-W, H = 280, 180
-XL, XM, XR = 0.08, 0.25, 0.015
+-- once for RIXSSpectra_xy (x in, y out; RIXSL23M45_Spec_xy). The page is W by H mm: the absorption on the left, WD
+-- mm wide, and the RIXS spectra to the right of it. The two frames have the same bottom and top
+-- margins, YL and YR, so that their energy axes agree.
+W, H, WD = 280, 180, 50
 YL, YR = 0.1, 0.03
 Ymin, Ymax = energyshift-10, energyshift+20
--- The absorption and the fluorescence yield are drawn with the energy vertical, as lists of points
--- {{x_1, y_1}, {x_2, y_2}, ...} with x the intensity and y the energy (see 99_Plots/01_Line_Plots).
--- The absorption is the imaginary part of XASSpectra, which is negative, so the peaks point to the
--- left; the fluorescence yield is the real part of FYSpectra, multiplied by -3 to put it on the
--- same scale. The fluorescence yield is that of x polarized incoming and y polarized outgoing
--- light, the integral of the spectra of RIXSL23M45_Spec_xy; both figures show the same left plot.
-XASPoints, FYPoints = {}, {}
-for _, point in ipairs(Spectra.ToTable(XASSpectra)[1]) do XASPoints[#XASPoints+1] = {Complex.Im(point[2]), point[1]+energyshift} end
-for _, point in ipairs(Spectra.ToTable(FYSpectra)[1])  do FYPoints[#FYPoints+1]   = {-3*Complex.Re(point[2]), point[1]+energyshift} end
-XASPlot = Graphics.Plot({XASPoints, FYPoints}, {{"plotIm",false},
-                        {"LineStyle",{ {{"LineWidth",0.002}, {"LineColor",0x000000}}, {{"LineWidth",0.002}, {"LineColor",0x0000FF}} }},
-                        {"Frame",{{"Xmin",-0.3}, {"Xmax",1E-6}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstXTick",-0.2}, {"dXTick",0.2}, {"XFormat","%g"},
-                                  {"FirstYTick",850}, {"dYTick",5}, {"XAxis",Ymin-1}, {"YAxis",1}, {"FontSize",0.028},
-                                  {"XLMargin",XL}, {"XRMargin",1-XM}, {"YLMargin",YL}, {"YRMargin",YR},
-                                  {"XLabel","XAS"}, {"YLabel","E (eV)"}}}})
+-- The absorption and the fluorescence yield are plotted as usual, the energy to the right, and
+-- then turned by 90 degrees counterclockwise (Rotate, see 99_Plots/05_Layers_Text_and_Legends/
+-- 04_Rotate): the energy then points up and the peaks point to the left. The absorption is minus
+-- the imaginary part of XASSpectra, the fluorescence yield the real part of FYSpectra, multiplied
+-- by 3 to put it on the same scale. The fluorescence yield is that of x polarized incoming and y
+-- polarized outgoing light, the integral of the spectra of RIXSL23M45_Spec_xy; both figures show
+-- the same absorption. Multiplying XASSpectra by I makes minus its imaginary part the
+-- real part, so that both are plotted with plotIm=false.
+-- Before the turn the plot is H mm wide and WD mm high, and its left and right margins are the
+-- bottom and top margins YL and YR of the RIXS spectra. It has no numbers at the axes: the energy
+-- is read on the RIXS spectra and the intensity is in arbitrary units.
+Side = Graphics.Plot({Spectra.Shift(XASSpectra, energyshift) * I, 3 * Spectra.Shift(FYSpectra, energyshift)}, {{"plotIm",false},
+                     {"LineStyle",{ {{"LineWidth",0.004}, {"LineColor",0x000000}}, {{"LineWidth",0.004}, {"LineColor",0x0000FF}} }},
+                     {"Frame",{{"Xmin",Ymin}, {"Xmax",Ymax}, {"Ymin",0}, {"Ymax",0.3}, {"XTicks",false}, {"YTicks",false},
+                               {"XAxis",-10}, {"YAxis",Ymin-1},
+                               {"XLMargin",YL}, {"XRMargin",YR}, {"YLMargin",0.02}, {"YRMargin",0.1}}}})
+Side.SizeX, Side.SizeY = H, WD
+Side.Rotate(Pi/2)
+Side.OriginX, Side.OriginY = 0, 0
 -- The two sets of RIXS spectra as waterfall plots, each spectrum at its incoming energy and
 -- multiplied by 3 (Scale). All curves in one style; a LineStyle has at least three styles, so it
--- is given three times (see 99_Plots/02_Waterfall_Plots).
+-- is given three times (see 99_Plots/02_Waterfall_Plots). They are W-WD mm wide and put to the
+-- right of the absorption (OriginX), with the energy axis on their left.
 OneStyle = {}
 for k = 1, 3 do OneStyle[k] = {{"LineWidth",0.0006}, {"LineColor",0x0000FF}} end
 Waterfall    = Graphics.Plot(RIXSSpectra, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",energyshift},
                           {"Scale",3}, {"LineStyle",OneStyle},
                           {"Frame",{{"Xmin",-0.5}, {"Xmax",7.5}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstXTick",0}, {"dXTick",1}, {"XFormat","%g"},
-                                    {"YTicks",false}, {"XAxis",Ymin-1}, {"YAxis",-1}, {"FontSize",0.028},
-                                    {"XLMargin",XM}, {"XRMargin",XR}, {"YLMargin",YL}, {"YRMargin",YR},
-                                    {"XLabel","energy loss (eV)"}}}})
+                                    {"FirstYTick",850}, {"dYTick",5}, {"XAxis",Ymin-1}, {"YAxis",-1}, {"FontSize",0.028},
+                                    {"XLMargin",0.1}, {"XRMargin",0.015}, {"YLMargin",YL}, {"YRMargin",YR},
+                                    {"XLabel","energy loss (eV)"}, {"YLabel","E (eV)"}}}})
 Waterfall_xy = Graphics.Plot(RIXSSpectra_xy, {{"plotRe",false}, {"Negate",true}, {"UseResonantEnergy",true}, {"WaterfallOffset",energyshift},
                           {"Scale",3}, {"LineStyle",OneStyle},
                           {"Frame",{{"Xmin",-0.5}, {"Xmax",7.5}, {"Ymin",Ymin}, {"Ymax",Ymax}, {"FirstXTick",0}, {"dXTick",1}, {"XFormat","%g"},
-                                    {"YTicks",false}, {"XAxis",Ymin-1}, {"YAxis",-1}, {"FontSize",0.028},
-                                    {"XLMargin",XM}, {"XRMargin",XR}, {"YLMargin",YL}, {"YRMargin",YR},
-                                    {"XLabel","energy loss (eV)"}}}})
-
--- all three plots get the size of the page; a plot of Graphics.Plot is otherwise an A4 page
--- (297 mm by 210 mm), and its frame would not line up with the frame of the absorption
-XASPlot.SizeX, XASPlot.SizeY = W, H
-Waterfall.SizeX, Waterfall.SizeY = W, H
-Waterfall_xy.SizeX, Waterfall_xy.SizeY = W, H
-SaveGraphics(XASPlot + Waterfall, ScriptDirectory.."RIXSL23M45_Spec")
-SaveGraphics(XASPlot + Waterfall_xy, ScriptDirectory.."RIXSL23M45_Spec_xy")
+                                    {"FirstYTick",850}, {"dYTick",5}, {"XAxis",Ymin-1}, {"YAxis",-1}, {"FontSize",0.028},
+                                    {"XLMargin",0.1}, {"XRMargin",0.015}, {"YLMargin",YL}, {"YRMargin",YR},
+                                    {"XLabel","energy loss (eV)"}, {"YLabel","E (eV)"}}}})
+Waterfall.SizeX, Waterfall.SizeY = W-WD, H
+Waterfall.OriginX = WD
+Waterfall_xy.SizeX, Waterfall_xy.SizeY = W-WD, H
+Waterfall_xy.OriginX = WD
+-- the pages with both plots, and below the absorption the names of its curves in their colours,
+-- with the factor of the fluorescence yield
+Page = Graphics.New({{"Canvas.Size.X",W}, {"Canvas.Size.Y",H}})
+Page.Add(Side)
+Page.Add(Waterfall)
+Page.Add("XAS", 0.25*WD/W, 0.03, {{"Size",0.025}, {"Alignment","c"}})
+Page.Add("FY x 3", 0.7*WD/W, 0.03, {{"Size",0.025}, {"Alignment","c"}, {"Color",0x0000FF}})
+file = assert(io.open(ScriptDirectory.."RIXSL23M45_Spec.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()
+Page = Graphics.New({{"Canvas.Size.X",W}, {"Canvas.Size.Y",H}})
+Page.Add(Side)
+Page.Add(Waterfall_xy)
+Page.Add("XAS", 0.25*WD/W, 0.03, {{"Size",0.025}, {"Alignment","c"}})
+Page.Add("FY x 3", 0.7*WD/W, 0.03, {{"Size",0.025}, {"Alignment","c"}, {"Color",0x0000FF}})
+file = assert(io.open(ScriptDirectory.."RIXSL23M45_Spec_xy.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()

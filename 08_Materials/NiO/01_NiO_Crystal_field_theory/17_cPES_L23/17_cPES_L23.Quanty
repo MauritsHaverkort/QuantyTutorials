@@ -10,11 +10,6 @@
 -- direction of the detector one finds a different intensity  
 -- Here we define the transition operator, depending on the polarisation and detector position
 
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
-
 function YlmClmYlm (l1,m1,l2,m2,l3,m3)
   return (-1)^m1 * sqrt((2*l1+1)*(2*l3+1)) * ThreeJSymbol({l1,0},{l2,0},{l3,0}) * ThreeJSymbol({l1,-m1},{l2,m2},{l3,m3})
 end
@@ -233,31 +228,54 @@ cPESSpectra.Broaden(0.4,1.0)
 -- is complex. Minus the imaginary part is the photo-emission intensity.
 cPESSpectra.Print({{"file",ScriptDirectory.."cPESSpectra.dat"}})
 
--- We plot the spectra with the plotting functions loaded at the start of this script (see
--- PlottingFunctions.Quanty in the main directory of the tutorials). The plots are saved as
--- .svg files, which can be opened in any web browser.
--- SpectraCurve and PlotSpectraGrid take spectrum number n of a Spectra object. The calculated
--- object is complex and minus the imaginary part is the intensity, hence Part="Im" and Scale=-1.
+-- We plot the spectra with Graphics.Plot, the plotting function of Quanty, and save the plots
+-- as .svg files, which can be opened in any web browser.
 -- Compare the spectrum of the ground state for excitation into s and d (spectrum 1) with the
--- experiment for Ni impurities in MgO. The experiment has the kinetic energy in column 3,
--- which is converted to binding energy.
+-- experiment for Ni impurities in MgO.
 BindingEnergy=865.8
 Shift=1
 Scale=-900
 ofsetB=5.8
-Experiment = ScriptDirectory.."../../NiO Experiment/L23_PES_Impurity"
-pl = PlotCurves({DataCurve(Experiment, {Columns={3,4}, XScale=-1, XShift=850+930, Title="Exp. Ni in MgO", Width=3}),
-                 SpectraCurve(cPESSpectra, {Spectrum=1, Part="Im", Scale=Scale, Offset=ofsetB, XShift=BindingEnergy+Shift,
-                                            Title="Theory", Color=0xFF0000, Width=3})},
-                {Xmin=850, Xmax=890, Size={140,140}})
-SaveGraphics(pl, ScriptDirectory.."cPESSpectra")
+-- The experiment is a file with four columns; the kinetic energy is in column 3 and the
+-- intensity in column 4. We read it as a list of points {{E_1, I_1}, {E_2, I_2}, ...} with
+-- E = 850+930 - the kinetic energy, the binding energy. Graphics.Plot plots such a list as it is.
+Experiment = {}
+for line in io.lines(ScriptDirectory.."../../NiO Experiment/L23_PES_Impurity") do
+  local c1, c2, c3, c4 = line:match("(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
+  if c3 then Experiment[#Experiment+1] = {850+930-tonumber(c3), tonumber(c4)} end
+end
+-- The theory is spectrum 1 of cPESSpectra (Spectra.Element), shifted in energy (Spectra.Shift)
+-- and multiplied by -Scale. A spectrum is complex and minus the imaginary part is the intensity.
+-- Multiplying the spectrum by I makes minus its imaginary part the real part, so that the theory
+-- and the experiment, which is real, are both plotted with plotIm=false.
+-- The theory is put on the background of the experiment, ofsetB higher: in a waterfall plot
+-- curve n is moved up by WaterfallOffset + (n-1) WaterfallShift, so with WaterfallOffset 0 and
+-- WaterfallShift ofsetB the experiment (curve 1) stays and the theory (curve 2) moves up.
+Theory = Spectra.Shift(Spectra.Element(cPESSpectra, {1}), BindingEnergy+Shift) * (-Scale * I)
+pl = Graphics.Plot({Experiment, Theory}, {{"plotIm",false}, {"WaterfallOffset",0}, {"WaterfallShift",ofsetB},
+                   {"LineStyle",{{{"LineWidth",0.003},{"LineColor",0x000000}},
+                                 {{"LineWidth",0.003},{"LineColor",0xFF0000}}}},
+                   {"Frame",{{"Xmin",850},{"Xmax",890},{"FirstXTick",850},{"dXTick",10},
+                             {"Ymin",0},{"Ymax",35},{"FirstYTick",0},{"dYTick",5},
+                             {"XLMargin",0.12},{"XRMargin",0.02},{"YLMargin",0.1},{"YRMargin",0.02},
+                             {"XLabel","binding energy (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+pl.SizeX, pl.SizeY = 140, 140
+-- the legend in the upper right corner of the frame: a short line in the colour of the curve
+-- and its title left of it. Positions are fractions of the page.
+pl.Add({{0.88,0.94},{0.96,0.94}}, {{"Color",0x000000},{"Line Width",0.003}})
+pl.Add("Exp. Ni in MgO", 0.87, 0.93, {{"Size",0.03},{"Alignment","r"}})
+pl.Add({{0.88,0.89},{0.96,0.89}}, {{"Color",0xFF0000},{"Line Width",0.003}})
+pl.Add("Theory", 0.87, 0.88, {{"Size",0.03},{"Alignment","r"}})
+file = assert(io.open(ScriptDirectory.."cPESSpectra.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
 
 -- All spectra with Graphics.Plot, the plotting function of Quanty.
 -- plotRe=false plots only the imaginary part and Negate=true plots it with a minus sign.
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
+-- we add the titles as text with pl.Add (Graphics.Add).
 -- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
 -- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
 -- ML (left) and MB (bottom) are the margins of the page, with room for the tick labels and the
@@ -281,10 +299,14 @@ pl = Graphics.Plot(cPESSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"pl
                                            {"XAxis",-0.002},{"YAxis",-20},   -- no lines through y=0 and x=0
                                            {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.03},
                                            {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
--- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC
+-- the titles: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+-- The position of a text is given as fraction of the page, its size as fraction of sqrt(width*height)
+-- of the page.
 W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
 for k=1,NR*NC do
   local col, row = (k-1) % NC, math.floor((k-1) / NC)
-  AddLegend(pl, ML + (col+1-MR)*W, MB + (NR-row-MT)*H, {{Titles[k]}}, 0.008*sqrt(W*H))
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.01, MB + (NR-row-MT)*H - 0.04, {{"Size",0.02},{"Alignment","r"}})
 end
-SaveGraphics(pl, ScriptDirectory.."cPESSpectra_channels")
+file = assert(io.open(ScriptDirectory.."cPESSpectra_channels.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

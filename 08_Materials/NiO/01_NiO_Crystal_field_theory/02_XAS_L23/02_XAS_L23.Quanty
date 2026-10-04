@@ -16,10 +16,6 @@
 -- and the odd spin-orbitals to be spin up. In order to calculate 2p to 3d excitations we
 -- also need a Ni 2p shell. We thus have a total of 10+6=16 fermions, 6 Ni-2p and 10 Ni-3d
 -- spin-orbitals
--- The plots are made with the plotting functions of Quanty (the Graphics object). The functions
--- are in the file PlottingFunctions.Quanty in the main directory of the tutorials, which we load
--- here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../../../PlottingFunctions.Quanty")
 
 NF=16
 NB=0
@@ -249,9 +245,7 @@ XASIsoSpectra.Print({{"file",ScriptDirectory.."XASIsoSpec.dat"}})
 -- A color is written 0xAARRGGBB: the transparency AA (00 opaque, FF fully transparent), red,
 -- green and blue, so 0xRRGGBB is opaque; the same for Graphics.Plot and Graphics.Add.
 -- Graphics.Plot does not write the ticks at the edges of the frame, and writes no legend;
--- AddLegend (from PlottingFunctions.Quanty) adds one. SaveGraphics writes the .svg file.
--- The comparisons to experiment further down use the functions of PlottingFunctions.Quanty
--- (loaded at the start of this script), as Graphics.Plot can only plot spectra.
+-- we add the legends as text and lines with pl.Add (Graphics.Add).
 
 -- Graphics.Plot with Nrow and Ncolumn draws the spectra of one Spectra object in a grid of
 -- figures, filled row by row from the top left: spectrum 1 is in the upper left corner.
@@ -276,29 +270,44 @@ pl = Graphics.Plot(XASSpectra, {{"Nrow",NR},{"Ncolumn",NC},{"Negate",true},{"plo
                                           {"XAxis",-0.05},{"YAxis",-10},   -- no lines through y=0 and x=0
                                           {"XFormat","%g"},{"YFormat","%.1f"},{"FontSize",0.03},
                                           {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
--- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC
+-- the titles: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+-- The position of a text is given as fraction of the page, its size as fraction of sqrt(width*height)
+-- of the page.
 W, H = (1-ML)/NC, (1-MB)/NR                     -- size of one figure, as fraction of the page
 for k=1,NR*NC do
   local col, row = (k-1) % NC, math.floor((k-1) / NC)
-  AddLegend(pl, ML + (col+1-MR)*W, MB + (NR-row-MT)*H, {{Titles[k]}}, 0.008*sqrt(W*H))
+  pl.Add(Titles[k], ML + (col+1-MR)*W - 0.01, MB + (NR-row-MT)*H - 0.04, {{"Size",0.02},{"Alignment","r"}})
 end
-SaveGraphics(pl, ScriptDirectory.."XASSpec")
+file = assert(io.open(ScriptDirectory.."XASSpec.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
 
--- compare the isotropic spectrum, the sum of the three polarizations for the ground state
--- (spectra 1, 4 and 7), to experiment. The theory is shifted in energy and scaled.
+-- compare the isotropic spectrum to experiment. The experiment is a file with two columns, the
+-- energy and the intensity, which we read as a list of points {{E_1, I_1}, {E_2, I_2}, ...}
+-- Graphics.Plot plots such a list as it is.
+Experiment = {}
+for line in io.lines(ScriptDirectory.."../../NiO Experiment/XAS_L23_PRB_57_11623_1998") do
+  local E, Intensity = line:match("(%S+)%s+(%S+)")
+  if E then Experiment[#Experiment+1] = {tonumber(E), tonumber(Intensity)} end
+end
+-- The theory is shifted in energy (Spectra.Shift) and scaled. The experiment is real, which
+-- Graphics.Plot plots as the real part. Multiplying the spectrum by I makes minus its imaginary
+-- part the real part, so that both are plotted with plotIm=false.
 energyshift=857.6
 intensityscale=49
-Experiment = ScriptDirectory.."../../NiO Experiment/XAS_L23_PRB_57_11623_1998"
-pl = PlotCurves({SpectraCurve(XASSpectra, {Spectrum={1,4,7}, Part="Im", Scale=-intensityscale, XShift=energyshift,
-                                           Title="isotropic theory", Color=0xFF0000, Width=3}),
-                 DataCurve(Experiment, {Title="isotropic experiment", Width=3})},
-                {Xmin=847, Xmax=877})
-SaveGraphics(pl, ScriptDirectory.."XASSpec_isotropic")
-
--- the same with the isotropic spectrum from Spectra.Sum, and the experiment as a filled curve
-intensityscale=48
-pl = PlotCurves({DataCurve(Experiment, {Title="isotropic experiment", Fill=true, FillColor=0xA0A0A0}),
-                 SpectraCurve(XASIsoSpectra, {Part="Im", Scale=-intensityscale, XShift=energyshift,
-                                              Title="isotropic theory", Color=0xFF0000, Width=3})},
-                {Xmin=847, Xmax=877})
-SaveGraphics(pl, ScriptDirectory.."XASIsoSpec")
+Theory = Spectra.Shift(Spectra.Sum(XASSpectra,{1,0,0, 1,0,0, 1,0,0}), energyshift) * (intensityscale * I)
+-- the curves are drawn in the default styles of Graphics.Plot: the first black, the second red.
+XLMargin, XRMargin, YLMargin, YRMargin = 0.1, 0.01, 0.113, 0.014
+pl = Graphics.Plot({Experiment, Theory}, {{"plotIm",false},
+                   {"Frame",{{"Xmin",847},{"Xmax",877},{"FirstXTick",850},{"dXTick",5},{"Ymin",-2},{"Ymax",60},{"FirstYTick",0},{"dYTick",10},
+                             {"XLMargin",XLMargin},{"XRMargin",XRMargin},{"YLMargin",YLMargin},{"YRMargin",YRMargin},
+                             {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+-- the legend in the upper right corner of the frame: a short line in the colour of the curve
+-- and its title left of it. Positions are fractions of the page.
+pl.Add({{0.90,0.94},{0.97,0.94}}, {{"Color",0x000000},{"Line Width",0.002}})
+pl.Add("isotropic experiment", 0.89, 0.93, {{"Size",0.022},{"Alignment","r"}})
+pl.Add({{0.90,0.89},{0.97,0.89}}, {{"Color",0xFF0000},{"Line Width",0.002}})
+pl.Add("isotropic theory", 0.89, 0.88, {{"Size",0.022},{"Alignment","r"}})
+file = assert(io.open(ScriptDirectory.."XASSpec_isotropic.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

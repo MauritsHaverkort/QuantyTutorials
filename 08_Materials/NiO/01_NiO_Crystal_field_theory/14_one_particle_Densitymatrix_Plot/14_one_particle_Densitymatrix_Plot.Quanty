@@ -14,8 +14,7 @@ Verbosity(0)
 
 
 -- You need to change the absolute path 
-path = "/Users/haverkort/Documents/Posters and Talks/2022 10 Quanty workshop/Tutorials/Tutorial_Tuesday_Morning/NiO Crystal field theory/14 one particle Densitymatrix Plot"
-Mathematica = "/Applications/Mathematica.app/Contents/MacOS/MathKernel"
+Mathematica = "/Applications/Mathematica13.2.app/Contents/MacOS/MathKernel"
 
 -- Mathematica input
 mathematicaInput = [[
@@ -23,7 +22,7 @@ Needs["Quanty`PlotTools`"];
 rho=%s;
 pl = Table[ Rasterize[ DensityMatrixPlot[IdentityMatrix[10] - rho[ [i] ], PlotRange -> {{-0.4, 0.4}, {-0.4, 0.4}, {-0.4, 0.4}}] ], {i, 1, Length[rho]}];
 For[i = 1, i <= Length[pl], i++,
-    Export["]]..path..[[/Rho" <> ToString[i] <> ".png", pl[ [i] ] ];
+    Export["]]..ScriptDirectory..[[/Rho" <> ToString[i] <> ".png", pl[ [i] ] ];
    ];
 Quit[];
 ]]
