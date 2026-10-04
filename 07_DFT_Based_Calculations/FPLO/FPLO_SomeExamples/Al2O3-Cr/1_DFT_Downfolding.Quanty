@@ -1,0 +1,95 @@
+-- This script  downfold the solution of a DFT calculation for Al2O3-Cr to a basis of Cr-d and O-p orbitals
+
+-- The name of the program and version
+FPLO  = "fplo22.00-62-x86_64"
+FEdit = "fedit22.00-62-x86_64"
+
+directoryname = "DFT"
+
+
+-- define the =.wandef file to calculate the Wannier functions
+WanDef=[[doit
+
+keeprunning off
+
+---- real space grid for pictures of WFs ---------------------
+
+WF_grid_basis conv
+WF_grid_directions
+2 0 0
+0 2 0
+0 0 2
+WF_grid_subdivision  1 1 1
+
+-------------------------------------------------
+ham_cutoff 18
+-- the thresholds need to be 0, otherwise the result is symmetry braking
+-- the z^2 orbital has different values for the same hopping from the x^2-y^2 orbital
+-- cutting them by value leads to a different behaviour of the z^2 from the x^2-y^2 orbital
+-- and by hybridization the pz will be different from the px/py or the dxy from the dxz/dyz
+WF_ham_threshold 0
+WF_coeff_threshold 0
+WF_write_coeff_stats on
+ham_write_t_stats on
+
+----- ham export grid --------
+
+k_grid_basis prim
+k_grid_directions
+1 0 0
+0 1 0
+0 0 1
+k_grid_subdivision  1 1 1
+k_grid_incl_periodic_points off
+
+-------- Al2O3-Cr --------------
+]]
+
+-- The unit cell contains 30 sites, we need 5 Cr-d and 18x3 O-p Wannier functions.
+-- Instead of writing all 59 wandef blocks by hand we generate them with a small function.
+-- All Wannier functions are defined in the same energy window
+emin = -15
+emax = 3.0
+
+function WanDefBlock(name, site, orb)
+  return "wandef\n"..
+         "on\n"..
+         "  name "..name.."\n"..
+         "  emin "..emin.."\n"..
+         "  emax   +"..string.format("%.1f",emax).."\n"..
+         "  de 0.0\n"..
+         "  contrib\n"..
+         "    site "..site.."\n"..
+         "    difvec 0 0 0\n"..
+         "    xaxis 1 0 0\n"..
+         "    zaxis 0 0 1\n"..
+         "    orb "..orb.."\n"..
+         "    fac    1\n"
+end
+
+-- the Cr 3d orbitals; Cr is site 3
+CrSite = 3
+CrOrbs = {{"3dxy","3d-2"},{"3dyz","3d-1"},{"3dz2","3d+0"},{"3dxz","3d+1"},{"3dx2-y2","3d+2"}}
+for i, orb in ipairs(CrOrbs) do
+  WanDef = WanDef..WanDefBlock("Cr "..orb[1], CrSite, orb[2])
+end
+WanDef = WanDef.."\n"
+
+-- the O 2p orbitals; the 18 O atoms are sites 13 to 30
+OSiteFirst = 13
+nO = 18
+OOrbs = {{"2py","2p-1"},{"2pz","2p+0"},{"2px","2p+1"}}
+for iO = 1, nO do
+  for i, orb in ipairs(OOrbs) do
+    WanDef = WanDef..WanDefBlock("O_"..iO.."_"..orb[1], OSiteFirst+iO-1, orb[2])
+  end
+end
+
+-- write to file
+file = io.open(directoryname.."/=.wandef", "w")
+file:write(WanDef)
+file:close()
+-- run FPLO
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.wandef")
+-- rerun FPLO, needed for Wannier functions.
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.wan")

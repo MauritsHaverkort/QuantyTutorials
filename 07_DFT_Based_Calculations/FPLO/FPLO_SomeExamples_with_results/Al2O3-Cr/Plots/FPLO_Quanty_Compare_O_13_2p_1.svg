@@ -1,0 +1,648 @@
+<svg width="100%" height="100%" viewBox="0 0 8427 5959" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"  >
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 5285 L 674 84 L 8343 84 L 8343 5285 Z " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 5250 L 8343 5250 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 6426 5482 L 6426 59 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 751 5285 L 751 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 828 5285 L 828 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 904 5285 L 904 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 981 5285 L 981 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1058 5285 L 1058 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1134 5285 L 1134 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1211 5285 L 1211 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1288 5285 L 1288 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1364 5285 L 1364 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1441 5285 L 1441 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1518 5285 L 1518 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1594 5285 L 1594 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1671 5285 L 1671 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1748 5285 L 1748 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1825 5285 L 1825 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1901 5285 L 1901 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1978 5285 L 1978 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2055 5285 L 2055 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2131 5285 L 2131 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2208 5285 L 2208 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2285 5285 L 2285 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2361 5285 L 2361 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2438 5285 L 2438 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2515 5285 L 2515 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 2591 5285 L 2591 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2668 5285 L 2668 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2745 5285 L 2745 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2822 5285 L 2822 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2898 5285 L 2898 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2975 5285 L 2975 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3052 5285 L 3052 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3128 5285 L 3128 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3205 5285 L 3205 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3282 5285 L 3282 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 3358 5285 L 3358 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3435 5285 L 3435 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3512 5285 L 3512 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3588 5285 L 3588 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3665 5285 L 3665 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3742 5285 L 3742 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3818 5285 L 3818 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3895 5285 L 3895 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3972 5285 L 3972 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4049 5285 L 4049 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4125 5285 L 4125 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4202 5285 L 4202 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4279 5285 L 4279 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4355 5285 L 4355 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4432 5285 L 4432 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4509 5285 L 4509 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4585 5285 L 4585 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4662 5285 L 4662 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4739 5285 L 4739 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4815 5285 L 4815 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4892 5285 L 4892 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4969 5285 L 4969 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5046 5285 L 5046 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5122 5285 L 5122 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5199 5285 L 5199 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5276 5285 L 5276 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5352 5285 L 5352 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5429 5285 L 5429 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5506 5285 L 5506 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5582 5285 L 5582 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 5659 5285 L 5659 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5736 5285 L 5736 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5812 5285 L 5812 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5889 5285 L 5889 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5966 5285 L 5966 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6042 5285 L 6042 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6119 5285 L 6119 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6196 5285 L 6196 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6273 5285 L 6273 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6349 5285 L 6349 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 6426 5285 L 6426 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6503 5285 L 6503 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6579 5285 L 6579 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6656 5285 L 6656 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6733 5285 L 6733 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6809 5285 L 6809 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6886 5285 L 6886 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6963 5285 L 6963 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7039 5285 L 7039 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7116 5285 L 7116 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7193 5285 L 7193 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7270 5285 L 7270 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7346 5285 L 7346 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7423 5285 L 7423 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7500 5285 L 7500 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7576 5285 L 7576 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7653 5285 L 7653 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7730 5285 L 7730 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7806 5285 L 7806 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7883 5285 L 7883 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7960 5285 L 7960 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8036 5285 L 8036 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8113 5285 L 8113 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8190 5285 L 8190 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8266 5285 L 8266 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 751 84 L 751 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 828 84 L 828 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 904 84 L 904 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 981 84 L 981 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1058 84 L 1058 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1134 84 L 1134 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1211 84 L 1211 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1288 84 L 1288 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1364 84 L 1364 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1441 84 L 1441 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1518 84 L 1518 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1594 84 L 1594 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1671 84 L 1671 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1748 84 L 1748 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1825 84 L 1825 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1901 84 L 1901 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1978 84 L 1978 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2055 84 L 2055 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2131 84 L 2131 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2208 84 L 2208 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2285 84 L 2285 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2361 84 L 2361 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2438 84 L 2438 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2515 84 L 2515 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 2591 84 L 2591 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2668 84 L 2668 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2745 84 L 2745 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2822 84 L 2822 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2898 84 L 2898 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2975 84 L 2975 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3052 84 L 3052 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3128 84 L 3128 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3205 84 L 3205 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3282 84 L 3282 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 3358 84 L 3358 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3435 84 L 3435 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3512 84 L 3512 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3588 84 L 3588 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3665 84 L 3665 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3742 84 L 3742 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3818 84 L 3818 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3895 84 L 3895 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3972 84 L 3972 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4049 84 L 4049 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4125 84 L 4125 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4202 84 L 4202 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4279 84 L 4279 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4355 84 L 4355 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4432 84 L 4432 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4509 84 L 4509 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4585 84 L 4585 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4662 84 L 4662 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4739 84 L 4739 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4815 84 L 4815 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4892 84 L 4892 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4969 84 L 4969 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5046 84 L 5046 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5122 84 L 5122 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5199 84 L 5199 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5276 84 L 5276 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5352 84 L 5352 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5429 84 L 5429 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5506 84 L 5506 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5582 84 L 5582 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 5659 84 L 5659 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5736 84 L 5736 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5812 84 L 5812 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5889 84 L 5889 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5966 84 L 5966 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6042 84 L 6042 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6119 84 L 6119 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6196 84 L 6196 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6273 84 L 6273 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6349 84 L 6349 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 6426 84 L 6426 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6503 84 L 6503 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6579 84 L 6579 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6656 84 L 6656 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6733 84 L 6733 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6809 84 L 6809 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6886 84 L 6886 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6963 84 L 6963 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7039 84 L 7039 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7116 84 L 7116 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7193 84 L 7193 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7270 84 L 7270 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7346 84 L 7346 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7423 84 L 7423 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7500 84 L 7500 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7576 84 L 7576 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7653 84 L 7653 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7730 84 L 7730 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7806 84 L 7806 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7883 84 L 7883 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7960 84 L 7960 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8036 84 L 8036 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8113 84 L 8113 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8190 84 L 8190 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8266 84 L 8266 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 5113 L 716 5113 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4940 L 716 4940 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4768 L 716 4768 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4596 L 716 4596 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4424 L 716 4424 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4252 L 716 4252 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4079 L 716 4079 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3907 L 716 3907 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3735 L 716 3735 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 3563 L 758 3563 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3391 L 716 3391 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3218 L 716 3218 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3046 L 716 3046 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2874 L 716 2874 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2702 L 716 2702 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2529 L 716 2529 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2357 L 716 2357 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2185 L 716 2185 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2013 L 716 2013 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 1841 L 758 1841 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1668 L 716 1668 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1496 L 716 1496 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1324 L 716 1324 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1152 L 716 1152 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 980 L 716 980 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 807 L 716 807 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 635 L 716 635 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 463 L 716 463 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 291 L 716 291 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 119 L 758 119 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 5113 L 8301 5113 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4940 L 8301 4940 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4768 L 8301 4768 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4596 L 8301 4596 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4424 L 8301 4424 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4252 L 8301 4252 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4079 L 8301 4079 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3907 L 8301 3907 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3735 L 8301 3735 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 8343 3563 L 8259 3563 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3391 L 8301 3391 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3218 L 8301 3218 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3046 L 8301 3046 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2874 L 8301 2874 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2702 L 8301 2702 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2529 L 8301 2529 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2357 L 8301 2357 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2185 L 8301 2185 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2013 L 8301 2013 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 8343 1841 L 8259 1841 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1668 L 8301 1668 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1496 L 8301 1496 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1324 L 8301 1324 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1152 L 8301 1152 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 980 L 8301 980 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 807 L 8301 807 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 635 L 8301 635 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 463 L 8301 463 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 291 L 8301 291 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 8343 119 L 8259 119 " />
+<path fill="none" opacity="1.00000" stroke="#ff0000" stroke-width="14" d="M 674 5250 L 678 5250 L 682 5250 L 686 5250 L 690 5250 L 693 5250 L 697 5250 L 701 5250 L 705 5250 L 709 5250 L 713 5250 L 716 5250 L 720 5250 L 724 5250 L 728 5250 L 732 5250 L 736 5250 L 739 5250 L 743 5250 L 747 5250 L 751 5250 L 755 5250 L 759 5250 L 762 5250 L 766 5250 L 770 5250 L 774 5250 L 778 5250 L 782 5250 L 785 5250 L 789 5250 L 793 5250 L 797 5250 L 801 5250 L 805 5250 L 808 5250 L 812 5250 L 816 5250 L 820 5250 L 824 5250 L 827 5250 L 831 5250 L 835 5250 L 839 5250 L 843 5250 L 847 5250 L 850 5250 L 854 5250 L 858 5250 L 862 5250 L 866 5250 L 870 5250 L 873 5250 L 877 5250 L 881 5250 L 885 5250 L 889 5250 L 893 5250 L 896 5250 L 900 5250 L 904 5250 L 908 5250 L 912 5250 L 916 5250 L 919 5250 L 923 5250 L 927 5250 L 931 5250 L 935 5250 L 939 5250 L 942 5250 L 946 5250 L 950 5250 L 954 5250 L 958 5250 L 962 5250 L 965 5250 L 969 5250 L 973 5250 L 977 5250 L 981 5250 L 985 5250 L 988 5250 L 992 5250 L 996 5250 L 1000 5250 L 1004 5250 L 1008 5250 L 1011 5250 L 1015 5250 L 1019 5250 L 1023 5250 L 1027 5250 L 1031 5250 L 1034 5250 L 1038 5250 L 1042 5250 L 1046 5250 L 1050 5250 L 1054 5250 L 1057 5250 L 1061 5250 L 1065 5250 L 1069 5250 L 1073 5250 L 1077 5250 L 1080 5250 L 1084 5250 L 1088 5250 L 1092 5250 L 1096 5250 L 1100 5250 L 1103 5250 L 1107 5250 L 1111 5250 L 1115 5250 L 1119 5250 L 1123 5250 L 1126 5250 L 1130 5250 L 1134 5250 L 1138 5250 L 1142 5250 L 1146 5250 L 1149 5250 L 1153 5250 L 1157 5250 L 1161 5250 L 1165 5250 L 1169 5250 L 1172 5250 L 1176 5250 L 1180 5250 L 1184 5250 L 1188 5250 L 1192 5250 L 1195 5250 L 1199 5250 L 1203 5250 L 1207 5250 L 1211 5250 L 1215 5250 L 1218 5250 L 1222 5250 L 1226 5250 L 1230 5250 L 1234 5250 L 1238 5250 L 1241 5250 L 1245 5250 L 1249 5250 L 1253 5250 L 1257 5250 L 1261 5250 L 1264 5250 L 1268 5250 L 1272 5250 L 1276 5250 L 1280 5250 L 1284 5250 L 1287 5250 L 1291 5250 L 1295 5250 L 1299 5250 L 1303 5250 L 1307 5250 L 1310 5250 L 1314 5250 L 1318 5250 L 1322 5250 L 1326 5250 L 1330 5250 L 1333 5250 L 1337 5250 L 1341 5250 L 1345 5250 L 1349 5250 L 1353 5250 L 1356 5250 L 1360 5250 L 1364 5250 L 1368 5250 L 1372 5250 L 1376 5250 L 1379 5250 L 1383 5250 L 1387 5250 L 1391 5250 L 1395 5250 L 1399 5250 L 1402 5250 L 1406 5250 L 1410 5250 L 1414 5250 L 1418 5250 L 1422 5250 L 1425 5250 L 1429 5250 L 1433 5250 L 1437 5250 L 1441 5250 L 1445 5250 L 1448 5250 L 1452 5250 L 1456 5250 L 1460 5250 L 1464 5250 L 1468 5250 L 1471 5250 L 1475 5250 L 1479 5250 L 1483 5250 L 1487 5250 L 1491 5250 L 1494 5250 L 1498 5250 L 1502 5250 L 1506 5250 L 1510 5250 L 1514 5250 L 1517 5250 L 1521 5250 L 1525 5250 L 1529 5250 L 1533 5250 L 1537 5250 L 1540 5250 L 1544 5250 L 1548 5250 L 1552 5250 L 1556 5250 L 1560 5250 L 1563 5250 L 1567 5250 L 1571 5250 L 1575 5250 L 1579 5250 L 1583 5250 L 1586 5250 L 1590 5250 L 1594 5250 L 1598 5250 L 1602 5250 L 1606 5250 L 1609 5250 L 1613 5250 L 1617 5250 L 1621 5250 L 1625 5250 L 1629 5250 L 1632 5250 L 1636 5250 L 1640 5250 L 1644 5250 L 1648 5250 L 1652 5250 L 1655 5250 L 1659 5250 L 1663 5250 L 1667 5250 L 1671 5250 L 1674 5250 L 1678 5250 L 1682 5250 L 1686 5250 L 1690 5250 L 1694 5250 L 1697 5250 L 1701 5250 L 1705 5250 L 1709 5250 L 1713 5250 L 1717 5250 L 1720 5250 L 1724 5250 L 1728 5250 L 1732 5250 L 1736 5250 L 1740 5250 L 1743 5250 L 1747 5250 L 1751 5250 L 1755 5250 L 1759 5250 L 1763 5250 L 1766 5250 L 1770 5250 L 1774 5250 L 1778 5250 L 1782 5250 L 1786 5250 L 1789 5250 L 1793 5250 L 1797 5250 L 1801 5250 L 1805 5250 L 1809 5250 L 1812 5250 L 1816 5250 L 1820 5250 L 1824 5250 L 1828 5250 L 1832 5250 L 1835 5250 L 1839 5250 L 1843 5250 L 1847 5250 L 1851 5250 L 1855 5250 L 1858 5250 L 1862 5250 L 1866 5250 L 1870 5250 L 1874 5250 L 1878 5250 L 1881 5250 L 1885 5250 L 1889 5250 L 1893 5250 L 1897 5250 L 1901 5250 L 1904 5250 L 1908 5250 L 1912 5250 L 1916 5250 L 1920 5250 L 1924 5250 L 1927 5250 L 1931 5250 L 1935 5250 L 1939 5250 L 1943 5250 L 1947 5250 L 1950 5250 L 1954 5250 L 1958 5250 L 1962 5250 L 1966 5250 L 1970 5250 L 1973 5250 L 1977 5250 L 1981 5250 L 1985 5250 L 1989 5250 L 1993 5250 L 1996 5250 L 2000 5250 L 2004 5250 L 2008 5250 L 2012 5250 L 2016 5250 L 2019 5250 L 2023 5250 L 2027 5250 L 2031 5250 L 2035 5250 L 2039 5250 L 2042 5250 L 2046 5250 L 2050 5250 L 2054 5250 L 2058 5250 L 2062 5250 L 2065 5250 L 2069 5250 L 2073 5250 L 2077 5250 L 2081 5250 L 2085 5250 L 2088 5250 L 2092 5250 L 2096 5250 L 2100 5250 L 2104 5250 L 2108 5250 L 2111 5250 L 2115 5250 L 2119 5250 L 2123 5250 L 2127 5250 L 2131 5250 L 2134 5250 L 2138 5250 L 2142 5250 L 2146 5250 L 2150 5250 L 2154 5250 L 2157 5250 L 2161 5250 L 2165 5250 L 2169 5250 L 2173 5250 L 2177 5250 L 2180 5250 L 2184 5250 L 2188 5250 L 2192 5250 L 2196 5250 L 2200 5250 L 2203 5250 L 2207 5250 L 2211 5250 L 2215 5250 L 2219 5250 L 2223 5250 L 2226 5250 L 2230 5250 L 2234 5250 L 2238 5250 L 2242 5250 L 2246 5250 L 2249 5250 L 2253 5250 L 2257 5250 L 2261 5250 L 2265 5250 L 2269 5250 L 2272 5250 L 2276 5250 L 2280 5250 L 2284 5250 L 2288 5250 L 2292 5250 L 2295 5249 L 2299 5249 L 2303 5249 L 2307 5248 L 2311 5248 L 2315 5247 L 2318 5246 L 2322 5245 L 2326 5243 L 2330 5241 L 2334 5239 L 2338 5237 L 2341 5236 L 2345 5234 L 2349 5233 L 2353 5231 L 2357 5230 L 2361 5228 L 2364 5226 L 2368 5223 L 2372 5221 L 2376 5218 L 2380 5215 L 2384 5213 L 2387 5211 L 2391 5208 L 2395 5204 L 2399 5200 L 2403 5195 L 2407 5188 L 2410 5181 L 2414 5174 L 2418 5166 L 2422 5156 L 2426 5145 L 2430 5130 L 2433 5112 L 2437 5092 L 2441 5071 L 2445 5051 L 2449 5034 L 2453 5020 L 2456 5009 L 2460 4999 L 2464 4987 L 2468 4973 L 2472 4955 L 2476 4934 L 2479 4914 L 2483 4897 L 2487 4885 L 2491 4879 L 2495 4876 L 2499 4873 L 2502 4867 L 2506 4857 L 2510 4843 L 2514 4826 L 2518 4811 L 2521 4800 L 2525 4794 L 2529 4790 L 2533 4786 L 2537 4777 L 2541 4763 L 2544 4742 L 2548 4718 L 2552 4695 L 2556 4676 L 2560 4661 L 2564 4647 L 2567 4631 L 2571 4608 L 2575 4576 L 2579 4534 L 2583 4487 L 2587 4440 L 2590 4395 L 2594 4353 L 2598 4309 L 2602 4256 L 2606 4189 L 2610 4106 L 2613 4011 L 2617 3914 L 2621 3831 L 2625 3770 L 2629 3736 L 2633 3725 L 2636 3725 L 2640 3723 L 2644 3706 L 2648 3673 L 2652 3627 L 2656 3580 L 2659 3542 L 2663 3520 L 2667 3510 L 2671 3503 L 2675 3486 L 2679 3451 L 2682 3395 L 2686 3328 L 2690 3266 L 2694 3224 L 2698 3214 L 2702 3236 L 2705 3277 L 2709 3322 L 2713 3355 L 2717 3367 L 2721 3361 L 2725 3348 L 2728 3341 L 2732 3353 L 2736 3386 L 2740 3431 L 2744 3477 L 2748 3510 L 2751 3521 L 2755 3513 L 2759 3495 L 2763 3480 L 2767 3476 L 2771 3486 L 2774 3504 L 2778 3518 L 2782 3515 L 2786 3493 L 2790 3454 L 2794 3413 L 2797 3385 L 2801 3383 L 2805 3413 L 2809 3466 L 2813 3530 L 2817 3588 L 2820 3630 L 2824 3654 L 2828 3666 L 2832 3680 L 2836 3709 L 2840 3757 L 2843 3823 L 2847 3898 L 2851 3970 L 2855 4029 L 2859 4071 L 2863 4099 L 2866 4120 L 2870 4145 L 2874 4177 L 2878 4217 L 2882 4258 L 2886 4294 L 2889 4320 L 2893 4333 L 2897 4339 L 2901 4344 L 2905 4355 L 2909 4378 L 2912 4413 L 2916 4453 L 2920 4493 L 2924 4525 L 2928 4548 L 2932 4563 L 2935 4573 L 2939 4583 L 2943 4597 L 2947 4615 L 2951 4633 L 2955 4647 L 2958 4654 L 2962 4651 L 2966 4641 L 2970 4626 L 2974 4608 L 2978 4589 L 2981 4567 L 2985 4537 L 2989 4495 L 2993 4441 L 2997 4377 L 3001 4311 L 3004 4249 L 3008 4200 L 3012 4166 L 3016 4143 L 3020 4123 L 3024 4098 L 3027 4060 L 3031 4011 L 3035 3957 L 3039 3911 L 3043 3883 L 3047 3881 L 3050 3905 L 3054 3947 L 3058 3996 L 3062 4038 L 3066 4067 L 3070 4084 L 3073 4092 L 3077 4101 L 3081 4117 L 3085 4142 L 3089 4172 L 3093 4199 L 3096 4218 L 3100 4223 L 3104 4216 L 3108 4204 L 3112 4193 L 3116 4188 L 3119 4191 L 3123 4197 L 3127 4199 L 3131 4190 L 3135 4168 L 3139 4135 L 3142 4098 L 3146 4066 L 3150 4046 L 3154 4037 L 3158 4033 L 3162 4027 L 3165 4009 L 3169 3976 L 3173 3932 L 3177 3886 L 3181 3851 L 3185 3836 L 3188 3842 L 3192 3865 L 3196 3893 L 3200 3915 L 3204 3923 L 3208 3918 L 3211 3908 L 3215 3905 L 3219 3919 L 3223 3956 L 3227 4015 L 3231 4086 L 3234 4157 L 3238 4219 L 3242 4265 L 3246 4298 L 3250 4323 L 3254 4345 L 3257 4370 L 3261 4397 L 3265 4423 L 3269 4443 L 3273 4451 L 3277 4449 L 3280 4438 L 3284 4426 L 3288 4417 L 3292 4413 L 3296 4413 L 3300 4411 L 3303 4403 L 3307 4383 L 3311 4353 L 3315 4317 L 3319 4282 L 3323 4255 L 3326 4238 L 3330 4228 L 3334 4218 L 3338 4200 L 3342 4169 L 3346 4127 L 3349 4077 L 3353 4031 L 3357 3997 L 3361 3977 L 3365 3970 L 3368 3966 L 3372 3957 L 3376 3933 L 3380 3895 L 3384 3846 L 3388 3798 L 3391 3761 L 3395 3740 L 3399 3732 L 3403 3729 L 3407 3719 L 3411 3694 L 3414 3652 L 3418 3600 L 3422 3552 L 3426 3522 L 3430 3520 L 3434 3546 L 3437 3590 L 3441 3640 L 3445 3680 L 3449 3703 L 3453 3710 L 3457 3709 L 3460 3712 L 3464 3727 L 3468 3758 L 3472 3798 L 3476 3838 L 3480 3867 L 3483 3879 L 3487 3876 L 3491 3864 L 3495 3854 L 3499 3853 L 3503 3864 L 3506 3881 L 3510 3896 L 3514 3898 L 3518 3885 L 3522 3859 L 3526 3832 L 3529 3815 L 3533 3819 L 3537 3848 L 3541 3898 L 3545 3957 L 3549 4013 L 3552 4057 L 3556 4085 L 3560 4103 L 3564 4117 L 3568 4136 L 3572 4163 L 3575 4197 L 3579 4233 L 3583 4261 L 3587 4277 L 3591 4280 L 3595 4274 L 3598 4267 L 3602 4264 L 3606 4269 L 3610 4280 L 3614 4289 L 3618 4291 L 3621 4280 L 3625 4258 L 3629 4229 L 3633 4203 L 3637 4185 L 3641 4180 L 3644 4182 L 3648 4186 L 3652 4184 L 3656 4169 L 3660 4143 L 3664 4112 L 3667 4085 L 3671 4071 L 3675 4075 L 3679 4095 L 3683 4123 L 3687 4149 L 3690 4166 L 3694 4169 L 3698 4163 L 3702 4155 L 3706 4152 L 3710 4159 L 3713 4175 L 3717 4195 L 3721 4211 L 3725 4216 L 3729 4209 L 3733 4194 L 3736 4177 L 3740 4169 L 3744 4172 L 3748 4188 L 3752 4211 L 3756 4232 L 3759 4244 L 3763 4244 L 3767 4236 L 3771 4226 L 3775 4222 L 3779 4230 L 3782 4250 L 3786 4277 L 3790 4305 L 3794 4325 L 3798 4334 L 3802 4332 L 3805 4324 L 3809 4317 L 3813 4315 L 3817 4318 L 3821 4322 L 3825 4321 L 3828 4309 L 3832 4286 L 3836 4253 L 3840 4219 L 3844 4192 L 3848 4175 L 3851 4170 L 3855 4171 L 3859 4169 L 3863 4158 L 3867 4133 L 3871 4099 L 3874 4062 L 3878 4033 L 3882 4017 L 3886 4017 L 3890 4026 L 3894 4036 L 3897 4036 L 3901 4021 L 3905 3993 L 3909 3959 L 3913 3928 L 3917 3908 L 3920 3899 L 3924 3897 L 3928 3890 L 3932 3871 L 3936 3834 L 3940 3781 L 3943 3724 L 3947 3674 L 3951 3640 L 3955 3626 L 3959 3624 L 3963 3621 L 3966 3606 L 3970 3571 L 3974 3516 L 3978 3454 L 3982 3397 L 3986 3357 L 3989 3339 L 3993 3335 L 3997 3331 L 4001 3314 L 4005 3275 L 4009 3216 L 4012 3150 L 4016 3096 L 4020 3071 L 4024 3083 L 4028 3127 L 4032 3190 L 4035 3251 L 4039 3296 L 4043 3318 L 4047 3322 L 4051 3322 L 4055 3330 L 4058 3355 L 4062 3398 L 4066 3448 L 4070 3492 L 4074 3517 L 4078 3519 L 4081 3503 L 4085 3479 L 4089 3457 L 4093 3443 L 4097 3436 L 4101 3425 L 4104 3399 L 4108 3350 L 4112 3280 L 4116 3198 L 4120 3123 L 4124 3073 L 4127 3056 L 4131 3070 L 4135 3103 L 4139 3135 L 4143 3151 L 4147 3143 L 4150 3115 L 4154 3079 L 4158 3050 L 4162 3038 L 4166 3042 L 4170 3052 L 4173 3052 L 4177 3030 L 4181 2982 L 4185 2915 L 4189 2849 L 4192 2802 L 4196 2788 L 4200 2809 L 4204 2852 L 4208 2898 L 4212 2929 L 4215 2934 L 4219 2917 L 4223 2890 L 4227 2873 L 4231 2879 L 4235 2913 L 4238 2967 L 4242 3023 L 4246 3064 L 4250 3080 L 4254 3072 L 4258 3051 L 4261 3035 L 4265 3036 L 4269 3060 L 4273 3100 L 4277 3140 L 4281 3164 L 4284 3163 L 4288 3137 L 4292 3097 L 4296 3060 L 4300 3038 L 4304 3034 L 4307 3042 L 4311 3046 L 4315 3031 L 4319 2988 L 4323 2922 L 4327 2851 L 4330 2794 L 4334 2772 L 4338 2791 L 4342 2845 L 4346 2916 L 4350 2981 L 4353 3024 L 4357 3040 L 4361 3035 L 4365 3025 L 4369 3024 L 4373 3042 L 4376 3074 L 4380 3108 L 4384 3127 L 4388 3121 L 4392 3088 L 4396 3038 L 4399 2986 L 4403 2947 L 4407 2927 L 4411 2922 L 4415 2915 L 4419 2891 L 4422 2839 L 4426 2760 L 4430 2667 L 4434 2580 L 4438 2521 L 4442 2496 L 4445 2502 L 4449 2520 L 4453 2529 L 4457 2511 L 4461 2461 L 4465 2391 L 4468 2321 L 4472 2272 L 4476 2256 L 4480 2269 L 4484 2296 L 4488 2314 L 4491 2304 L 4495 2262 L 4499 2199 L 4503 2140 L 4507 2109 L 4511 2126 L 4514 2190 L 4518 2288 L 4522 2393 L 4526 2482 L 4530 2541 L 4534 2571 L 4537 2588 L 4541 2613 L 4545 2661 L 4549 2738 L 4553 2837 L 4557 2939 L 4560 3026 L 4564 3086 L 4568 3117 L 4572 3128 L 4576 3132 L 4580 3142 L 4583 3159 L 4587 3177 L 4591 3184 L 4595 3167 L 4599 3124 L 4603 3063 L 4606 2999 L 4610 2952 L 4614 2938 L 4618 2960 L 4622 3008 L 4626 3065 L 4629 3111 L 4633 3133 L 4637 3130 L 4641 3112 L 4645 3095 L 4649 3090 L 4652 3102 L 4656 3125 L 4660 3143 L 4664 3142 L 4668 3115 L 4672 3063 L 4675 3002 L 4679 2948 L 4683 2918 L 4687 2915 L 4691 2932 L 4695 2953 L 4698 2957 L 4702 2936 L 4706 2889 L 4710 2832 L 4714 2784 L 4718 2763 L 4721 2779 L 4725 2824 L 4729 2881 L 4733 2931 L 4737 2957 L 4741 2954 L 4744 2931 L 4748 2904 L 4752 2887 L 4756 2888 L 4760 2903 L 4764 2918 L 4767 2917 L 4771 2886 L 4775 2828 L 4779 2752 L 4783 2678 L 4787 2623 L 4790 2595 L 4794 2587 L 4798 2583 L 4802 2563 L 4806 2512 L 4810 2431 L 4813 2334 L 4817 2244 L 4821 2183 L 4825 2165 L 4829 2183 L 4833 2220 L 4836 2250 L 4840 2254 L 4844 2223 L 4848 2167 L 4852 2107 L 4856 2067 L 4859 2060 L 4863 2085 L 4867 2126 L 4871 2160 L 4875 2166 L 4879 2141 L 4882 2095 L 4886 2054 L 4890 2049 L 4894 2101 L 4898 2215 L 4902 2379 L 4905 2567 L 4909 2749 L 4913 2907 L 4917 3031 L 4921 3127 L 4925 3212 L 4928 3298 L 4932 3396 L 4936 3503 L 4940 3611 L 4944 3708 L 4948 3785 L 4951 3843 L 4955 3887 L 4959 3930 L 4963 3982 L 4967 4049 L 4971 4131 L 4974 4220 L 4978 4309 L 4982 4388 L 4986 4454 L 4990 4509 L 4994 4559 L 4997 4612 L 5001 4673 L 5005 4744 L 5009 4823 L 5013 4905 L 5017 4984 L 5020 5055 L 5024 5113 L 5028 5158 L 5032 5191 L 5036 5213 L 5039 5228 L 5043 5237 L 5047 5242 L 5051 5245 L 5055 5247 L 5059 5249 L 5062 5249 L 5066 5250 L 5070 5250 L 5074 5250 L 5078 5250 L 5082 5250 L 5085 5250 L 5089 5250 L 5093 5250 L 5097 5250 L 5101 5250 L 5105 5250 L 5108 5250 L 5112 5250 L 5116 5250 L 5120 5250 L 5124 5250 L 5128 5250 L 5131 5250 L 5135 5250 L 5139 5250 L 5143 5250 L 5147 5250 L 5151 5250 L 5154 5250 L 5158 5250 L 5162 5250 L 5166 5250 L 5170 5250 L 5174 5250 L 5177 5250 L 5181 5250 L 5185 5250 L 5189 5250 L 5193 5250 L 5197 5250 L 5200 5250 L 5204 5250 L 5208 5250 L 5212 5250 L 5216 5250 L 5220 5250 L 5223 5250 L 5227 5250 L 5231 5250 L 5235 5250 L 5239 5250 L 5243 5250 L 5246 5250 L 5250 5250 L 5254 5250 L 5258 5250 L 5262 5250 L 5266 5250 L 5269 5250 L 5273 5250 L 5277 5250 L 5281 5250 L 5285 5250 L 5289 5250 L 5292 5250 L 5296 5250 L 5300 5250 L 5304 5250 L 5308 5250 L 5312 5250 L 5315 5250 L 5319 5250 L 5323 5250 L 5327 5250 L 5331 5250 L 5335 5250 L 5338 5250 L 5342 5250 L 5346 5250 L 5350 5250 L 5354 5250 L 5358 5250 L 5361 5250 L 5365 5250 L 5369 5250 L 5373 5250 L 5377 5250 L 5381 5250 L 5384 5250 L 5388 5250 L 5392 5250 L 5396 5250 L 5400 5250 L 5404 5250 L 5407 5250 L 5411 5250 L 5415 5250 L 5419 5250 L 5423 5250 L 5427 5250 L 5430 5250 L 5434 5250 L 5438 5250 L 5442 5250 L 5446 5250 L 5450 5250 L 5453 5250 L 5457 5250 L 5461 5250 L 5465 5250 L 5469 5250 L 5473 5250 L 5476 5250 L 5480 5250 L 5484 5250 L 5488 5250 L 5492 5250 L 5496 5250 L 5499 5250 L 5503 5250 L 5507 5250 L 5511 5250 L 5515 5250 L 5519 5250 L 5522 5250 L 5526 5250 L 5530 5250 L 5534 5250 L 5538 5250 L 5542 5250 L 5545 5250 L 5549 5250 L 5553 5250 L 5557 5250 L 5561 5250 L 5565 5250 L 5568 5250 L 5572 5250 L 5576 5250 L 5580 5250 L 5584 5250 L 5588 5250 L 5591 5250 L 5595 5250 L 5599 5250 L 5603 5250 L 5607 5250 L 5611 5250 L 5614 5250 L 5618 5250 L 5622 5250 L 5626 5250 L 5630 5250 L 5634 5250 L 5637 5250 L 5641 5250 L 5645 5250 L 5649 5250 L 5653 5250 L 5657 5250 L 5660 5250 L 5664 5250 L 5668 5250 L 5672 5250 L 5676 5250 L 5680 5250 L 5683 5250 L 5687 5250 L 5691 5250 L 5695 5250 L 5699 5250 L 5703 5250 L 5706 5250 L 5710 5250 L 5714 5250 L 5718 5250 L 5722 5250 L 5726 5250 L 5729 5250 L 5733 5250 L 5737 5250 L 5741 5250 L 5745 5250 L 5749 5250 L 5752 5250 L 5756 5250 L 5760 5250 L 5764 5250 L 5768 5250 L 5772 5250 L 5775 5250 L 5779 5250 L 5783 5250 L 5787 5250 L 5791 5250 L 5795 5250 L 5798 5250 L 5802 5250 L 5806 5250 L 5810 5250 L 5814 5250 L 5818 5250 L 5821 5250 L 5825 5250 L 5829 5250 L 5833 5250 L 5837 5250 L 5841 5250 L 5844 5250 L 5848 5250 L 5852 5250 L 5856 5250 L 5860 5250 L 5864 5250 L 5867 5250 L 5871 5250 L 5875 5250 L 5879 5250 L 5883 5250 L 5886 5250 L 5890 5250 L 5894 5250 L 5898 5250 L 5902 5250 L 5906 5250 L 5909 5250 L 5913 5250 L 5917 5250 L 5921 5250 L 5925 5250 L 5929 5250 L 5932 5250 L 5936 5250 L 5940 5250 L 5944 5250 L 5948 5250 L 5952 5250 L 5955 5250 L 5959 5250 L 5963 5250 L 5967 5250 L 5971 5250 L 5975 5250 L 5978 5250 L 5982 5250 L 5986 5250 L 5990 5250 L 5994 5250 L 5998 5250 L 6001 5250 L 6005 5250 L 6009 5250 L 6013 5250 L 6017 5250 L 6021 5250 L 6024 5250 L 6028 5250 L 6032 5250 L 6036 5250 L 6040 5250 L 6044 5250 L 6047 5250 L 6051 5250 L 6055 5250 L 6059 5250 L 6063 5250 L 6067 5250 L 6070 5250 L 6074 5250 L 6078 5250 L 6082 5250 L 6086 5250 L 6090 5250 L 6093 5250 L 6097 5250 L 6101 5250 L 6105 5250 L 6109 5250 L 6113 5250 L 6116 5250 L 6120 5250 L 6124 5250 L 6128 5250 L 6132 5250 L 6136 5250 L 6139 5250 L 6143 5250 L 6147 5250 L 6151 5250 L 6155 5250 L 6159 5250 L 6162 5250 L 6166 5250 L 6170 5250 L 6174 5250 L 6178 5250 L 6182 5250 L 6185 5250 L 6189 5250 L 6193 5250 L 6197 5250 L 6201 5250 L 6205 5250 L 6208 5250 L 6212 5250 L 6216 5250 L 6220 5250 L 6224 5250 L 6228 5250 L 6231 5250 L 6235 5250 L 6239 5250 L 6243 5250 L 6247 5250 L 6251 5250 L 6254 5250 L 6258 5250 L 6262 5250 L 6266 5250 L 6270 5250 L 6274 5250 L 6277 5250 L 6281 5250 L 6285 5250 L 6289 5250 L 6293 5250 L 6297 5250 L 6300 5250 L 6304 5250 L 6308 5249 L 6312 5249 L 6316 5249 L 6320 5249 L 6323 5249 L 6327 5248 L 6331 5248 L 6335 5248 L 6339 5247 L 6343 5247 L 6346 5246 L 6350 5246 L 6354 5246 L 6358 5245 L 6362 5245 L 6366 5245 L 6369 5244 L 6373 5244 L 6377 5243 L 6381 5243 L 6385 5242 L 6389 5242 L 6392 5241 L 6396 5241 L 6400 5240 L 6404 5240 L 6408 5239 L 6412 5238 L 6415 5237 L 6419 5237 L 6423 5236 L 6427 5236 L 6431 5236 L 6435 5237 L 6438 5237 L 6442 5238 L 6446 5239 L 6450 5239 L 6454 5239 L 6458 5240 L 6461 5240 L 6465 5241 L 6469 5241 L 6473 5242 L 6477 5243 L 6481 5244 L 6484 5245 L 6488 5245 L 6492 5246 L 6496 5246 L 6500 5247 L 6504 5247 L 6507 5248 L 6511 5248 L 6515 5249 L 6519 5249 L 6523 5250 L 6527 5250 L 6530 5250 L 6534 5250 L 6538 5250 L 6542 5250 L 6546 5250 L 6550 5250 L 6553 5250 L 6557 5250 L 6561 5250 L 6565 5250 L 6569 5250 L 6573 5250 L 6576 5250 L 6580 5250 L 6584 5250 L 6588 5250 L 6592 5250 L 6596 5250 L 6599 5250 L 6603 5250 L 6607 5250 L 6611 5250 L 6615 5250 L 6619 5250 L 6622 5250 L 6626 5250 L 6630 5250 L 6634 5250 L 6638 5250 L 6642 5250 L 6645 5250 L 6649 5250 L 6653 5250 L 6657 5250 L 6661 5250 L 6665 5250 L 6668 5250 L 6672 5250 L 6676 5250 L 6680 5250 L 6684 5250 L 6688 5250 L 6691 5250 L 6695 5250 L 6699 5250 L 6703 5250 L 6707 5250 L 6711 5250 L 6714 5250 L 6718 5250 L 6722 5250 L 6726 5250 L 6730 5250 L 6733 5250 L 6737 5250 L 6741 5250 L 6745 5250 L 6749 5250 L 6753 5250 L 6756 5250 L 6760 5250 L 6764 5250 L 6768 5250 L 6772 5250 L 6776 5250 L 6779 5250 L 6783 5250 L 6787 5250 L 6791 5250 L 6795 5250 L 6799 5250 L 6802 5250 L 6806 5250 L 6810 5250 L 6814 5250 L 6818 5250 L 6822 5250 L 6825 5250 L 6829 5250 L 6833 5250 L 6837 5250 L 6841 5250 L 6845 5250 L 6848 5250 L 6852 5250 L 6856 5250 L 6860 5250 L 6864 5250 L 6868 5250 L 6871 5250 L 6875 5250 L 6879 5250 L 6883 5250 L 6887 5250 L 6891 5250 L 6894 5250 L 6898 5250 L 6902 5250 L 6906 5250 L 6910 5250 L 6914 5250 L 6917 5250 L 6921 5250 L 6925 5250 L 6929 5250 L 6933 5250 L 6937 5250 L 6940 5250 L 6944 5250 L 6948 5250 L 6952 5250 L 6956 5250 L 6960 5250 L 6963 5250 L 6967 5250 L 6971 5250 L 6975 5250 L 6979 5250 L 6983 5250 L 6986 5250 L 6990 5250 L 6994 5250 L 6998 5250 L 7002 5250 L 7006 5250 L 7009 5250 L 7013 5250 L 7017 5250 L 7021 5250 L 7025 5250 L 7029 5250 L 7032 5250 L 7036 5250 L 7040 5250 L 7044 5250 L 7048 5250 L 7052 5250 L 7055 5250 L 7059 5250 L 7063 5250 L 7067 5250 L 7071 5250 L 7075 5250 L 7078 5250 L 7082 5250 L 7086 5250 L 7090 5250 L 7094 5250 L 7098 5250 L 7101 5250 L 7105 5250 L 7109 5250 L 7113 5250 L 7117 5250 L 7121 5250 L 7124 5250 L 7128 5250 L 7132 5250 L 7136 5250 L 7140 5250 L 7144 5250 L 7147 5250 L 7151 5250 L 7155 5250 L 7159 5250 L 7163 5250 L 7167 5250 L 7170 5250 L 7174 5250 L 7178 5250 L 7182 5250 L 7186 5250 L 7190 5250 L 7193 5250 L 7197 5250 L 7201 5250 L 7205 5250 L 7209 5250 L 7213 5250 L 7216 5250 L 7220 5250 L 7224 5250 L 7228 5250 L 7232 5250 L 7236 5250 L 7239 5250 L 7243 5250 L 7247 5250 L 7251 5250 L 7255 5250 L 7259 5250 L 7262 5250 L 7266 5250 L 7270 5250 L 7274 5250 L 7278 5250 L 7282 5250 L 7285 5250 L 7289 5250 L 7293 5250 L 7297 5249 L 7301 5249 L 7305 5249 L 7308 5249 L 7312 5249 L 7316 5248 L 7320 5248 L 7324 5248 L 7328 5247 L 7331 5247 L 7335 5247 L 7339 5247 L 7343 5248 L 7347 5248 L 7351 5248 L 7354 5248 L 7358 5248 L 7362 5248 L 7366 5249 L 7370 5249 L 7374 5249 L 7377 5249 L 7381 5249 L 7385 5250 L 7389 5250 L 7393 5250 L 7397 5250 L 7400 5250 L 7404 5250 L 7408 5250 L 7412 5250 L 7416 5250 L 7420 5250 L 7423 5250 L 7427 5250 L 7431 5250 L 7435 5250 L 7439 5250 L 7443 5250 L 7446 5250 L 7450 5250 L 7454 5250 L 7458 5250 L 7462 5250 L 7466 5250 L 7469 5250 L 7473 5250 L 7477 5250 L 7481 5250 L 7485 5250 L 7489 5250 L 7492 5250 L 7496 5250 L 7500 5250 L 7504 5250 L 7508 5250 L 7512 5250 L 7515 5250 L 7519 5250 L 7523 5250 L 7527 5250 L 7531 5250 L 7535 5250 L 7538 5250 L 7542 5250 L 7546 5250 L 7550 5250 L 7554 5250 L 7557 5250 L 7561 5250 L 7565 5250 L 7569 5250 L 7573 5250 L 7577 5250 L 7580 5250 L 7584 5250 L 7588 5250 L 7592 5250 L 7596 5250 L 7600 5250 L 7603 5250 L 7607 5250 L 7611 5250 L 7615 5250 L 7619 5250 L 7623 5250 L 7626 5250 L 7630 5250 L 7634 5250 L 7638 5250 L 7642 5250 L 7646 5250 L 7649 5250 L 7653 5250 L 7657 5250 L 7661 5250 L 7665 5250 L 7669 5250 L 7672 5250 L 7676 5250 L 7680 5250 L 7684 5250 L 7688 5250 L 7692 5250 L 7695 5250 L 7699 5250 L 7703 5250 L 7707 5250 L 7711 5250 L 7715 5250 L 7718 5250 L 7722 5250 L 7726 5250 L 7730 5250 L 7734 5250 L 7738 5250 L 7741 5250 L 7745 5250 L 7749 5250 L 7753 5250 L 7757 5250 L 7761 5250 L 7764 5250 L 7768 5250 L 7772 5250 L 7776 5250 L 7780 5250 L 7784 5250 L 7787 5250 L 7791 5250 L 7795 5250 L 7799 5250 L 7803 5250 L 7807 5250 L 7810 5250 L 7814 5250 L 7818 5250 L 7822 5250 L 7826 5250 L 7830 5250 L 7833 5250 L 7837 5250 L 7841 5250 L 7845 5250 L 7849 5250 L 7853 5250 L 7856 5250 L 7860 5250 L 7864 5250 L 7868 5250 L 7872 5250 L 7876 5250 L 7879 5250 L 7883 5250 L 7887 5250 L 7891 5250 L 7895 5250 L 7899 5250 L 7902 5250 L 7906 5250 L 7910 5250 L 7914 5250 L 7918 5250 L 7922 5250 L 7925 5250 L 7929 5250 L 7933 5250 L 7937 5250 L 7941 5250 L 7945 5250 L 7948 5250 L 7952 5250 L 7956 5250 L 7960 5250 L 7964 5250 L 7968 5250 L 7971 5250 L 7975 5250 L 7979 5250 L 7983 5250 L 7987 5250 L 7991 5250 L 7994 5250 L 7998 5250 L 8002 5250 L 8006 5250 L 8010 5250 L 8014 5250 L 8017 5250 L 8021 5250 L 8025 5250 L 8029 5250 L 8033 5250 L 8037 5250 L 8040 5250 L 8044 5250 L 8048 5250 L 8052 5250 L 8056 5250 L 8060 5250 L 8063 5250 L 8067 5250 L 8071 5250 L 8075 5250 L 8079 5250 L 8083 5250 L 8086 5250 L 8090 5250 L 8094 5250 L 8098 5250 L 8102 5250 L 8106 5250 L 8109 5250 L 8113 5250 L 8117 5250 L 8121 5250 L 8125 5250 L 8129 5250 L 8132 5250 L 8136 5250 L 8140 5250 L 8144 5250 L 8148 5250 L 8152 5250 L 8155 5250 L 8159 5250 L 8163 5250 L 8167 5250 L 8171 5250 L 8175 5250 L 8178 5250 L 8182 5250 L 8186 5250 L 8190 5250 L 8194 5250 L 8198 5250 L 8201 5250 L 8205 5250 L 8209 5250 L 8213 5250 L 8217 5250 L 8221 5250 L 8224 5250 L 8228 5250 L 8232 5250 L 8236 5250 L 8240 5250 L 8244 5250 L 8247 5250 L 8251 5250 L 8255 5250 L 8259 5250 L 8263 5250 L 8267 5250 L 8270 5250 L 8274 5250 L 8278 5250 L 8282 5250 L 8286 5250 L 8290 5250 L 8293 5250 L 8297 5250 L 8301 5250 L 8305 5250 L 8309 5250 L 8313 5250 L 8316 5250 L 8320 5250 L 8324 5250 L 8328 5250 L 8332 5250 L 8336 5250 L 8339 5250 L 8343 5250 " />
+<path fill="none" opacity="1.00000" stroke="#800000" stroke-width="35" d="M 7347 564 L 7879 564 " />
+<path fill="none" opacity="1.00000" stroke="#ff0000" stroke-width="35" d="M 7347 829 L 7879 829 " />
+<text x="1058" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-14
+</text>
+<text x="1825" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-12
+</text>
+<text x="2591" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-10
+</text>
+<text x="3358" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-8
+</text>
+<text x="4125" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-6
+</text>
+<text x="4892" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-4
+</text>
+<text x="5659" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-2
+</text>
+<text x="6426" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+0
+</text>
+<text x="7193" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+2
+</text>
+<text x="7960" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+4
+</text>
+<text x="649" y="3616" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+0.5
+</text>
+<text x="649" y="1894" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+1.0
+</text>
+<text x="649" y="172" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+1.5
+</text>
+<text x="4509" y="5887" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+E [t]
+</text>
+<text x="202" y="2684" transform="rotate(-90 202,2684)" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+
+</text>
+<text x="7241" y="634" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+FPLO
+</text>
+<text x="7241" y="900" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+Quanty
+</text>
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 5285 L 674 84 L 8343 84 L 8343 5285 Z " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 5250 L 8343 5250 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 6426 5482 L 6426 59 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 751 5285 L 751 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 828 5285 L 828 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 904 5285 L 904 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 981 5285 L 981 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1058 5285 L 1058 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1134 5285 L 1134 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1211 5285 L 1211 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1288 5285 L 1288 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1364 5285 L 1364 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1441 5285 L 1441 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1518 5285 L 1518 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1594 5285 L 1594 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1671 5285 L 1671 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1748 5285 L 1748 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1825 5285 L 1825 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1901 5285 L 1901 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1978 5285 L 1978 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2055 5285 L 2055 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2131 5285 L 2131 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2208 5285 L 2208 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2285 5285 L 2285 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2361 5285 L 2361 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2438 5285 L 2438 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2515 5285 L 2515 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 2591 5285 L 2591 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2668 5285 L 2668 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2745 5285 L 2745 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2822 5285 L 2822 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2898 5285 L 2898 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2975 5285 L 2975 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3052 5285 L 3052 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3128 5285 L 3128 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3205 5285 L 3205 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3282 5285 L 3282 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 3358 5285 L 3358 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3435 5285 L 3435 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3512 5285 L 3512 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3588 5285 L 3588 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3665 5285 L 3665 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3742 5285 L 3742 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3818 5285 L 3818 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3895 5285 L 3895 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3972 5285 L 3972 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4049 5285 L 4049 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4125 5285 L 4125 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4202 5285 L 4202 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4279 5285 L 4279 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4355 5285 L 4355 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4432 5285 L 4432 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4509 5285 L 4509 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4585 5285 L 4585 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4662 5285 L 4662 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4739 5285 L 4739 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4815 5285 L 4815 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4892 5285 L 4892 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4969 5285 L 4969 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5046 5285 L 5046 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5122 5285 L 5122 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5199 5285 L 5199 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5276 5285 L 5276 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5352 5285 L 5352 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5429 5285 L 5429 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5506 5285 L 5506 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5582 5285 L 5582 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 5659 5285 L 5659 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5736 5285 L 5736 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5812 5285 L 5812 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5889 5285 L 5889 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5966 5285 L 5966 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6042 5285 L 6042 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6119 5285 L 6119 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6196 5285 L 6196 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6273 5285 L 6273 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6349 5285 L 6349 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 6426 5285 L 6426 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6503 5285 L 6503 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6579 5285 L 6579 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6656 5285 L 6656 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6733 5285 L 6733 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6809 5285 L 6809 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6886 5285 L 6886 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6963 5285 L 6963 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7039 5285 L 7039 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7116 5285 L 7116 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7193 5285 L 7193 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7270 5285 L 7270 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7346 5285 L 7346 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7423 5285 L 7423 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7500 5285 L 7500 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7576 5285 L 7576 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7653 5285 L 7653 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7730 5285 L 7730 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7806 5285 L 7806 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7883 5285 L 7883 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7960 5285 L 7960 5201 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8036 5285 L 8036 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8113 5285 L 8113 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8190 5285 L 8190 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8266 5285 L 8266 5243 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 751 84 L 751 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 828 84 L 828 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 904 84 L 904 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 981 84 L 981 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1058 84 L 1058 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1134 84 L 1134 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1211 84 L 1211 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1288 84 L 1288 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1364 84 L 1364 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1441 84 L 1441 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1518 84 L 1518 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1594 84 L 1594 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1671 84 L 1671 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1748 84 L 1748 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 1825 84 L 1825 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1901 84 L 1901 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 1978 84 L 1978 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2055 84 L 2055 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2131 84 L 2131 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2208 84 L 2208 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2285 84 L 2285 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2361 84 L 2361 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2438 84 L 2438 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2515 84 L 2515 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 2591 84 L 2591 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2668 84 L 2668 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2745 84 L 2745 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2822 84 L 2822 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2898 84 L 2898 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 2975 84 L 2975 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3052 84 L 3052 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3128 84 L 3128 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3205 84 L 3205 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3282 84 L 3282 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 3358 84 L 3358 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3435 84 L 3435 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3512 84 L 3512 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3588 84 L 3588 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3665 84 L 3665 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3742 84 L 3742 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3818 84 L 3818 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3895 84 L 3895 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 3972 84 L 3972 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4049 84 L 4049 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4125 84 L 4125 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4202 84 L 4202 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4279 84 L 4279 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4355 84 L 4355 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4432 84 L 4432 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4509 84 L 4509 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4585 84 L 4585 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4662 84 L 4662 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4739 84 L 4739 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4815 84 L 4815 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 4892 84 L 4892 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 4969 84 L 4969 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5046 84 L 5046 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5122 84 L 5122 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5199 84 L 5199 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5276 84 L 5276 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5352 84 L 5352 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5429 84 L 5429 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5506 84 L 5506 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5582 84 L 5582 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 5659 84 L 5659 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5736 84 L 5736 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5812 84 L 5812 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5889 84 L 5889 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 5966 84 L 5966 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6042 84 L 6042 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6119 84 L 6119 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6196 84 L 6196 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6273 84 L 6273 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6349 84 L 6349 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 6426 84 L 6426 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6503 84 L 6503 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6579 84 L 6579 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6656 84 L 6656 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6733 84 L 6733 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6809 84 L 6809 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6886 84 L 6886 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 6963 84 L 6963 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7039 84 L 7039 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7116 84 L 7116 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7193 84 L 7193 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7270 84 L 7270 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7346 84 L 7346 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7423 84 L 7423 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7500 84 L 7500 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7576 84 L 7576 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7653 84 L 7653 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7730 84 L 7730 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7806 84 L 7806 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 7883 84 L 7883 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 7960 84 L 7960 168 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8036 84 L 8036 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8113 84 L 8113 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8190 84 L 8190 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8266 84 L 8266 126 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 5113 L 716 5113 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4940 L 716 4940 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4768 L 716 4768 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4596 L 716 4596 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4424 L 716 4424 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4252 L 716 4252 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 4079 L 716 4079 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3907 L 716 3907 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3735 L 716 3735 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 3563 L 758 3563 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3391 L 716 3391 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3218 L 716 3218 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 3046 L 716 3046 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2874 L 716 2874 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2702 L 716 2702 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2529 L 716 2529 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2357 L 716 2357 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2185 L 716 2185 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 2013 L 716 2013 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 1841 L 758 1841 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1668 L 716 1668 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1496 L 716 1496 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1324 L 716 1324 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 1152 L 716 1152 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 980 L 716 980 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 807 L 716 807 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 635 L 716 635 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 463 L 716 463 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 674 291 L 716 291 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 674 119 L 758 119 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 5113 L 8301 5113 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4940 L 8301 4940 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4768 L 8301 4768 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4596 L 8301 4596 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4424 L 8301 4424 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4252 L 8301 4252 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 4079 L 8301 4079 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3907 L 8301 3907 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3735 L 8301 3735 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 8343 3563 L 8259 3563 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3391 L 8301 3391 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3218 L 8301 3218 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 3046 L 8301 3046 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2874 L 8301 2874 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2702 L 8301 2702 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2529 L 8301 2529 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2357 L 8301 2357 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2185 L 8301 2185 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 2013 L 8301 2013 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 8343 1841 L 8259 1841 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1668 L 8301 1668 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1496 L 8301 1496 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1324 L 8301 1324 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 1152 L 8301 1152 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 980 L 8301 980 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 807 L 8301 807 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 635 L 8301 635 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 463 L 8301 463 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="4" d="M 8343 291 L 8301 291 " />
+<path fill="none" opacity="1.00000" stroke="#000000" stroke-width="7" d="M 8343 119 L 8259 119 " />
+<path fill="none" opacity="1.00000" stroke="#800000" stroke-width="35" d="M 674 5250 L 678 5250 L 682 5250 L 686 5250 L 690 5250 L 693 5250 L 697 5250 L 701 5250 L 705 5250 L 709 5250 L 713 5250 L 716 5250 L 720 5250 L 724 5250 L 728 5250 L 732 5250 L 736 5250 L 739 5250 L 743 5250 L 747 5250 L 751 5250 L 755 5250 L 759 5250 L 762 5250 L 766 5250 L 770 5250 L 774 5250 L 778 5250 L 782 5250 L 785 5250 L 789 5250 L 793 5250 L 797 5250 L 801 5250 L 805 5250 L 808 5250 L 812 5250 L 816 5250 L 820 5250 L 824 5250 L 827 5250 L 831 5250 L 835 5250 L 839 5250 L 843 5250 L 847 5250 L 850 5250 L 854 5250 L 858 5250 L 862 5250 L 866 5250 L 870 5250 L 873 5250 L 877 5250 L 881 5250 L 885 5250 L 889 5250 L 893 5250 L 896 5250 L 900 5250 L 904 5250 L 908 5250 L 912 5250 L 916 5250 L 919 5250 L 923 5250 L 927 5250 L 931 5250 L 935 5250 L 939 5250 L 942 5250 L 946 5250 L 950 5250 L 954 5250 L 958 5250 L 962 5250 L 965 5250 L 969 5250 L 973 5250 L 977 5250 L 981 5250 L 985 5250 L 988 5250 L 992 5250 L 996 5250 L 1000 5250 L 1004 5250 L 1008 5250 L 1011 5250 L 1015 5250 L 1019 5250 L 1023 5250 L 1027 5250 L 1031 5250 L 1034 5250 L 1038 5250 L 1042 5250 L 1046 5250 L 1050 5250 L 1054 5250 L 1057 5250 L 1061 5250 L 1065 5250 L 1069 5250 L 1073 5250 L 1077 5250 L 1080 5250 L 1084 5250 L 1088 5250 L 1092 5250 L 1096 5250 L 1100 5250 L 1103 5250 L 1107 5250 L 1111 5250 L 1115 5250 L 1119 5250 L 1123 5250 L 1126 5250 L 1130 5250 L 1134 5250 L 1138 5250 L 1142 5250 L 1146 5250 L 1149 5250 L 1153 5250 L 1157 5250 L 1161 5250 L 1165 5250 L 1169 5250 L 1172 5250 L 1176 5250 L 1180 5250 L 1184 5250 L 1188 5250 L 1192 5250 L 1195 5250 L 1199 5250 L 1203 5250 L 1207 5250 L 1211 5250 L 1215 5250 L 1218 5250 L 1222 5250 L 1226 5250 L 1230 5250 L 1234 5250 L 1238 5250 L 1241 5250 L 1245 5250 L 1249 5250 L 1253 5250 L 1257 5250 L 1261 5250 L 1264 5250 L 1268 5250 L 1272 5250 L 1276 5250 L 1280 5250 L 1284 5250 L 1287 5250 L 1291 5250 L 1295 5250 L 1299 5250 L 1303 5250 L 1307 5250 L 1310 5250 L 1314 5250 L 1318 5250 L 1322 5250 L 1326 5250 L 1330 5250 L 1333 5250 L 1337 5250 L 1341 5250 L 1345 5250 L 1349 5250 L 1353 5250 L 1356 5250 L 1360 5250 L 1364 5250 L 1368 5250 L 1372 5250 L 1376 5250 L 1379 5250 L 1383 5250 L 1387 5250 L 1391 5250 L 1395 5250 L 1399 5250 L 1402 5250 L 1406 5250 L 1410 5250 L 1414 5250 L 1418 5250 L 1422 5250 L 1425 5250 L 1429 5250 L 1433 5250 L 1437 5250 L 1441 5250 L 1445 5250 L 1448 5250 L 1452 5250 L 1456 5250 L 1460 5250 L 1464 5250 L 1468 5250 L 1471 5250 L 1475 5250 L 1479 5250 L 1483 5250 L 1487 5250 L 1491 5250 L 1494 5250 L 1498 5250 L 1502 5250 L 1506 5250 L 1510 5250 L 1514 5250 L 1517 5250 L 1521 5250 L 1525 5250 L 1529 5250 L 1533 5250 L 1537 5250 L 1540 5250 L 1544 5250 L 1548 5250 L 1552 5250 L 1556 5250 L 1560 5250 L 1563 5250 L 1567 5250 L 1571 5250 L 1575 5250 L 1579 5250 L 1583 5250 L 1586 5250 L 1590 5250 L 1594 5250 L 1598 5250 L 1602 5250 L 1606 5250 L 1609 5250 L 1613 5250 L 1617 5250 L 1621 5250 L 1625 5250 L 1629 5250 L 1632 5250 L 1636 5250 L 1640 5250 L 1644 5250 L 1648 5250 L 1652 5250 L 1655 5250 L 1659 5250 L 1663 5250 L 1667 5250 L 1671 5250 L 1674 5250 L 1678 5250 L 1682 5250 L 1686 5250 L 1690 5250 L 1694 5250 L 1697 5250 L 1701 5250 L 1705 5250 L 1709 5250 L 1713 5250 L 1717 5250 L 1720 5250 L 1724 5250 L 1728 5250 L 1732 5250 L 1736 5250 L 1740 5250 L 1743 5250 L 1747 5250 L 1751 5250 L 1755 5250 L 1759 5250 L 1763 5250 L 1766 5250 L 1770 5250 L 1774 5250 L 1778 5250 L 1782 5250 L 1786 5250 L 1789 5250 L 1793 5250 L 1797 5250 L 1801 5250 L 1805 5250 L 1809 5250 L 1812 5250 L 1816 5250 L 1820 5250 L 1824 5250 L 1828 5250 L 1832 5250 L 1835 5250 L 1839 5250 L 1843 5250 L 1847 5250 L 1851 5250 L 1855 5250 L 1858 5250 L 1862 5250 L 1866 5250 L 1870 5250 L 1874 5250 L 1878 5250 L 1881 5250 L 1885 5250 L 1889 5250 L 1893 5250 L 1897 5250 L 1901 5250 L 1904 5250 L 1908 5250 L 1912 5250 L 1916 5250 L 1920 5250 L 1924 5250 L 1927 5250 L 1931 5250 L 1935 5250 L 1939 5250 L 1943 5250 L 1947 5250 L 1950 5250 L 1954 5250 L 1958 5250 L 1962 5250 L 1966 5250 L 1970 5250 L 1973 5250 L 1977 5250 L 1981 5250 L 1985 5250 L 1989 5250 L 1993 5250 L 1996 5250 L 2000 5250 L 2004 5250 L 2008 5250 L 2012 5250 L 2016 5250 L 2019 5250 L 2023 5250 L 2027 5250 L 2031 5250 L 2035 5250 L 2039 5250 L 2042 5250 L 2046 5250 L 2050 5250 L 2054 5250 L 2058 5250 L 2062 5250 L 2065 5250 L 2069 5250 L 2073 5250 L 2077 5250 L 2081 5250 L 2085 5250 L 2088 5250 L 2092 5250 L 2096 5250 L 2100 5250 L 2104 5250 L 2108 5250 L 2111 5250 L 2115 5250 L 2119 5250 L 2123 5250 L 2127 5250 L 2131 5250 L 2134 5250 L 2138 5250 L 2142 5250 L 2146 5250 L 2150 5250 L 2154 5250 L 2157 5250 L 2161 5250 L 2165 5250 L 2169 5250 L 2173 5250 L 2177 5250 L 2180 5250 L 2184 5250 L 2188 5250 L 2192 5250 L 2196 5250 L 2200 5250 L 2203 5250 L 2207 5250 L 2211 5250 L 2215 5250 L 2219 5250 L 2223 5250 L 2226 5250 L 2230 5250 L 2234 5250 L 2238 5250 L 2242 5250 L 2246 5250 L 2249 5250 L 2253 5250 L 2257 5250 L 2261 5250 L 2265 5250 L 2269 5250 L 2272 5250 L 2276 5250 L 2280 5250 L 2284 5250 L 2288 5250 L 2292 5250 L 2295 5250 L 2299 5250 L 2303 5250 L 2307 5249 L 2311 5249 L 2315 5248 L 2318 5247 L 2322 5246 L 2326 5244 L 2330 5243 L 2334 5241 L 2338 5240 L 2341 5238 L 2345 5236 L 2349 5234 L 2353 5232 L 2357 5230 L 2361 5228 L 2364 5226 L 2368 5224 L 2372 5222 L 2376 5220 L 2380 5218 L 2384 5215 L 2387 5213 L 2391 5210 L 2395 5207 L 2399 5204 L 2403 5200 L 2407 5195 L 2410 5190 L 2414 5184 L 2418 5177 L 2422 5169 L 2426 5159 L 2430 5147 L 2433 5134 L 2437 5118 L 2441 5101 L 2445 5081 L 2449 5061 L 2453 5039 L 2456 5017 L 2460 4996 L 2464 4975 L 2468 4957 L 2472 4940 L 2476 4927 L 2479 4915 L 2483 4906 L 2487 4897 L 2491 4890 L 2495 4883 L 2499 4875 L 2502 4867 L 2506 4858 L 2510 4848 L 2514 4837 L 2518 4826 L 2521 4814 L 2525 4802 L 2529 4791 L 2533 4779 L 2537 4767 L 2541 4754 L 2544 4741 L 2548 4728 L 2552 4713 L 2556 4698 L 2560 4681 L 2564 4662 L 2567 4640 L 2571 4615 L 2575 4586 L 2579 4552 L 2583 4514 L 2587 4470 L 2590 4422 L 2594 4370 L 2598 4313 L 2602 4253 L 2606 4189 L 2610 4122 L 2613 4051 L 2617 3979 L 2621 3906 L 2625 3835 L 2629 3768 L 2633 3709 L 2636 3659 L 2640 3621 L 2644 3594 L 2648 3578 L 2652 3570 L 2656 3566 L 2659 3563 L 2663 3557 L 2667 3546 L 2671 3528 L 2675 3502 L 2679 3469 L 2682 3432 L 2686 3393 L 2690 3355 L 2694 3321 L 2698 3294 L 2702 3275 L 2705 3265 L 2709 3265 L 2713 3275 L 2717 3292 L 2721 3317 L 2725 3347 L 2728 3380 L 2732 3414 L 2736 3445 L 2740 3473 L 2744 3496 L 2748 3514 L 2751 3526 L 2755 3534 L 2759 3540 L 2763 3544 L 2767 3546 L 2771 3545 L 2774 3541 L 2778 3532 L 2782 3517 L 2786 3497 L 2790 3474 L 2794 3450 L 2797 3429 L 2801 3414 L 2805 3406 L 2809 3407 L 2813 3417 L 2817 3437 L 2820 3465 L 2824 3503 L 2828 3548 L 2832 3601 L 2836 3660 L 2840 3724 L 2843 3791 L 2847 3859 L 2851 3924 L 2855 3986 L 2859 4042 L 2863 4092 L 2866 4136 L 2870 4173 L 2874 4206 L 2878 4236 L 2882 4262 L 2886 4286 L 2889 4308 L 2893 4330 L 2897 4351 L 2901 4373 L 2905 4396 L 2909 4421 L 2912 4448 L 2916 4478 L 2920 4510 L 2924 4543 L 2928 4577 L 2932 4609 L 2935 4638 L 2939 4664 L 2943 4684 L 2947 4699 L 2951 4709 L 2955 4714 L 2958 4714 L 2962 4709 L 2966 4700 L 2970 4686 L 2974 4666 L 2978 4640 L 2981 4608 L 2985 4568 L 2989 4522 L 2993 4468 L 2997 4409 L 3001 4346 L 3004 4279 L 3008 4212 L 3012 4145 L 3016 4081 L 3020 4022 L 3024 3969 L 3027 3924 L 3031 3887 L 3035 3859 L 3039 3842 L 3043 3834 L 3047 3837 L 3050 3850 L 3054 3873 L 3058 3904 L 3062 3942 L 3066 3986 L 3070 4032 L 3073 4080 L 3077 4126 L 3081 4170 L 3085 4209 L 3089 4241 L 3093 4264 L 3096 4277 L 3100 4279 L 3104 4272 L 3108 4257 L 3112 4236 L 3116 4212 L 3119 4190 L 3123 4169 L 3127 4152 L 3131 4138 L 3135 4126 L 3139 4114 L 3142 4103 L 3146 4089 L 3150 4072 L 3154 4051 L 3158 4025 L 3162 3994 L 3165 3961 L 3169 3925 L 3173 3889 L 3177 3856 L 3181 3828 L 3185 3807 L 3188 3793 L 3192 3787 L 3196 3789 L 3200 3798 L 3204 3815 L 3208 3838 L 3211 3868 L 3215 3905 L 3219 3948 L 3223 3999 L 3227 4055 L 3231 4116 L 3234 4179 L 3238 4242 L 3242 4303 L 3246 4357 L 3250 4404 L 3254 4441 L 3257 4468 L 3261 4484 L 3265 4492 L 3269 4492 L 3273 4486 L 3277 4477 L 3280 4464 L 3284 4450 L 3288 4435 L 3292 4419 L 3296 4401 L 3300 4382 L 3303 4362 L 3307 4339 L 3311 4314 L 3315 4287 L 3319 4259 L 3323 4229 L 3326 4199 L 3330 4170 L 3334 4141 L 3338 4114 L 3342 4089 L 3346 4066 L 3349 4044 L 3353 4023 L 3357 4003 L 3361 3983 L 3365 3965 L 3368 3946 L 3372 3928 L 3376 3910 L 3380 3891 L 3384 3871 L 3388 3848 L 3391 3823 L 3395 3794 L 3399 3763 L 3403 3730 L 3407 3697 L 3411 3666 L 3414 3640 L 3418 3620 L 3422 3607 L 3426 3601 L 3430 3602 L 3434 3609 L 3437 3620 L 3441 3632 L 3445 3646 L 3449 3660 L 3453 3673 L 3457 3687 L 3460 3701 L 3464 3717 L 3468 3734 L 3472 3754 L 3476 3775 L 3480 3799 L 3483 3825 L 3487 3850 L 3491 3872 L 3495 3891 L 3499 3903 L 3503 3908 L 3506 3906 L 3510 3899 L 3514 3889 L 3518 3879 L 3522 3872 L 3526 3871 L 3529 3878 L 3533 3893 L 3537 3915 L 3541 3943 L 3545 3977 L 3549 4015 L 3552 4056 L 3556 4098 L 3560 4141 L 3564 4184 L 3568 4224 L 3572 4260 L 3575 4289 L 3579 4311 L 3583 4324 L 3587 4328 L 3591 4324 L 3595 4315 L 3598 4302 L 3602 4288 L 3606 4276 L 3610 4265 L 3614 4257 L 3618 4251 L 3621 4245 L 3625 4237 L 3629 4226 L 3633 4210 L 3637 4188 L 3641 4163 L 3644 4135 L 3648 4107 L 3652 4081 L 3656 4059 L 3660 4043 L 3664 4034 L 3667 4032 L 3671 4036 L 3675 4045 L 3679 4057 L 3683 4072 L 3687 4088 L 3690 4105 L 3694 4121 L 3698 4137 L 3702 4151 L 3706 4163 L 3710 4174 L 3713 4183 L 3717 4190 L 3721 4194 L 3725 4197 L 3729 4199 L 3733 4200 L 3736 4201 L 3740 4202 L 3744 4204 L 3748 4208 L 3752 4213 L 3756 4219 L 3759 4225 L 3763 4233 L 3767 4240 L 3771 4248 L 3775 4257 L 3779 4268 L 3782 4280 L 3786 4293 L 3790 4306 L 3794 4320 L 3798 4333 L 3802 4344 L 3805 4352 L 3809 4356 L 3813 4357 L 3817 4353 L 3821 4345 L 3825 4333 L 3828 4318 L 3832 4300 L 3836 4279 L 3840 4257 L 3844 4234 L 3848 4209 L 3851 4183 L 3855 4155 L 3859 4126 L 3863 4096 L 3867 4064 L 3871 4032 L 3874 4000 L 3878 3969 L 3882 3943 L 3886 3921 L 3890 3905 L 3894 3895 L 3897 3892 L 3901 3895 L 3905 3904 L 3909 3917 L 3913 3933 L 3917 3948 L 3920 3961 L 3924 3966 L 3928 3962 L 3932 3946 L 3936 3919 L 3940 3883 L 3943 3843 L 3947 3801 L 3951 3762 L 3955 3728 L 3959 3699 L 3963 3674 L 3966 3648 L 3970 3620 L 3974 3586 L 3978 3544 L 3982 3494 L 3986 3437 L 3989 3376 L 3993 3314 L 3997 3253 L 4001 3196 L 4005 3146 L 4009 3104 L 4012 3072 L 4016 3051 L 4020 3042 L 4024 3044 L 4028 3059 L 4032 3086 L 4035 3123 L 4039 3170 L 4043 3225 L 4047 3286 L 4051 3351 L 4055 3418 L 4058 3483 L 4062 3544 L 4066 3598 L 4070 3642 L 4074 3673 L 4078 3689 L 4081 3686 L 4085 3664 L 4089 3623 L 4093 3562 L 4097 3485 L 4101 3396 L 4104 3301 L 4108 3207 L 4112 3122 L 4116 3053 L 4120 3005 L 4124 2982 L 4127 2984 L 4131 3008 L 4135 3050 L 4139 3103 L 4143 3161 L 4147 3215 L 4150 3261 L 4154 3294 L 4158 3311 L 4162 3310 L 4166 3291 L 4170 3255 L 4173 3206 L 4177 3147 L 4181 3083 L 4185 3020 L 4189 2962 L 4192 2913 L 4196 2877 L 4200 2852 L 4204 2839 L 4208 2836 L 4212 2842 L 4215 2854 L 4219 2872 L 4223 2894 L 4227 2921 L 4231 2951 L 4235 2982 L 4238 3012 L 4242 3039 L 4246 3062 L 4250 3080 L 4254 3095 L 4258 3108 L 4261 3121 L 4265 3137 L 4269 3156 L 4273 3178 L 4277 3199 L 4281 3216 L 4284 3223 L 4288 3216 L 4292 3192 L 4296 3152 L 4300 3098 L 4304 3033 L 4307 2964 L 4311 2898 L 4315 2839 L 4319 2791 L 4323 2757 L 4327 2736 L 4330 2727 L 4334 2730 L 4338 2742 L 4342 2762 L 4346 2789 L 4350 2822 L 4353 2860 L 4357 2901 L 4361 2945 L 4365 2990 L 4369 3034 L 4373 3075 L 4376 3112 L 4380 3141 L 4384 3161 L 4388 3168 L 4392 3161 L 4396 3140 L 4399 3107 L 4403 3062 L 4407 3009 L 4411 2953 L 4415 2896 L 4419 2841 L 4422 2790 L 4426 2744 L 4430 2703 L 4434 2667 L 4438 2635 L 4442 2606 L 4445 2579 L 4449 2554 L 4453 2530 L 4457 2506 L 4461 2482 L 4465 2456 L 4468 2425 L 4472 2387 L 4476 2340 L 4480 2281 L 4484 2211 L 4488 2136 L 4491 2061 L 4495 1995 L 4499 1945 L 4503 1916 L 4507 1912 L 4511 1931 L 4514 1971 L 4518 2030 L 4522 2104 L 4526 2192 L 4530 2291 L 4534 2399 L 4537 2513 L 4541 2628 L 4545 2740 L 4549 2845 L 4553 2942 L 4557 3029 L 4560 3105 L 4564 3172 L 4568 3229 L 4572 3275 L 4576 3310 L 4580 3331 L 4583 3339 L 4587 3331 L 4591 3307 L 4595 3270 L 4599 3221 L 4603 3162 L 4606 3100 L 4610 3038 L 4614 2982 L 4618 2937 L 4622 2907 L 4626 2894 L 4629 2899 L 4633 2921 L 4637 2956 L 4641 3000 L 4645 3046 L 4649 3089 L 4652 3121 L 4656 3138 L 4660 3136 L 4664 3115 L 4668 3074 L 4672 3018 L 4675 2952 L 4679 2883 L 4683 2816 L 4687 2757 L 4691 2708 L 4695 2671 L 4698 2646 L 4702 2633 L 4706 2631 L 4710 2641 L 4714 2662 L 4718 2694 L 4721 2733 L 4725 2779 L 4729 2827 L 4733 2874 L 4737 2916 L 4741 2952 L 4744 2980 L 4748 3000 L 4752 3011 L 4756 3015 L 4760 3010 L 4764 2997 L 4767 2975 L 4771 2942 L 4775 2899 L 4779 2846 L 4783 2783 L 4787 2712 L 4790 2638 L 4794 2562 L 4798 2488 L 4802 2420 L 4806 2359 L 4810 2309 L 4813 2270 L 4817 2243 L 4821 2227 L 4825 2223 L 4829 2229 L 4833 2243 L 4836 2261 L 4840 2276 L 4844 2281 L 4848 2270 L 4852 2236 L 4856 2177 L 4859 2093 L 4863 1990 L 4867 1878 L 4871 1771 L 4875 1681 L 4879 1624 L 4882 1607 L 4886 1636 L 4890 1712 L 4894 1830 L 4898 1980 L 4902 2152 L 4905 2335 L 4909 2520 L 4913 2700 L 4917 2868 L 4921 3023 L 4925 3163 L 4928 3289 L 4932 3402 L 4936 3504 L 4940 3597 L 4944 3681 L 4948 3757 L 4951 3827 L 4955 3891 L 4959 3952 L 4963 4009 L 4967 4066 L 4971 4125 L 4974 4188 L 4978 4257 L 4982 4335 L 4986 4422 L 4990 4517 L 4994 4619 L 4997 4724 L 5001 4826 L 5005 4921 L 5009 5005 L 5013 5076 L 5017 5131 L 5020 5173 L 5024 5202 L 5028 5222 L 5032 5235 L 5036 5242 L 5039 5246 L 5043 5248 L 5047 5249 L 5051 5250 L 5055 5250 L 5059 5250 L 5062 5250 L 5066 5250 L 5070 5250 L 5074 5250 L 5078 5250 L 5082 5250 L 5085 5250 L 5089 5250 L 5093 5250 L 5097 5250 L 5101 5250 L 5105 5250 L 5108 5250 L 5112 5250 L 5116 5250 L 5120 5250 L 5124 5250 L 5128 5250 L 5131 5250 L 5135 5250 L 5139 5250 L 5143 5250 L 5147 5250 L 5151 5250 L 5154 5250 L 5158 5250 L 5162 5250 L 5166 5250 L 5170 5250 L 5174 5250 L 5177 5250 L 5181 5250 L 5185 5250 L 5189 5250 L 5193 5250 L 5197 5250 L 5200 5250 L 5204 5250 L 5208 5250 L 5212 5250 L 5216 5250 L 5220 5250 L 5223 5250 L 5227 5250 L 5231 5250 L 5235 5250 L 5239 5250 L 5243 5250 L 5246 5250 L 5250 5250 L 5254 5250 L 5258 5250 L 5262 5250 L 5266 5250 L 5269 5250 L 5273 5250 L 5277 5250 L 5281 5250 L 5285 5250 L 5289 5250 L 5292 5250 L 5296 5250 L 5300 5250 L 5304 5250 L 5308 5250 L 5312 5250 L 5315 5250 L 5319 5250 L 5323 5250 L 5327 5250 L 5331 5250 L 5335 5250 L 5338 5250 L 5342 5250 L 5346 5250 L 5350 5250 L 5354 5250 L 5358 5250 L 5361 5250 L 5365 5250 L 5369 5250 L 5373 5250 L 5377 5250 L 5381 5250 L 5384 5250 L 5388 5250 L 5392 5250 L 5396 5250 L 5400 5250 L 5404 5250 L 5407 5250 L 5411 5250 L 5415 5250 L 5419 5250 L 5423 5250 L 5427 5250 L 5430 5250 L 5434 5250 L 5438 5250 L 5442 5250 L 5446 5250 L 5450 5250 L 5453 5250 L 5457 5250 L 5461 5250 L 5465 5250 L 5469 5250 L 5473 5250 L 5476 5250 L 5480 5250 L 5484 5250 L 5488 5250 L 5492 5250 L 5496 5250 L 5499 5250 L 5503 5250 L 5507 5250 L 5511 5250 L 5515 5250 L 5519 5250 L 5522 5250 L 5526 5250 L 5530 5250 L 5534 5250 L 5538 5250 L 5542 5250 L 5545 5250 L 5549 5250 L 5553 5250 L 5557 5250 L 5561 5250 L 5565 5250 L 5568 5250 L 5572 5250 L 5576 5250 L 5580 5250 L 5584 5250 L 5588 5250 L 5591 5250 L 5595 5250 L 5599 5250 L 5603 5250 L 5607 5250 L 5611 5250 L 5614 5250 L 5618 5250 L 5622 5250 L 5626 5250 L 5630 5250 L 5634 5250 L 5637 5250 L 5641 5250 L 5645 5250 L 5649 5250 L 5653 5250 L 5657 5250 L 5660 5250 L 5664 5250 L 5668 5250 L 5672 5250 L 5676 5250 L 5680 5250 L 5683 5250 L 5687 5250 L 5691 5250 L 5695 5250 L 5699 5250 L 5703 5250 L 5706 5250 L 5710 5250 L 5714 5250 L 5718 5250 L 5722 5250 L 5726 5250 L 5729 5250 L 5733 5250 L 5737 5250 L 5741 5250 L 5745 5250 L 5749 5250 L 5752 5250 L 5756 5250 L 5760 5250 L 5764 5250 L 5768 5250 L 5772 5250 L 5775 5250 L 5779 5250 L 5783 5250 L 5787 5250 L 5791 5250 L 5795 5250 L 5798 5250 L 5802 5250 L 5806 5250 L 5810 5250 L 5814 5250 L 5818 5250 L 5821 5250 L 5825 5250 L 5829 5250 L 5833 5250 L 5837 5250 L 5841 5250 L 5844 5250 L 5848 5250 L 5852 5250 L 5856 5250 L 5860 5250 L 5864 5250 L 5867 5250 L 5871 5250 L 5875 5250 L 5879 5250 L 5883 5250 L 5886 5250 L 5890 5250 L 5894 5250 L 5898 5250 L 5902 5250 L 5906 5250 L 5909 5250 L 5913 5250 L 5917 5250 L 5921 5250 L 5925 5250 L 5929 5250 L 5932 5250 L 5936 5250 L 5940 5250 L 5944 5250 L 5948 5250 L 5952 5250 L 5955 5250 L 5959 5250 L 5963 5250 L 5967 5250 L 5971 5250 L 5975 5250 L 5978 5250 L 5982 5250 L 5986 5250 L 5990 5250 L 5994 5250 L 5998 5250 L 6001 5250 L 6005 5250 L 6009 5250 L 6013 5250 L 6017 5250 L 6021 5250 L 6024 5250 L 6028 5250 L 6032 5250 L 6036 5250 L 6040 5250 L 6044 5250 L 6047 5250 L 6051 5250 L 6055 5250 L 6059 5250 L 6063 5250 L 6067 5250 L 6070 5250 L 6074 5250 L 6078 5250 L 6082 5250 L 6086 5250 L 6090 5250 L 6093 5250 L 6097 5250 L 6101 5250 L 6105 5250 L 6109 5250 L 6113 5250 L 6116 5250 L 6120 5250 L 6124 5250 L 6128 5250 L 6132 5250 L 6136 5250 L 6139 5250 L 6143 5250 L 6147 5250 L 6151 5250 L 6155 5250 L 6159 5250 L 6162 5250 L 6166 5250 L 6170 5250 L 6174 5250 L 6178 5250 L 6182 5250 L 6185 5250 L 6189 5250 L 6193 5250 L 6197 5250 L 6201 5250 L 6205 5250 L 6208 5250 L 6212 5250 L 6216 5250 L 6220 5250 L 6224 5250 L 6228 5250 L 6231 5250 L 6235 5250 L 6239 5250 L 6243 5250 L 6247 5250 L 6251 5250 L 6254 5250 L 6258 5250 L 6262 5250 L 6266 5250 L 6270 5250 L 6274 5250 L 6277 5250 L 6281 5250 L 6285 5250 L 6289 5250 L 6293 5250 L 6297 5250 L 6300 5250 L 6304 5250 L 6308 5250 L 6312 5250 L 6316 5249 L 6320 5249 L 6323 5248 L 6327 5248 L 6331 5247 L 6335 5247 L 6339 5246 L 6343 5246 L 6346 5246 L 6350 5245 L 6354 5245 L 6358 5246 L 6362 5246 L 6366 5246 L 6369 5246 L 6373 5246 L 6377 5246 L 6381 5245 L 6385 5245 L 6389 5244 L 6392 5243 L 6396 5242 L 6400 5242 L 6404 5241 L 6408 5241 L 6412 5240 L 6415 5240 L 6419 5240 L 6423 5240 L 6427 5240 L 6431 5240 L 6435 5240 L 6438 5240 L 6442 5240 L 6446 5240 L 6450 5240 L 6454 5240 L 6458 5240 L 6461 5240 L 6465 5240 L 6469 5240 L 6473 5241 L 6477 5241 L 6481 5242 L 6484 5243 L 6488 5244 L 6492 5245 L 6496 5246 L 6500 5247 L 6504 5248 L 6507 5249 L 6511 5249 L 6515 5250 L 6519 5250 L 6523 5250 L 6527 5250 L 6530 5250 L 6534 5250 L 6538 5250 L 6542 5250 L 6546 5250 L 6550 5250 L 6553 5250 L 6557 5250 L 6561 5250 L 6565 5250 L 6569 5250 L 6573 5250 L 6576 5250 L 6580 5250 L 6584 5250 L 6588 5250 L 6592 5250 L 6596 5250 L 6599 5250 L 6603 5250 L 6607 5250 L 6611 5250 L 6615 5250 L 6619 5250 L 6622 5250 L 6626 5250 L 6630 5250 L 6634 5250 L 6638 5250 L 6642 5250 L 6645 5250 L 6649 5250 L 6653 5250 L 6657 5250 L 6661 5250 L 6665 5250 L 6668 5250 L 6672 5250 L 6676 5250 L 6680 5250 L 6684 5250 L 6688 5250 L 6691 5250 L 6695 5250 L 6699 5250 L 6703 5250 L 6707 5250 L 6711 5250 L 6714 5250 L 6718 5250 L 6722 5250 L 6726 5250 L 6730 5250 L 6733 5250 L 6737 5250 L 6741 5250 L 6745 5250 L 6749 5250 L 6753 5250 L 6756 5250 L 6760 5250 L 6764 5250 L 6768 5250 L 6772 5250 L 6776 5250 L 6779 5250 L 6783 5250 L 6787 5250 L 6791 5250 L 6795 5250 L 6799 5250 L 6802 5250 L 6806 5250 L 6810 5250 L 6814 5250 L 6818 5250 L 6822 5250 L 6825 5250 L 6829 5250 L 6833 5250 L 6837 5250 L 6841 5250 L 6845 5250 L 6848 5250 L 6852 5250 L 6856 5250 L 6860 5250 L 6864 5250 L 6868 5250 L 6871 5250 L 6875 5250 L 6879 5250 L 6883 5250 L 6887 5250 L 6891 5250 L 6894 5250 L 6898 5250 L 6902 5250 L 6906 5250 L 6910 5250 L 6914 5250 L 6917 5250 L 6921 5250 L 6925 5250 L 6929 5250 L 6933 5250 L 6937 5250 L 6940 5250 L 6944 5250 L 6948 5250 L 6952 5250 L 6956 5250 L 6960 5250 L 6963 5250 L 6967 5250 L 6971 5250 L 6975 5250 L 6979 5250 L 6983 5250 L 6986 5250 L 6990 5250 L 6994 5250 L 6998 5250 L 7002 5250 L 7006 5250 L 7009 5250 L 7013 5250 L 7017 5250 L 7021 5250 L 7025 5250 L 7029 5250 L 7032 5250 L 7036 5250 L 7040 5250 L 7044 5250 L 7048 5250 L 7052 5250 L 7055 5250 L 7059 5250 L 7063 5250 L 7067 5250 L 7071 5250 L 7075 5250 L 7078 5250 L 7082 5250 L 7086 5250 L 7090 5250 L 7094 5250 L 7098 5250 L 7101 5250 L 7105 5250 L 7109 5250 L 7113 5250 L 7117 5250 L 7121 5250 L 7124 5250 L 7128 5250 L 7132 5250 L 7136 5250 L 7140 5250 L 7144 5250 L 7147 5250 L 7151 5250 L 7155 5250 L 7159 5250 L 7163 5250 L 7167 5250 L 7170 5250 L 7174 5250 L 7178 5250 L 7182 5250 L 7186 5250 L 7190 5250 L 7193 5250 L 7197 5250 L 7201 5250 L 7205 5250 L 7209 5250 L 7213 5250 L 7216 5250 L 7220 5250 L 7224 5250 L 7228 5250 L 7232 5250 L 7236 5250 L 7239 5250 L 7243 5250 L 7247 5250 L 7251 5250 L 7255 5250 L 7259 5250 L 7262 5250 L 7266 5250 L 7270 5250 L 7274 5250 L 7278 5250 L 7282 5250 L 7285 5250 L 7289 5250 L 7293 5250 L 7297 5249 L 7301 5249 L 7305 5249 L 7308 5249 L 7312 5248 L 7316 5248 L 7320 5248 L 7324 5248 L 7328 5248 L 7331 5248 L 7335 5247 L 7339 5247 L 7343 5247 L 7347 5247 L 7351 5248 L 7354 5248 L 7358 5248 L 7362 5249 L 7366 5249 L 7370 5249 L 7374 5250 L 7377 5250 L 7381 5250 L 7385 5250 L 7389 5250 L 7393 5250 L 7397 5250 L 7400 5250 L 7404 5250 L 7408 5250 L 7412 5250 L 7416 5250 L 7420 5250 L 7423 5250 L 7427 5250 L 7431 5250 L 7435 5250 L 7439 5250 L 7443 5250 L 7446 5250 L 7450 5250 L 7454 5250 L 7458 5250 L 7462 5250 L 7466 5250 L 7469 5250 L 7473 5250 L 7477 5250 L 7481 5250 L 7485 5250 L 7489 5250 L 7492 5250 L 7496 5250 L 7500 5250 L 7504 5250 L 7508 5250 L 7512 5250 L 7515 5250 L 7519 5250 L 7523 5250 L 7527 5250 L 7531 5250 L 7535 5250 L 7538 5250 L 7542 5250 L 7546 5250 L 7550 5250 L 7554 5250 L 7557 5250 L 7561 5250 L 7565 5250 L 7569 5250 L 7573 5250 L 7577 5250 L 7580 5250 L 7584 5250 L 7588 5250 L 7592 5250 L 7596 5250 L 7600 5250 L 7603 5250 L 7607 5250 L 7611 5250 L 7615 5250 L 7619 5250 L 7623 5250 L 7626 5250 L 7630 5250 L 7634 5250 L 7638 5250 L 7642 5250 L 7646 5250 L 7649 5250 L 7653 5250 L 7657 5250 L 7661 5250 L 7665 5250 L 7669 5250 L 7672 5250 L 7676 5250 L 7680 5250 L 7684 5250 L 7688 5250 L 7692 5250 L 7695 5250 L 7699 5250 L 7703 5250 L 7707 5250 L 7711 5250 L 7715 5250 L 7718 5250 L 7722 5250 L 7726 5250 L 7730 5250 L 7734 5250 L 7738 5250 L 7741 5250 L 7745 5250 L 7749 5250 L 7753 5250 L 7757 5250 L 7761 5250 L 7764 5250 L 7768 5250 L 7772 5250 L 7776 5250 L 7780 5250 L 7784 5250 L 7787 5250 L 7791 5250 L 7795 5250 L 7799 5250 L 7803 5250 L 7807 5250 L 7810 5250 L 7814 5250 L 7818 5250 L 7822 5250 L 7826 5250 L 7830 5250 L 7833 5250 L 7837 5250 L 7841 5250 L 7845 5250 L 7849 5250 L 7853 5250 L 7856 5250 L 7860 5250 L 7864 5250 L 7868 5250 L 7872 5250 L 7876 5250 L 7879 5250 L 7883 5250 L 7887 5250 L 7891 5250 L 7895 5250 L 7899 5250 L 7902 5250 L 7906 5250 L 7910 5250 L 7914 5250 L 7918 5250 L 7922 5250 L 7925 5250 L 7929 5250 L 7933 5250 L 7937 5250 L 7941 5250 L 7945 5250 L 7948 5250 L 7952 5250 L 7956 5250 L 7960 5250 L 7964 5250 L 7968 5250 L 7971 5250 L 7975 5250 L 7979 5250 L 7983 5250 L 7987 5250 L 7991 5250 L 7994 5250 L 7998 5250 L 8002 5250 L 8006 5250 L 8010 5250 L 8014 5250 L 8017 5250 L 8021 5250 L 8025 5250 L 8029 5250 L 8033 5250 L 8037 5250 L 8040 5250 L 8044 5250 L 8048 5250 L 8052 5250 L 8056 5250 L 8060 5250 L 8063 5250 L 8067 5250 L 8071 5250 L 8075 5250 L 8079 5250 L 8083 5250 L 8086 5250 L 8090 5250 L 8094 5250 L 8098 5250 L 8102 5250 L 8106 5250 L 8109 5250 L 8113 5250 L 8117 5250 L 8121 5250 L 8125 5250 L 8129 5250 L 8132 5250 L 8136 5250 L 8140 5250 L 8144 5250 L 8148 5250 L 8152 5250 L 8155 5250 L 8159 5250 L 8163 5250 L 8167 5250 L 8171 5250 L 8175 5250 L 8178 5250 L 8182 5250 L 8186 5250 L 8190 5250 L 8194 5250 L 8198 5250 L 8201 5250 L 8205 5250 L 8209 5250 L 8213 5250 L 8217 5250 L 8221 5250 L 8224 5250 L 8228 5250 L 8232 5250 L 8236 5250 L 8240 5250 L 8244 5250 L 8247 5250 L 8251 5250 L 8255 5250 L 8259 5250 L 8263 5250 L 8267 5250 L 8270 5250 L 8274 5250 L 8278 5250 L 8282 5250 L 8286 5250 L 8290 5250 L 8293 5250 L 8297 5250 L 8301 5250 L 8305 5250 L 8309 5250 L 8313 5250 L 8316 5250 L 8320 5250 L 8324 5250 L 8328 5250 L 8332 5250 L 8336 5250 L 8339 5250 L 8343 5250 " />
+<text x="1058" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-14
+</text>
+<text x="1825" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-12
+</text>
+<text x="2591" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-10
+</text>
+<text x="3358" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-8
+</text>
+<text x="4125" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-6
+</text>
+<text x="4892" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-4
+</text>
+<text x="5659" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+-2
+</text>
+<text x="6426" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+0
+</text>
+<text x="7193" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+2
+</text>
+<text x="7960" y="5464" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+4
+</text>
+<text x="649" y="3616" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+0.5
+</text>
+<text x="649" y="1894" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+1.0
+</text>
+<text x="649" y="172" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: end" >
+1.5
+</text>
+<text x="4509" y="5887" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+E [t]
+</text>
+<text x="202" y="2684" transform="rotate(-90 202,2684)" opacity="1.00000" font-family="TimesNewRomanPSMT" style="stroke:none; fill:#000000; font-size: 213px; text-anchor: middle"
+>
+O_13_2py spin: 1 (42)
+</text>
+</svg>

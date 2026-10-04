@@ -1,0 +1,805 @@
+doit
+
+keeprunning off
+
+---- real space grid for pictures of WFs ---------------------
+
+WF_grid_basis conv
+WF_grid_directions
+2 0 0
+0 2 0
+0 0 2
+WF_grid_subdivision  1 1 1
+
+-------------------------------------------------
+ham_cutoff 18
+-- the thresholds need to be 0, otherwise the result is symmetry braking
+-- the z^2 orbital has different values for the same hopping from the x^2-y^2 orbital
+-- cutting them by value leads to a different behaviour of the z^2 from the x^2-y^2 orbital
+-- and by hybridization the pz will be different from the px/py or the dxy from the dxz/dyz
+WF_ham_threshold 0
+WF_coeff_threshold 0
+WF_write_coeff_stats on
+ham_write_t_stats on
+
+----- ham export grid --------
+
+k_grid_basis prim
+k_grid_directions
+1 0 0
+0 1 0
+0 0 1
+k_grid_subdivision  1 1 1
+k_grid_incl_periodic_points off
+
+-------- Al2O3-Cr --------------
+
+wandef
+on
+  name Cr 3dxy
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-2
+    fac    1
+wandef
+on
+  name Cr 3dyz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-1
+    fac    1
+wandef
+on
+  name Cr 3dz2
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+0
+    fac    1
+wandef
+on
+  name Cr 3dxz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+1
+    fac    1
+wandef
+on
+  name Cr 3dx2-y2
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 3
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+2
+    fac    1
+
+wandef
+on
+  name O_1_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 13
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_1_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 13
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_1_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 13
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_2_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 14
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_2_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 14
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_2_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 14
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_3_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 15
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_3_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 15
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_3_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 15
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_4_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 16
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_4_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 16
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_4_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 16
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_5_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 17
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_5_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 17
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_5_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 17
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_6_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 18
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_6_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 18
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_6_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 18
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_7_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 19
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_7_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 19
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_7_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 19
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_8_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 20
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_8_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 20
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_8_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 20
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_9_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 21
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_9_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 21
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_9_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 21
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_10_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 22
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_10_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 22
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_10_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 22
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_11_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 23
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_11_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 23
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_11_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 23
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_12_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 24
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_12_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 24
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_12_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 24
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_13_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 25
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_13_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 25
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_13_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 25
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_14_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 26
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_14_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 26
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_14_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 26
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_15_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 27
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_15_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 27
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_15_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 27
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_16_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 28
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_16_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 28
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_16_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 28
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_17_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 29
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_17_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 29
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_17_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 29
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+wandef
+on
+  name O_18_2py
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 30
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac    1
+wandef
+on
+  name O_18_2pz
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 30
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac    1
+wandef
+on
+  name O_18_2px
+  emin -15
+  emax   +3.0
+  de 0.0
+  contrib
+    site 30
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac    1 
+    

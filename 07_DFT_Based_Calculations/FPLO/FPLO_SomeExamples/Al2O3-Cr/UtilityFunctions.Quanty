@@ -1,0 +1,169 @@
+-- Helper functions for the scripts in this directory, loaded with
+--   dofile(ScriptDirectory.."UtilityFunctions.Quanty")
+
+-- Returns true if the file with the name file exists and can be opened for reading.
+function file_exists(file)
+  local f = io.open(file, "rb")
+  if f then f:close() end
+  return f ~= nil
+end
+
+-- Returns the lines of the file with the name file as a list of strings, one entry per line.
+-- Stops the script with an error message if the file does not exist.
+function lines_from(file)
+  if not file_exists(file) then 
+      print("Error: File not found!")
+      print(file)
+      os.exit()
+  end
+  local out = {}
+  for line in io.lines(file) do 
+    out[#out + 1] = line
+  end
+  return out
+end
+
+
+-- Numbers the Wannier functions of a tight binding model in the order in which they appear in
+-- TB_Atoms (TB.Atoms of a tight binding object, a list of {name, position, shells} with shells a
+-- list of {shell name, list of orbitals}), which is the order of the orbitals in the tight binding
+-- Hamiltonian and in the Green's function of CalculateG. Atoms with the same name are counted
+-- in the order in which they appear. Returns
+--   WFIndexMap[name][i][shell][iorb]  the index of orbital iorb of the shell of the i-th atom
+--                                     with that name, e.g. WFIndexMap["O"][2]["2p"][1]
+--   nWFs                              the total number of Wannier functions
+function GetWannierIndexMap(TB_Atoms)
+    local WFIndexMap = {}
+    local nWFs = 0
+    for iatm, atm in pairs(TB_Atoms) do
+        local atm_name = atm[1]
+        local ia = 0
+        if WFIndexMap[atm_name] == nil then
+            WFIndexMap[atm_name] = {}
+            ia = 1
+        else
+            ia = 1 + #WFIndexMap[atm_name]
+        end
+        WFIndexMap[atm_name][ia] = {}
+        for ishell, shell in pairs(atm[3]) do
+            WFIndexMap[atm_name][ia][shell[1]] = {}
+            for iorb, orb in pairs(shell[2]) do
+                nWFs = nWFs + 1
+                WFIndexMap[atm_name][ia][shell[1]][iorb] = nWFs
+            end
+        end
+    end
+    return WFIndexMap, nWFs
+end
+
+
+-- Reads the local density of states of the Wannier functions 1 to nWFs as calculated by FPLO
+-- (the files +wanldos.001.spin1, +wanldos.002.spin1, ... in the directory DFTPath) and returns
+-- them as a list of response functions, one per Wannier function, so that they can be plotted
+-- and compared with the Green's function of Quanty. Each file has a line "# name: ..." with the
+-- name of the Wannier function and lines with an energy and the density of states. Every energy
+-- becomes a pole whose weight is the density of states times the energy step dE; the factor 1/2
+-- turns the density of states of FPLO, which counts both spin directions, into that of one spin
+-- orbital. The response function gets the name of the Wannier function and its number.
+function FPLOWanLDOSToG(DFTPath, nWFs)
+    local listG = {}
+    for iWF = 1, nWFs do
+        local path = DFTPath.."+wanldos."
+        if (iWF >= 10) and (iWF < 100) then
+            path = path.."0"..iWF
+        elseif iWF >= 100 then
+            path = path..iWF
+        else
+            path = path.."00"..iWF
+        end
+        path = path..".spin1"
+        local flines = lines_from(path)
+        local out = {}
+        local xList = { {{0}} }
+        local yList = {}
+        for key, line in pairs(flines) do
+            if string.find(line, "# name") ~= nil then
+                orbname = string.sub(line, 9,-1)
+                -- print(orbname)
+            elseif string.find(line, "       ") ~= nil then
+                local pos1 = string.find(line,"%u")
+                pos1 = string.find(line, " ", pos1)
+                local x = tonumber( string.sub(line, 1, pos1) )
+                local y = tonumber( string.sub(line, pos1+1,-1) )
+                xList[#xList+1] = x
+                yList[#yList+1] = {{y}}
+            end
+        end
+
+        local dw = xList[3]-xList[2]
+        for i = 1, #yList do
+            yList[i][1][1] = yList[i][1][1]*dw/2
+        end
+
+        listG[#listG+1] = ResponseFunction.New( {xList, yList, mu=0, type="ListOfPoles", name=orbname.." ("..iWF..")"} )
+    end
+    return listG
+end
+
+
+-- Reads a file with two comma separated values per line, e,y, and returns them as a list
+-- {{e_1, y_1}, {e_2, y_2}, ...}. The values are the strings as they stand in the file; use
+-- tonumber to turn them into numbers.
+function ReadData(filename)
+  local file = io.open(filename, "r")
+  if not file then error("ReadData: can not open the file "..filename) end
+  local data = {}
+  for line in file:lines() do
+    local v = {}
+    for e, y in line:gmatch("([^,\n]+),([^\n]+)") do
+         if e and y then
+            data[#data+1] = {e,y}
+         end
+    end
+  end
+  return data
+end
+
+
+-- Read a band structure written by FPLO (+band or +wanbandtb). After one header line the file
+-- has for every k-point a line "# kx ky kz" (Cartesian, in units of 2 pi / a) and a line with
+-- the coordinate along the path followed by the band energies (in eV, relative to the Fermi
+-- energy). Returns the coordinates along the path X[n], the k-points K[n] = {kx,ky,kz} and the
+-- energies E[n][iband] of the k-points n.
+function FPLOBandsRead(filename)
+  local X, K, E = {}, {}, {}
+  local k = nil
+  local first = true
+  for line in io.lines(filename) do
+    if first then
+      first = false
+    elseif string.sub(line, 1, 1) == "#" then
+      local v = {}
+      for w in string.gmatch(string.sub(line, 2), "%S+") do v[#v+1] = tonumber(w) end
+      k = v
+    else
+      local v = {}
+      for w in string.gmatch(line, "%S+") do v[#v+1] = tonumber(w) end
+      if #v > 1 then
+        X[#X+1] = table.remove(v, 1)
+        K[#K+1] = k
+        E[#E+1] = v
+      end
+    end
+  end
+  return X, K, E
+end
+
+
+-- Put the energies of a {{E,I},...} table on the exact grid Spectra.FromTable expects.
+-- Only the energies change, by ~1e-12 eV; the intensities are untouched.
+function ExactGrid(T)
+  local dE   = (T[#T][1] - T[1][1]) / (#T - 1)
+  local Enow = T[1][1]
+  local U = {}
+  for k = 1, #T do
+    U[k] = {Enow, T[k][2]}
+    Enow = Enow + dE
+  end
+  return U
+end

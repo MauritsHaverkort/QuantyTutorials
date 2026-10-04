@@ -1,0 +1,56 @@
+
+                   SYMMETRYGROUP      
+
+Space group      : 143, HM: P 3, Hall: P 3
+Point group      : C3
+Inversion        : no
+Symmorphic       : yes
+
+                   OPERATIONS      
+
+
+(The XYZ-operation symbols "(A,B,C)+(t1,t2,t3)" mean:
+ if a vector is given relative to the lattice basis vectors 
+ r=X*a1+Y*a2+Z*a3 then it is transformed into
+ r'=(A+t1)*a1+(B+t2)*a2+(C+t3)*a2.
+ The operations refer to the corresponding
+ primitive hexa/tri-gonal unit cell!
+ Example: C2(x) is along the a axis, while
+ C2(xy) is along the a+b axis.
+
+
+Full Group Operations : 3
+Index   rotation          translation      : symbol
+ 0:   (+X  ,+Y  ,+Z  ) + (0   ,0   ,0   )  :   E
+25:   (-X+Y,-X  ,+Z  ) + (0   ,0   ,0   )  :   C3-(z)
+26:   (-Y  ,+X-Y,+Z  ) + (0   ,0   ,0   )  :   C3(z)
+
+                   TRANSLATION     
+
+Length units throughout calculations are Bohr radii.
+
+lattice constants [aB] :  8.983757998219524      8.983757998219524      24.547542363666732   
+lattice constants [Ang]:  4.753999999999999      4.753999999999999      12.990000000000002   
+axis angles            :  90.000000000000000     90.000000000000000     120.000000000000000  
+bravais lattice        : Simple Trigonal
+conventional to primitive transformation
+      b1  : 1    0    0   
+      b2  : 0    1    0   
+      b3  : 0    0    1   
+coordinate rotation: cell=(a1,a2,a3)
+                         =R*default_cell
+      R=       1.000000000000000      0.000000000000000      0.000000000000000    
+               0.000000000000000      1.000000000000000      0.000000000000000    
+               0.000000000000000      0.000000000000000      1.000000000000000    
+lattice vectors
+      a1  :  7.780162647909745     -4.491878999109760      0.000000000000000    
+      a2  :  0.000000000000000      8.983757998219524      0.000000000000000    
+      a3  :  0.000000000000000      0.000000000000000      24.547542363666732   
+reciprocal lattice vectors / 2*Pi
+      g1  :  0.128532017292552      0.000000000000000      0.000000000000000    
+      g2  :  0.064266008646276      0.111311992175011     -0.000000000000000    
+      g3  : -0.000000000000000      0.000000000000000      0.040737275658199    
+
+Volume (real cell) [aB^3] :  1715.752889369791774 
+Volume (real cell) [Ang^3]:  254.248346720330261  
+
