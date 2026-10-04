@@ -10,7 +10,7 @@
 -- needed; the diagrams are written as .svg (open them in any web browser) and .ps.
 -- The functions for the plot are in the file PlottingFunctions.Quanty in the main
 -- directory of the tutorials, which we load here. (ScriptDirectory is the directory of this script.)
-dofile(ScriptDirectory.."../../PlottingFunctions.Quanty")
+dofile(ScriptDirectory.."PlottingFunctions.Quanty")
 
 -- We minimize the output of the program, i.e. for longer calculations
 -- the program tells the user what it is doing. For these short
