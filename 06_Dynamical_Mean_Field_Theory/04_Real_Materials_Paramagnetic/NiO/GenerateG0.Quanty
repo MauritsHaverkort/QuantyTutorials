@@ -1,0 +1,133 @@
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+--  The tight binding model: Slater Koster hopping between Ni 3d and O 2p and
+--  between the O 2p orbitals, and the onsite energies of Ni eg, Ni t2g and O 2p.
+pds     = -1.19
+pdp     =  0.60
+pps     =  0.62
+ppp     = -0.1
+edeg    = -1.01
+edt2g   = -1.57
+ep      = -4.75
+
+--  The interaction of the Ni 3d shell.  U is the shell average interaction,
+--  F0 - 2/63 (F2 + F4): the energy of a d^n configuration, averaged over all
+--  its states, is n epsilon_d + n(n-1)/2 U
+U       =  7.3
+F2dd    = 11.142
+F4dd    =  6.874
+F0dd    = U + (F2dd + F4dd)*2/63
+
+nd      =  8          -- electrons in the d shell of the formal valence, Ni2+
+
+
+kBT     = 0.01        -- temperature (only for insulators)
+
+Filling =  14         -- electrons per NiO, both spins: d8 and p6
+
+
+-- ---------------------------------------------------------------------------
+--  Set paths and load functions
+-- ---------------------------------------------------------------------------
+
+dofile(ScriptDirectory.."TigthBindingDefinitions.Quanty")
+
+-- These directories must exist before the script runs
+Plotdirectory  = ScriptDirectory.."OutputPlots/"
+Datadirectory  = ScriptDirectory.."OutputData/"
+QDatadirectory = ScriptDirectory.."OutputQData/"
+
+
+-- The band structure is coloured by orbital character, a function of the
+-- eigenvector (x2-y2, z2, yz, xz, xy, px, py, pz) of H(k)
+function CharacterEg(psi)  return Complex.Re(psi[1]*Conjugate(psi[1]) + psi[2]*Conjugate(psi[2])) end
+function CharacterT2g(psi) return Complex.Re(psi[3]*Conjugate(psi[3]) + psi[4]*Conjugate(psi[4]) + psi[5]*Conjugate(psi[5])) end
+function CharacterP(psi)   return Complex.Re(psi[6]*Conjugate(psi[6]) + psi[7]*Conjugate(psi[7]) + psi[8]*Conjugate(psi[8])) end
+
+-- a high symmetry path of the fcc lattice; the conventional cube has edge 4
+Path = {{"G",{0,0,0}},                100,
+        {"X",{Pi/2,0,0}},              50,
+        {"W",{Pi/2,Pi/4,0}},           71,
+        {"L",{Pi/4,Pi/4,Pi/4}},        87,
+        {"G",{0,0,0}},                106,
+        {"K",{3*Pi/8,3*Pi/8,0}},       36,
+        {"X",{Pi/2,Pi/2,0}}}
+
+
+-- ---------------------------------------------------------------------------
+--  Calculate DOS and Bandstructure
+-- ---------------------------------------------------------------------------
+
+NK0 = 60
+Emin = -10
+Emax =  3
+NE   = 1500
+
+HTB, Md, Mp = RocksaltTightBinding("Ni", "O", pds, pdp, pps, ppp, edeg, edt2g, ep)
+
+G0 = CalculateG(HTB, {{"NK",{NK0,NK0,NK0}},{"Emin", Emin},{"Emax", Emax},{"NE",NE}})
+
+Bands, BandsEg, BandsT2g, BandsP = TightBinding.CalculateBands(HTB, Path, CharacterEg, CharacterT2g, CharacterP)
+
+-- ---------------------------------------------------------------------------
+--  Plot the bands and the density of states next to each other
+-- ---------------------------------------------------------------------------
+
+-- The page is W+WD by H mm: the bands on the left, W mm wide, and the density of
+-- states on the right, WD mm wide. Both have the energy vertical from Emin to Emax,
+-- with the same margins below (YL) and above (YR), so that their energy axes agree.
+W, H, WD = 180, 120, 60
+YL, YR   = 0.12, 0.03
+
+-- The bands, coloured by their character: eg red, t2g green and O 2p blue
+-- (the three character functions given to CalculateBands above).
+PlBands = Graphics.PlotBands(Path, Bands, BandsEg, BandsT2g, BandsP, {{"GammaL",0},{"GammaG",0.05},{"Saturation",2},
+                             {"NPixelX",800},{"NPixelY",500},
+                             {"Frame",{{"Ymin",Emin},{"Ymax",Emax},{"FirstYTick",Emin},{"dYTick",2},{"YFormat","%.0f"},
+                                       {"YLabel","energy (eV)"},{"XLMargin",0.14},{"XRMargin",0.01},
+                                       {"YLMargin",YL},{"YRMargin",YR}}}})
+PlBands.SizeX, PlBands.SizeY = W, H
+
+-- The density of states of Ni eg, Ni t2g and O 2p, -Im G0 / Pi, broadened by a Gaussian
+-- of FWHM 0.2 eV. ToSpectra gives the 64 elements of the 8 by 8 matrix G0 (orbitals
+-- x2-y2, z2, yz, xz, xy, px, py, pz); Spectra.Sum with a list of 64 numbers sums them,
+-- here the diagonal elements of eg, of t2g and of p, each divided by Pi.
+function Diagonal(N, idx, f)
+  local c = {}
+  for i = 1, N*N do c[i] = 0 end
+  for _, i in ipairs(idx) do c[(i-1)*N + i] = f end
+  return c
+end
+SG0 = ResponseFunction.ToSpectra(G0, {{"Emin",Emin},{"Emax",Emax},{"NE",300},{"GammaG",0.05}})
+DOS = SG0.Sum(Diagonal(8, {1,2}, 1/Pi), Diagonal(8, {3,4,5}, 1/Pi), Diagonal(8, {6,7,8}, 1/Pi))
+
+-- The density of states is plotted as usual, energy to the right, but downwards: the
+-- imaginary part (plotRe=false) without Negate. Then it is turned by 90 degrees
+-- counterclockwise (Rotate, see 99_Plots/05_Layers_Text_and_Legends/04_Rotate): the
+-- energy points up and the peaks to the right. Before the turn it is H mm wide and WD mm
+-- high, and its left and right margins are the margins below and above of the bands.
+-- It has no numbers at the axes; the energy is read on the bands.
+PlDOS = Graphics.Plot(DOS, {{"plotRe",false},
+                     {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0xFF0000}},
+                                   {{"LineWidth",0.004},{"LineColor",0x00C000}},
+                                   {{"LineWidth",0.004},{"LineColor",0x0000FF}}}},
+                     {"Frame",{{"Xmin",Emin},{"Xmax",Emax},{"Ymin",-4.0},{"Ymax",0.05},{"XTicks",false},{"YTicks",false},
+                               {"XAxis",-10},{"YAxis",Emin-1},
+                               {"XLMargin",YL},{"XRMargin",YR},{"YLMargin",0.12},{"YRMargin",0.02}}}})
+PlDOS.SizeX, PlDOS.SizeY = H, WD
+PlDOS.Rotate(Pi/2)
+PlDOS.OriginX, PlDOS.OriginY = W, 0
+
+-- the page with both plots, and below the density of states its curves in their colours
+Page = Graphics.New({{"Canvas.Size.X",W+WD}, {"Canvas.Size.Y",H}})
+Page.Add(PlBands)
+Page.Add(PlDOS)
+Page.Add("DOS", (W+0.45*WD)/(W+WD), 0.05, {{"Size",0.035}, {"Alignment","c"}})
+Page.Add("eg",   (W+0.55*WD)/(W+WD), 0.90, {{"Size",0.03}, {"Alignment","l"}, {"Color",0xFF0000}})
+Page.Add("t2g",  (W+0.55*WD)/(W+WD), 0.85, {{"Size",0.03}, {"Alignment","l"}, {"Color",0x00C000}})
+Page.Add("O 2p", (W+0.55*WD)/(W+WD), 0.80, {{"Size",0.03}, {"Alignment","l"}, {"Color",0x0000FF}})
+file = assert(io.open(Plotdirectory.."BandsAndDOS.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()
