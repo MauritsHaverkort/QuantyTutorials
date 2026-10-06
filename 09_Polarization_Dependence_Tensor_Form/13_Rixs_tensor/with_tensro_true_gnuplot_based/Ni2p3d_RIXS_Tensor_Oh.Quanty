@@ -1,0 +1,514 @@
+--Verbosity(0xFFFF)
+
+---------------------------------------------------------------------------------------------
+-----------------------------------functions-------------------------------------------------
+
+function TestIfSpectrumIsZero(Spec)
+	local SpecTable=Spectra.ToTable(Spec)
+	for i=1,#SpecTable do
+		for j=1,#SpecTable[i] do
+			if(not ( Chop(SpecTable[i][j][2])==0) ) then
+				print("Test failed at i=",i,"j=",j,"val=",SpecTable[i][j][2])
+				return false
+			end
+		end
+	end
+    print("Test passed: the spectrum is zero within the accuracy")
+	return true
+end
+
+
+
+
+---------------------------------------------------------------------------------------------
+-------------------------------General Parameters--------------------------------------------
+doPlotting = true
+accuracy= 1e-10
+-- in crystal field theory U drops out of the equation
+U       =  0.000 
+F2dd    = 11.142 
+F4dd    =  6.874
+F0dd    = U+(F2dd+F4dd)*2/63
+-- in crystal field theory U drops out of the equation
+Upd     =  0.000 
+F2pd    =  6.667
+G1pd    =  4.922
+G3pd    =  2.796
+F0pd    =  Upd + G1pd*1/15 + G3pd*3/70
+zeta_3d =  0.081
+zeta_2p = 11.498
+Bz=0.000001
+
+--formal valence 3d shell
+n = 8
+
+--Number Of lowest Eigenstates to compute for the initial configuration
+Neig = 45
+if n==0 then
+    Neig=1
+end
+
+------------------------------Parameters for the spectras-------------------------
+
+--size of Krylov basis (std 200)
+NTri1=200
+NTri2=200
+
+--Gamma forthe maps 
+Gamma1=2--I enhanced to speed up the plotting and calculation
+Gamma2=0.2
+
+--RIXS energies
+dE1=4
+E01_0=-1
+
+dE2=4
+E02_0=-1
+
+--shift depending on number of electrons and edge (here L3, so 2p3/2 hole)
+E01=E01_0 + Upd*(5-n) + n*U -1/2*zeta_2p
+E02=E02_0 
+
+--the steps in the energy mesh must be small enough.
+--Step_1=Gamma1/5--I set to 5 since we generate a lot of data
+Step_1=Gamma1/10
+Step_2=Gamma2/10
+
+NE1=math.floor(dE1/Step_1)
+NE2=math.floor(dE2/Step_2)
+print("Map dimension:"..NE1,NE2)
+
+
+
+---------------------------------Some bureaucracy-------------------------------------------
+--Set and create data folders
+dirSymm = "Oh"
+Dir=""--directory where to data in
+Dir_par=string.format("n3d%i",n)--create subfolder for the parameters selected
+os.execute("mkdir "..Dir.."data;mkdir "..Dir.."data/"..Dir_par)
+os.execute("mkdir "..Dir.."plots;mkdir "..Dir.."plots/"..Dir_par)
+
+dirPlots=string.format("%splots/%s", Dir,Dir_par)--path plots
+dirData=string.format("%sdata/%s", Dir,Dir_par)--path data
+
+os.execute("mkdir -p "..dirData.."/"..dirSymm)
+
+
+---------------------------------Create the Hamiltonian-------------------------------------------
+--define Basis
+Index, NF = CreateAtomicIndicesDict({"3d","2p"})
+
+---Create Operators
+--Valence-Valence 3d interaction
+OppF0_3d = NewOperator("U", NF, Index["3d_Up"], Index["3d_Dn"], {1, 0, 0})
+OppF2_3d = NewOperator("U", NF, Index["3d_Up"], Index["3d_Dn"], {0, 1, 0})
+OppF4_3d = NewOperator("U", NF, Index["3d_Up"], Index["3d_Dn"], {0, 0, 1})
+
+-- core valence interactions 2p-3d
+OppUdfF0 = NewOperator("U", NF, Index["2p_Up"], Index["2p_Dn"], Index["3d_Up"], Index["3d_Dn"], {1, 0}, {0, 0})
+OppUdfF2 = NewOperator("U", NF, Index["2p_Up"], Index["2p_Dn"], Index["3d_Up"], Index["3d_Dn"], {0, 1}, {0, 0})
+
+OppUdfG1 = NewOperator("U", NF, Index["2p_Up"], Index["2p_Dn"], Index["3d_Up"], Index["3d_Dn"], {0, 0}, {1, 0})
+OppUdfG3 = NewOperator("U", NF, Index["2p_Up"], Index["2p_Dn"], Index["3d_Up"], Index["3d_Dn"], {0, 0}, {0, 1})
+
+
+--Define the total coulomb operators for the 3 situations------------------
+OpU3d = F0dd * OppF0_3d + F2dd * OppF2_3d + F4dd * OppF4_3d 
+OpU2p3d = F0pd * OppUdfF0 + F2pd * OppUdfF2 + G1pd * OppUdfG1 + G3pd * OppUdfG3 
+
+OpU_ini = OpU3d
+OpU_XAS = OpU3d + OpU2p3d 
+OpU_fin = OpU_ini
+
+
+---------------------SOC-----------------------------------------------------
+Oppldots_2p = NewOperator("ldots", NF, Index["2p_Up"],Index["2p_Dn"])
+Oppldots_3d = NewOperator("ldots",NF, Index["3d_Up"],Index["3d_Dn"])
+
+
+--------------------Operators for angular momentum--------------------------
+Opp3dSz   = NewOperator("Sz"   ,NF, Index["3d_Up"],Index["3d_Dn"])
+Opp3dSsqr = NewOperator("Ssqr" ,NF, Index["3d_Up"],Index["3d_Dn"])
+
+Opp3dLz  = NewOperator("Lz"   ,NF, Index["3d_Up"],Index["3d_Dn"])
+Opp3dLsqr = NewOperator("Lsqr" ,NF, Index["3d_Up"],Index["3d_Dn"])
+
+Opp3dJz   = NewOperator("Jz"   ,NF, Index["3d_Up"],Index["3d_Dn"])
+Opp3dJsqr = NewOperator("Jsqr" ,NF, Index["3d_Up"],Index["3d_Dn"])
+
+
+---------------------Some counting operators-------------------
+OppNUp_2p = NewOperator("Number", NF, Index["2p_Up"],Index["2p_Up"], {1,1,1})
+OppNDn_2p = NewOperator("Number", NF, Index["2p_Dn"],Index["2p_Dn"], {1,1,1})
+OppN_2p = OppNUp_2p + OppNDn_2p
+OppNUp_3d = NewOperator("Number", NF, Index["3d_Up"],Index["3d_Up"], {1,1,1,1,1})
+OppNDn_3d = NewOperator("Number", NF, Index["3d_Dn"],Index["3d_Dn"], {1,1,1,1,1})
+OppN_3d = OppNUp_3d + OppNDn_3d
+
+
+---------------------Crystal Field--------------------------------------------
+
+--Oh
+--set the parameters
+tenDq   =  1.100
+Eeg  = 3/5*tenDq
+Et2g = -2/5*tenDq
+
+AkmOh = {{0, 0, (2/5)*(Eeg) + (3/5)*(Et2g)} , 
+{4, 0, (21/10)*(Eeg + (-1)*(Et2g))} , 
+{4,-4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} , 
+{4, 4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} }
+
+HCFOh = NewOperator("CF", NF, Index["3d_Up"],Index["3d_Dn"], AkmOh)
+HCFOh = 1/2*(HCFOh+ConjugateTranspose(HCFOh))
+
+
+
+--------------------SUM UP THE PARTS-------------------------------------
+
+--Oh
+Hamiltonian = zeta_3d * Oppldots_3d + OpU3d + HCFOh + Bz * (2 * Opp3dSz + Opp3dLz)
+HamiltonianIS = zeta_3d * Oppldots_3d + zeta_2p * Oppldots_2p + OpU3d + OpU2p3d 
+finHamiltonianFS = Hamiltonian
+
+
+------------------------------------------X-ray---------------------------------------------------------
+----------------------------------Create dipole operators----------------------------------------------
+t=1/math.sqrt(2)
+
+Akm = {{1,-1,t},{1, 1,-t}}
+T2p3dx = NewOperator("CF", NF, Index["3d_Up"],Index["3d_Dn"],Index["2p_Up"],Index["2p_Dn"],  Akm)
+
+Akm = {{1,-1,-t*I},{1, 1,-t*I}}
+T2p3dy = NewOperator("CF", NF, Index["3d_Up"],Index["3d_Dn"],Index["2p_Up"],Index["2p_Dn"], Akm)
+
+Akm = {{1,0,1}}
+T2p3dz = NewOperator("CF", NF, Index["3d_Up"],Index["3d_Dn"],Index["2p_Up"],Index["2p_Dn"], Akm)
+
+--construct combination
+T2p3dypz  =  sqrt(1/2)*(T2p3dy + T2p3dz)
+T2p3dzpx  =  sqrt(1/2)*(T2p3dz + T2p3dx)
+T2p3dxpy  =  sqrt(1/2)*(T2p3dx + T2p3dy)
+T2p3dypiz =  sqrt(1/2)*(T2p3dy + I * T2p3dz)
+T2p3dzpix =  sqrt(1/2)*(T2p3dz + I * T2p3dx)
+T2p3dxpiy =  sqrt(1/2)*(T2p3dx + I * T2p3dy)
+
+--for method 1
+T2p3dLs={T2p3dx,T2p3dy,T2p3dz}
+T3d2pLs={ConjugateTranspose(T2p3dx),ConjugateTranspose(T2p3dy),ConjugateTranspose(T2p3dz)}
+
+
+
+print("Calculate RIXS...")
+
+--Observable of Interests.
+oppList={Opp3dJz, Opp3dJsqr, Opp3dLz, Opp3dLsqr, Opp3dSz, Opp3dSsqr,OpU3d}
+
+--Number of bosonic states in the basis
+NB=0
+--start Restrictions for Eigensystem
+StartRestrictions= {NF, NB, {"1111111111 111111",6+n,6+n},{"1111111111 000000",n,n}}
+
+
+-- we now can create the lowest Npsi eigenstates, now with Higher sensibility (The shift of the GS energy to -1 might improve the convergence, but the algorithm should already correct it):
+TimeStart("Eigensystem")
+psiList = Eigensystem(Hamiltonian, StartRestrictions, Neig,{{"Epsilon",10^(-12)},{"Zero",10^(-12)}})
+TimeEnd("Eigensystem")
+
+--if Neig is 1 make a list
+if Neig==1 then
+    psiList={psiList}
+end
+
+--Ground state energy
+E0 = psiList[1] * Hamiltonian * psiList[1]
+
+-- Find the number of degenerated ground states
+GS_list = {}
+
+for i, psi in ipairs(psiList) do
+    local E = psi * Hamiltonian * psi
+    if math.abs(E - E0) < 1e-5 then
+        GS_list[#GS_list+1] = psi
+    end
+end
+
+
+
+print("Number of degenerated ground states: " .. #GS_list)
+print("The indeces for the considered starting states are:")
+
+
+
+--Print The Expectations values
+PrintExpectationValues(psiList,oppList, Hamiltonian,{{"printSigma",true}})
+print("test out tensor option")
+
+--perform RIXS calculation Method1-use the brand new Tensor Option
+RIXSChispectraCart = 0
+--sum over the considered GS's
+for j_GS,psi_GS in pairs(GS_list) do 
+    TimeStart("Resonant Tensor Spectra method 1")
+    local RIXSChi = CreateResonantSpectra(HamiltonianIS,finHamiltonianFS, T2p3dLs, T3d2pLs , psi_GS,{{"Emin1",E01}, {"Emax1",E01+dE1}, {"NE1",NE1}, {"Gamma1",Gamma1}, {"NTri1",NTri1}, {"Emin2",E02}, {"Emax2",E02+dE2}, {"NE2",NE2}, {"Gamma2",Gamma2},{"NTri2",NTri2}, {"tensor",true},{"TensorBasis","cartesian"}}) 
+    RIXSChispectraCart = RIXSChispectraCart + RIXSChi
+    TimeEnd("Resonant Tensor Spectra method 1")
+    TimePrint()
+end 
+RIXSChispectraCart = 1/(#GS_list)*RIXSChispectraCart
+
+
+RIXSChispectraCart = Chop(RIXSChispectraCart)
+dataChispectra=string.format("%s/%s/chiRIXSTensorCart.dat", dirData,dirSymm)--path data    
+RIXSChispectraCart.Print({{"file", dataChispectra}})
+
+
+print("---------------------------------------------------------------------------")
+print("--------------------- Rotate Spectra Test----------------------------------")
+print("---------------------------------------------------------------------------")
+
+UCartToSphKQuanty=CoupledCartesianToSphericalTensorKMatrix(1,1)
+UCartToSphK = {
+    {-(1/math.sqrt(3)), 0, 0, 0, -(1/math.sqrt(3)), 0, 0, 0, -(1/math.sqrt(3))},
+    {0, 0, 0, 0, 0, -I/math.sqrt(2), 0, I/math.sqrt(2), 0},
+    {0, 0, I/math.sqrt(2), 0, 0, 0, -I/math.sqrt(2), 0, 0},
+    {0, -I/math.sqrt(2), 0, I/math.sqrt(2), 0, 0, 0, 0, 0},
+    {1/math.sqrt(2), 0, 0, 0, -(1/math.sqrt(2)), 0, 0, 0, 0},
+    {-(1/math.sqrt(6)), 0, 0, 0, -(1/math.sqrt(6)), 0, 0, 0, math.sqrt(2/3)},
+    {0, 0, 0, 0, 0, 1/math.sqrt(2), 0, 1/math.sqrt(2), 0},
+    {0, 0, 1/math.sqrt(2), 0, 0, 0, 1/math.sqrt(2), 0, 0},
+    {0, 1/math.sqrt(2), 0, 1/math.sqrt(2), 0, 0, 0, 0, 0}
+}
+
+print("Check that the defined UCartToSphKQuanty matrix matches the manually defined UCartToSphK matrix")
+print(UCartToSphKQuanty-UCartToSphK)
+
+
+
+--rotate the RIXS Cartesian tensor to the Spherical Tensor K basis
+dataChispectraSphK = string.format("%s/%s/chiRIXSTensorSphK.dat", dirData,dirSymm)--path data    
+RIXSChispectraSphK = Chop(Rotate(RIXSChispectraCart,Conjugate(UCartToSphKQuanty),{{"TensorBasis","SphericalTensorK"}}))
+RIXSChispectraSphK.Print({{"file", dataChispectraSphK}})
+
+
+
+print("---------------------------------------------------------------------------")
+print("--------------- Powder function GetPowderTensor()--------------------------")
+print("---------------------------------------------------------------------------")
+
+--Manual function
+RIXSChispectraSphKPowder=RIXSChispectraSphK.GetPowderTensor()
+dataChispectraSphKPwd = string.format("%s/%s/chiRIXSTensorSphKPwd.dat", dirData,dirSymm)--path data    
+RIXSChispectraSphKPowder.Print({{"file", dataChispectraSphKPwd}})
+
+RIXSChispectraCartPowder=RIXSChispectraCart.GetPowderTensor()   
+dataChispectraCartPwd = string.format("%s/%s/chiRIXSTensorCartPwd.dat", dirData,dirSymm)--path data    
+RIXSChispectraCartPowder.Print({{"file", dataChispectraCartPwd}})
+
+
+
+print("---------------------------------------------------------------------------")
+print("---------------ContractSpectraTensorWithPolarization()---------------------")
+print("---------------------------------------------------------------------------")
+
+
+--Contract function with randoim polarization vectors| TODO:this gives rise to deviation???
+Ein = {1,0,0}
+Eout = {0,1,0}
+
+print("The chosen polarization vectors are:")
+print("Ein=",Ein)
+print("Eout=",Eout)
+
+ecoupled = {}
+for i=1,3 do
+    for j=1,3 do
+        ecoupled[(i-1)*3+j] = Ein[i]*Eout[j]
+    end
+end
+
+print("The coupled polarization vectors in the SphericalTensorK basis are:")
+--rotate ecoupled by multiplyng by UcarttoSphk
+ecoupledSphK = {}
+for i=1,9 do
+    ecoupledSphK[i] = 0
+    for k=1,9 do
+        ecoupledSphK[i] = ecoupledSphK[i] + UCartToSphK[i][k]*ecoupled[k]
+    end
+    print("ecoupledSphK[",i,"]=",ecoupledSphK[i])
+end
+
+--construct the dipole operators for the given polarization vectors
+T2p3dIn=Ein[1]*T2p3dx+Ein[2]*T2p3dy+Ein[3]*T2p3dz
+T3d2pOut=Conjugate(Eout[1])*ConjugateTranspose(T2p3dx)+Conjugate(Eout[2])*ConjugateTranspose(T2p3dy)+Conjugate(Eout[3])*ConjugateTranspose(T2p3dz)
+
+
+-----------------------------------Original Tensor Contraction---------------------
+
+print("Contract the cartesian tensor with the chosen polarization vectors")
+RIXSPolarizationfromTensorCart = RIXSChispectraCart.ContractSpectraTensorWithPolarization(Ein,Eout)
+
+print("Contract the spherical tensor with the chosen polarization vectors")
+RIXSPolarizationfromTensorSphK = RIXSChispectraSphK.ContractSpectraTensorWithPolarization(Ein,Eout)
+
+print("Difference between Cartesian and Spherical Tensor contraction:")
+TestIfSpectrumIsZero(Chop(RIXSPolarizationfromTensorCart-RIXSPolarizationfromTensorSphK,accuracy))
+
+
+--------------------------------Powder Tensor Contraction---------------------
+
+print("Contract the cartesian powder tensor with the chosen polarization vectors")
+RIXSPolarizationfromTensorCartPowder = RIXSChispectraCartPowder.ContractSpectraTensorWithPolarization(Ein,Eout)
+
+print("Contract the spherical powder tensor with the chosen polarization vectors")
+RIXSPolarizationfromTensorSphKPowder = RIXSChispectraSphKPowder.ContractSpectraTensorWithPolarization(Ein,Eout)
+
+print("Difference between Cartesian and Spherical powder tensor contraction:")
+TestIfSpectrumIsZero(Chop(RIXSPolarizationfromTensorCartPowder-RIXSPolarizationfromTensorSphKPowder,accuracy))
+
+
+
+if doPlotting then
+
+    --plots the full Cartesian RIXS tensor (81 elements) read directly from a single combined
+    --data file (as written by RIXSChispectraCart.Print()), instead of the 81*(NE1+1) small
+    --per-component files the previous version of this script expected.
+    --each of the 81 subplots is a full RIXS intensity map over E1 (incident energy index) and
+    --E2 (energy loss, the file's Energy column). Two multiplot pages are produced per tensor,
+    --one for the real part and one for the imaginary part.
+    --dataFile: path to the tensor .dat file to plot (e.g. dirData.."/SO3/chiRIXSTensorCart.dat")
+    --NE1: number of incident energy (E1) grid steps used when the tensor was computed
+    --opts.outName: base name (without extension) for the generated .ps/.pdf files
+    --opts.e1Min/opts.e1Step, opts.e2Min/opts.e2Step: optional linear calibration of the
+    --E1 (column index) / E2 (row index) axes, in case the caller wants physical energies
+    --instead of raw grid indices
+    --opts.cbMin/opts.cbMax: fixed color range shared by all 81 panels
+    function PlotRIXSTensor(dataFile, NE1, opts)
+        opts = opts or {}
+        local outName = opts.outName or "RIXS_Tensor_Oh"
+        local e1Min, e1Step = opts.e1Min or 0, opts.e1Step or 1
+        local e2Min, e2Step = opts.e2Min or 0, opts.e2Step or 1
+        local cbMin, cbMax = opts.cbMin or -0.1, opts.cbMax or 0.1
+
+
+        TimeStart("Plotting RIXS tensor")
+
+        --builds and renders one multiplot page for a given part of the tensor ("Re" or "Im")
+        local function PlotPart(partName, colOffset)
+            local plotCells = {}
+            for i = 1, 9 do --loop over rows (complex conjugate of polarization)
+                local t, b = 4, 1
+                for j = 1, 9 do --loop over columns (complex polarization)
+                    local l, r = 2, 8
+
+                    --component index (1..81) and its Re/Im columns for every E1 slice within the file
+                    local comp = (i - 1) * 9 + j
+                    local c0 = 2 + 2 * (comp - 1) * (NE1 + 1) + colOffset
+                    local cEnd = c0 + 2 * NE1
+                    local NE2 = tonumber(io.popen(string.format("awk 'NR>5{print $1}' %s | wc -l", dataFile)):read("*a"))
+
+                    --strip this component's columns out of the file into a plain matrix (one row per
+                    --E2 point, one column per E1 slice), skipping the 5 header rows; gnuplot then reads
+                    --this with its "matrix" mode and renders it directly as an image
+                    local awkCmd = string.format(
+                        [[awk '(NR>5){for(k=%d;k<=%d;k+=2){printf \"%%s \", $k}{printf \"%%s\", RS}}' %s]],
+                        c0, cEnd, dataFile)
+
+                    --y tick labels only on the leftmost column; tick marks stay everywhere
+                    local yFormat = (j == 1) and 'set format y "%g"' or 'set format y ""'
+
+                    --single shared colorbar, drawn once via the very last panel, larger and to the right
+                    local colorbox = (i == 9 and j == 9)
+                        and 'set colorbox user origin 1.01,0.05 size 0.02,0.9\nset cbtics'
+                        or "unset colorbox"
+
+                    plotCells[#plotCells + 1] = string.format([[
+    set border %d
+    set ytics
+    %s
+    %s
+    #set xlabel word(titles, 2*%d - 1).word(titles, 2*%d)." | ".word(titles, 2*%d - 1).word(titles, 2*%d) font "Verdana,8"
+    set xlabel offset 0, 10
+    set xrange [%.10g:%.10g]
+    set yrange [%.10g:%.10g]
+    plot "< %s" matrix using ($1*%.10g+%.10g):($2*%.10g+%.10g):3 with image notitle
+    unset border
+    ]], t + b + l + r, yFormat, colorbox, j, j, i, i, e1Min, e1Min + NE1 * e1Step,e2Min, e2Min + NE2 * e2Step, awkCmd, e1Step, e1Min, e2Step, e2Min)
+                end
+            end
+
+            local gnuplotInput = string.format([[
+    set autoscale
+
+    unset xtics
+
+    unset border
+    unset colorbox
+
+    set palette defined (%.10g "blue", 0 "white", %.10g "red")
+    set cbrange [%.10g:%.10g]
+
+    titles = "x x x y x z y x y y y z z x z y z z"
+
+    set terminal postscript portrait enhanced color  "Verdana" 8
+    set output '%s_%s.ps'
+
+    set size 0.85, 1
+    set multiplot layout 9, 9
+
+    set lmargin 0
+    set rmargin 0
+    set tmargin 0
+    set bmargin 0
+
+    %s
+
+
+    unset multiplot
+    ]], cbMin, cbMax, cbMin, cbMax, outName, partName, table.concat(plotCells, "\n"))
+
+            --write the gnuplot script to a file
+            local scriptName = outName.."_"..partName..".gnuplot"
+            local file = io.open(scriptName, "w")
+            file:write(gnuplotInput)
+            file:close()
+
+            --call gnuplot to execute the script and convert the result to pdf
+            os.execute("gnuplot "..scriptName)
+            os.execute("ps2pdf "..outName.."_"..partName..".ps "..outName.."_"..partName..".pdf")
+            os.execute("rm "..scriptName)
+            os.execute("rm "..outName.."_"..partName..".ps")
+
+        end
+
+        PlotPart("Re", 0)
+        PlotPart("Im", 1)
+
+        TimeEnd("Plotting RIXS tensor")
+        TimePrint()
+    end
+
+
+
+    os.execute("mkdir -p " .. string.format("%s/%s", dirPlots, dirSymm))
+
+    local outPath= string.format("%s/%s/chiRIXSTensorCart.dat", dirPlots, dirSymm)
+    local inPath= string.format("%s/%s/chiRIXSTensorCart.dat", dirData, dirSymm)
+    PlotRIXSTensor(inPath, NE1, {outName = outPath,e1Min=E10, e1Step=Step_1, e2Min=E20, e2Step=Step_2})
+
+    local outPath= string.format("%s/%s/chiRIXSTensorSphK.dat", dirPlots, dirSymm)
+    local inPath= string.format("%s/%s/chiRIXSTensorSphK.dat", dirData, dirSymm)
+    PlotRIXSTensor(inPath, NE1, {outName = outPath,e1Min=E10, e1Step=Step_1, e2Min=E20, e2Step=Step_2})
+
+
+end
+
+
+
+--give the Informations about the calculation
+io.write("\n")
+io.write("---------------------------------end of the simulation----------------------------------------")
+io.write("The simulation took:")
+TimePrint()
+
+
+io.flush()
