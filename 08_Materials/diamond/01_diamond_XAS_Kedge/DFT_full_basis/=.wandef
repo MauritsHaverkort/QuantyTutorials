@@ -1,0 +1,423 @@
+doit
+
+keeprunning off
+
+---- real space grid for pictures of WFs ---------------------
+
+WF_grid_basis conv
+WF_grid_directions
+2 0 0
+0 2 0
+0 0 2
+WF_grid_subdivision  1 1 1
+
+-------------------------------------------------
+ham_cutoff 20
+-- the thresholds need to be 0, otherwise the result is symmetry braking
+-- the z^2 orbital has different values for the same hopping from the x^2-y^2 orbital
+-- cutting them by value leads to a different behaviour of the z^2 from the x^2-y^2 orbital
+-- and by hybridization the pz will be different from the px/py or the dxy from the dxz/dyz
+WF_ham_threshold 0
+WF_coeff_threshold 0
+WF_write_coeff_stats on
+ham_write_t_stats on
+
+----- ham export grid --------
+
+k_grid_basis prim
+k_grid_directions
+1 0 0
+0 1 0
+0 0 1
+k_grid_subdivision  1 1 1
+k_grid_incl_periodic_points off
+
+
+wandef
+on
+  name C_1 2s
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2s+0
+    fac 1
+
+
+wandef
+on
+  name C_1 2py
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac 1
+wandef
+on
+  name C_1 2pz
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac 1
+wandef
+on
+  name C_1 2px
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac 1   
+
+wandef
+on
+  name C_1 3s
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3s+0
+    fac 1
+
+
+wandef
+on
+  name C_1 3py
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3p-1
+    fac 1
+wandef
+on
+  name C_1 3pz
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3p+0
+    fac 1
+wandef
+on
+  name C_1 3px
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3p+1
+    fac 1
+
+    
+
+wandef
+on
+  name C_1 3dxy
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-2
+    fac 1
+wandef
+on
+  name C_1 3dyz
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-1
+    fac 1
+wandef
+on
+  name C_1 3dz2
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+0
+    fac 1
+wandef
+on
+  name C_1 3dxz
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+1
+    fac 1
+wandef
+on
+  name C_1 3dx2y2
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 1
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+2
+    fac 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+wandef
+on
+  name C_2 2s
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2s+0
+    fac 1
+
+
+wandef
+on
+  name C_2 2py
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p-1
+    fac 1
+wandef
+on
+  name C_2 2pz
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+0
+    fac 1
+wandef
+on
+  name C_2 2px
+  emin -28
+  emax +125
+  de   +0.0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 2p+1
+    fac 1
+
+wandef
+on
+  name C_2 3s
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3s+0
+    fac 1
+
+
+wandef
+on
+  name C_2 3py
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3p-1
+    fac 1
+wandef
+on
+  name C_2 3pz
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3p+0
+    fac 1
+wandef
+on
+  name C_2 3px
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3p+1
+    fac 1
+
+wandef
+on
+  name C_2 3dxy
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-2
+    fac 1
+wandef
+on
+  name C_2 3dyz
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d-1
+    fac 1
+wandef
+on
+  name C_2 3dz2
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+0
+    fac 1
+wandef
+on
+  name C_2 3dxz
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+1
+    fac 1
+wandef
+on
+  name C_2 3dx2y2
+  emin -28
+  emax +125
+  deupper +5
+  delower +0
+  contrib
+    site 2
+    difvec 0 0 0
+    xaxis 1 0 0
+    zaxis 0 0 1
+    orb 3d+2
+    fac 1
+
