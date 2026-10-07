@@ -1,0 +1,20 @@
+Pipe mode initialized
+Pipemode input line 2:
+  Entering/executing menu entry '(B)andplot' in screen 'MAIN MENU'
+
+Pipemode input line 3:
+  item '(B)andstructure plot' new value '+' in screen 'BANDPLOT'
+
+Pipemode input line 4:
+  item '(L)ower energy bound [eV] relative to E_f' new value '-28' in screen 'BANDPLOT'
+
+Pipemode input line 5:
+  item '(U)pper energy bound [eV] relative to E_f' new value '125' in screen 'BANDPLOT'
+
+Pipemode input line 5:
+  Entering/executing menu entry 'e(X)it' in screen 'BANDPLOT'
+
+Pipemode input line 6:
+  Entering/executing menu entry '(Q)uit/save' in screen 'MAIN MENU'
+
+SUCCESS

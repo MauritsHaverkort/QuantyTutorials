@@ -1,0 +1,290 @@
+-- This script calculates the partial density of states G from a tight
+-- binding model. The tight binding model is read from a Wannier 
+-- down-folding in FPLO.
+
+-- The G read here can be used to create DMFT, an anderson impurity model or 
+-- a ligand field model. These can subsequently be used to calculate expectation
+-- values and spectra
+TimeStart("All")
+
+dofile(ScriptDirectory.."UtilityFunctions.Quanty")
+
+DFTPath    = ScriptDirectory.."DFT/"
+outputPath = ScriptDirectory.."QuantyDFTResults/"
+
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("--Read FPLO output and generate TB object--\n")
+
+
+-- read the output of FPLO
+print("--Read FPLO output--\n")
+FPLOOut = FileReadDresdenFPLO(DFTPath.."out.wan")
+
+-- from the DFT output we can create a tight binding Hamiltonian
+print("--Create the Tight Binding Hamiltonian--\n")
+TB = TightBindingDefFromDresdenFPLO(FPLOOut)
+
+print("TB.Atoms:")
+print(TB.Atoms)
+print("TB.Cell:")
+print(TB.Cell)
+print("TB.Units:")
+print(TB.Units)
+print("TB.ReciprocalCell:")
+print(TB.ReciprocalCell)
+print("\n")
+
+print("--create a map of indices for wannier functions, such that one can easily get the indices--\n")
+WFIndexMap, nWFs = GetWannierIndexMap(TB.Atoms)
+
+print("WFIndexMap:")
+print(WFIndexMap,"\n")
+print("Total number of wannier functions:", nWFs,"\n")
+
+GammaL     = 0
+GammaG     = 0.8
+e_min      = -28
+e_max      =  80
+e_min_plot = -3
+e_max_plot = 35
+k_grid_dim = 30
+NE         = 220
+Ymin       = -0.25
+Ymax       =  0.15
+dXTick     = 5
+dYTick     = 0.1
+FirstXTick = -15
+energyShift= 289
+scaleIntens= 65
+atomXAS    = "C"
+nAtomXAS   = #WFIndexMap[atomXAS]
+shellsOfInterest = {"2p","3p"}
+QList      = {}
+for Q = 0, -10, -0.5 do
+    QList[#QList+1] = Q
+end
+print("Parameters (calculation):")
+print("DFT-path:",DFTPath)
+print("e_min      = ", e_min, "eV")
+print("e_max      = ", e_max, "eV")
+print("k_grid_dim = ", k_grid_dim)
+print("NE         = ", NE)
+print("atomXAS:",atomXAS,", number:", nAtomXAS)
+print("shellsOfInterest:", shellsOfInterest)
+print("QList:", QList)
+print("\n")
+print("Parameters (plotting):")
+print("GammaL     = ", GammaL, "eV")
+print("GammaG     = ", GammaG, "eV")
+print("e_max_plot = ", e_max_plot, "eV")
+print("Ymin       = ", Ymin)
+print("Ymax       = ", Ymax)
+print("dXTick     = ", dXTick)
+print("dYTick     = ", dYTick)
+print("FirstXTick = ", FirstXTick)
+print("\n")
+
+-- reading experiment and theory (GW-BSE) data
+ExptData     = ReadData(ScriptDirectory.."Expt_Theory_Data/Expt_grid.csv")
+Expt_C_Kedge = -I*Spectra.FromTable({ ExactGrid(ExptData) })
+BSEData      = ReadData(ScriptDirectory.."Expt_Theory_Data/GW-BSE_grid.csv")
+BSE_C_Kedge  = -I*Spectra.FromTable({ ExactGrid(BSEData) })
+
+
+print("-------------------------")
+print("-------------------------")
+print("-------------------------")
+print("--Reading FPLO basis functions and calculate optical matrix elements --\n")
+
+radialFuncsCor, grid_cor = ReadFPLOBasisFunctions({"1s"}, DFTPath.."+fval.001.1")
+radialFuncsVal, grid_val = ReadFPLOBasisFunctions(shellsOfInterest, DFTPath.."+fval.001.1")
+
+grid = grid_val -- here grid_cor==grid_val
+
+r = InterpolatingFunction.Spline(grid, grid)
+
+dip = {}
+for ishell = 1, #shellsOfInterest do
+    dip[shellsOfInterest[ishell]] = InterpolatingFunction.Integrate(radialFuncsCor[1]*radialFuncsVal[ishell]*r)
+    print(" <1s|r|"..shellsOfInterest[ishell].."> = "..dip[shellsOfInterest[ishell]].."   a_B")
+end
+
+AreaRatio = (dip[shellsOfInterest[1]]/dip[shellsOfInterest[2]])^2
+print("Area-Ratio (I_{1s,"..shellsOfInterest[1].."}/I_{1s,"..shellsOfInterest[2].."}) = ", AreaRatio)
+print("\n")
+
+radialFuncs        = {}
+allShellsLabels    = {}
+radialFuncs[1]     = radialFuncsCor[1]
+allShellsLabels[1] = "1s"
+for ishell = 1, #shellsOfInterest do
+    radialFuncs[ishell+1]    = radialFuncsVal[ishell]
+    allShellsLabels[ishell+1]= shellsOfInterest[ishell]
+end
+
+slater_int = GetSlaterIntegrals(allShellsLabels,radialFuncs)
+
+for ishell, shell in pairs(shellsOfInterest) do
+    local str = "1s "..shell.." 1s "..shell
+    if slater_int[str] ~= nil then
+        for k, int in pairs(slater_int[str]) do
+            print("F["..str.."](k="..k..") = Q_{1s,"..shell.."} = ", int * EnergyUnits.Ha.value, "eV")     
+        end
+    end
+end
+print("\n")
+
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("---------------------------------------------")
+print("--Create the local density of states--\n")
+
+TimeStart("CalculateG")
+G0 = CalculateG(TB,{{"Emin",e_min},{"Emax",e_max},{"NE",NE},{"Nk",{k_grid_dim,k_grid_dim,k_grid_dim}}})
+TimeEnd("CalculateG")
+TimePrint()
+
+print("Remove poles in the response function at negative energies: omega < E_F\n")
+G0_Con = ResponseFunction.RemovePolesInInterval(G0, -100, 0.01)
+
+print("Block-Tridiagonlize the response function (convert to Anderson impurity-model type)\n")
+TimeStart("ChangeType And")
+G0_And = ResponseFunction.ChangeType(G0_Con, "And")
+TimeEnd("ChangeType And")
+TimePrint()
+
+-- store the Green's functions to file
+io.put(outputPath,"G0_And")
+io.put(outputPath,"G0")
+
+print("-------------------------")
+print("-------------------------")
+print("-------------------------")
+print("--Calculate K-edge XAS --\n")
+
+G0_start = {}
+for ishell, shell in pairs(shellsOfInterest) do
+    local idx_list = {}
+    for orb, idx in pairs(WFIndexMap[atomXAS][1][shell]) do
+        idx_list[#idx_list+1] = idx
+    end
+    local rotMat = Matrix.Sub(Matrix.Zero(nWFs),#idx_list,nWFs)
+    for i, idx in pairs(idx_list) do
+        rotMat[i][idx] = 1
+    end
+    G0_start[shell] = Rotate(G0,rotMat)
+end
+
+for iQ, Q in pairs(QList)  do
+    TimeStart("Calculate XAS")
+    print("Q = "..Q.." eV\n")
+    outputPathUV = outputPath.."Q_"..tostring(Q).."/"
+
+    G0_XAS = {}
+
+    for ishell, shell in pairs(shellsOfInterest) do
+
+        G0_XAS[shell] = 0*G0_start[shell]
+
+        for iatm = 1, nAtomXAS do
+            local idx_list = {}
+            for orb, idx in pairs(WFIndexMap[atomXAS][iatm][shell]) do
+                idx_list[#idx_list+1] = idx
+            end
+            local rotMat = Matrix.Sub(Matrix.Zero(nWFs),#idx_list,nWFs)
+            for i, idx in pairs(idx_list) do
+                rotMat[i][idx] = 1
+            end
+
+            local G0_And_V = ResponseFunction.ToTable(G0_And)
+
+            for i, idx in pairs(idx_list) do
+                G0_And_V[1][2][idx][idx] = G0_And_V[1][2][idx][idx] + Q
+            end
+
+            TimeStart("ChangeType ListOfPoles")
+            local G0_XAS_atm = ResponseFunction.ToUserdata(ResponseFunction.ChangeType(G0_And_V, "ListOfPoles"))
+            G0_XAS[shell] = G0_XAS[shell] + Rotate(G0_XAS_atm, rotMat)
+            TimeEnd("ChangeType ListOfPoles")
+            TimePrint()
+        end
+
+        G0_XAS[shell] = G0_XAS[shell]/nAtomXAS
+    end
+
+    io.put(outputPathUV,"G0_XAS")
+    
+
+    local rotMat = Matrix.Sub(Matrix.Identity(nWFs), 1, nWFs)
+    local G0_XAS_iso = 0*Rotate(G0,rotMat)
+
+    for ishell, shell in pairs(shellsOfInterest) do
+        Pl  = Graphics.Plot(G0_XAS[shell], GammaL, GammaG, 
+                    {{"Frame",{{"Ymin",Ymin},{"Ymax",Ymax},{"Xmin",e_min},{"Xmax",e_max_plot},
+                               {"dYTick",dYTick},{"dXTick",dXTick},{"FirstXTick",FirstXTick},
+                               {"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel",""}}}})
+        PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+        fileName = "G0_Kedge_XAS_"..shell..".svg"
+        file,err = io.open(outputPathUV..fileName,'w')
+        file:write(PlSVG)
+        file:close()
+
+        local mult   = #WFIndexMap[atomXAS][1][shell]
+        for iorb = 1, mult do
+            local rotMat = Matrix.Sub(Matrix.Zero(mult), 1, mult)
+            rotMat[1][iorb] = 1
+            G0_XAS_iso = G0_XAS_iso + dip[shell]^2 * Rotate(G0_XAS[shell], rotMat)
+        end
+    end
+
+    local Spec_XAS_tot = ResponseFunction.ToSpectra(G0_XAS_iso, {{"GammaL",GammaL},{"GammaG",GammaG},
+                                            {"Emin",e_min},{"Emax",e_max},{"NE",1000}})
+
+    Pl   = Graphics.Plot( scaleIntens * Spectra.Shift(Spec_XAS_tot, energyShift), 
+            {{"Negate",true},{"PlotRe",false},
+             {"Frame",{{"Ymin",-0.001},{"Ymax",1},{"Xmin",e_min_plot+energyShift},{"Xmax",e_max_plot+energyShift},
+                        {"dYTick",dYTick},{"dXTick",dXTick},{"FirstXTick",FirstXTick+energyShift},
+                        {"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel","E (eV)"},{"YLabel","Intensity (a.u.)"}}}})
+    Pl   = Pl + Graphics.Plot(Expt_C_Kedge,
+            {{"Negate",true},{"PlotRe",false},
+                {"LineStyle",{{{"LineWidth",0.005},{"LineColor",0xFF0000}}}},
+                {"Frame",{{"Ymin",-0.001},{"Ymax",1},{"Xmin",e_min_plot+energyShift},{"Xmax",e_max_plot+energyShift},
+                        {"dYTick",dYTick},{"dXTick",dXTick},{"FirstXTick",FirstXTick+energyShift},
+                        {"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel",""},{"YLabel",""}}}})
+    Pl   = Pl + Graphics.Plot(BSE_C_Kedge,
+            {{"Negate",true},{"PlotRe",false},
+                {"LineStyle",{{{"LineWidth",0.002},{"LineColor",0xFF00AA}}}},
+                {"Frame",{{"Ymin",-0.001},{"Ymax",1},{"Xmin",e_min_plot+energyShift},{"Xmax",e_max_plot+energyShift},
+                        {"dYTick",dYTick},{"dXTick",dXTick},{"FirstXTick",FirstXTick+energyShift},
+                        {"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel",""},{"YLabel",""}}}})
+
+    -- the legend: a sample of each line and its title, in the upper right corner
+    -- EmX (EmY) is the font size as fraction of the page width (height)
+    local Size = 0.03
+    local EmX  = Size*sqrt(Pl.SizeX*Pl.SizeY)/Pl.SizeX
+    local EmY  = Size*sqrt(Pl.SizeX*Pl.SizeY)/Pl.SizeY
+    for i, entry in ipairs({{"Experiment",0xFF0000},{"GW-BSE",0xFF00AA},{"Quanty",0x000000}}) do
+        local y = 0.9 - 1.25*i*EmY
+        Pl.Add({{0.9-3.1*EmX,y},{0.9-0.6*EmX,y}}, {{"Line Width",0.005},{"Color",entry[2]}})
+        Pl.Add(entry[1], 0.9-3.6*EmX, y-0.33*EmY, {{"Size",Size},{"Alignment","r"}})
+    end
+    Pl.Add("Q = "..tostring(Q).." eV", 33*EmX, 19.5*EmY, {{"Size",Size},{"Alignment","r"}})
+    local file = assert(io.open(outputPath.."Spec_XAS_iso_"..tostring(Q)..".svg", "w"))
+    file:write(Graphics.ToSVG(Pl,{{"RelativeSize",true}}))
+    file:close()
+
+
+    TimeEnd("Calculate XAS")
+    TimePrint()
+end
+
+
+
+
+
+
+
+TimeEnd("All")
+TimePrint()
