@@ -1,0 +1,331 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,
+        frame=single,framerule=0.3pt,rulecolor=\color{black!40},
+        numbers=left,numberstyle=\tiny\color{black!50},xleftmargin=2.5em,
+        commentstyle=\color{black!60},morecomment=[l]{--},
+        morekeywords={function,local,for,do,end,return,in}}
+
+\newcommand{\Gloc}{G}
+\newcommand{\Gbath}{\mathcal{G}}
+\newcommand{\Aug}{\mathcal{A}}
+\newcommand{\Kb}{\bar{K}}
+\newcommand{\one}{\mathbb{1}}
+\newcommand{\bra}[1]{\langle #1 |}
+\newcommand{\ket}[1]{| #1 \rangle}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{The bath Green's function from the augmented propagator}
+\author{Notes to \code{XX\_Interactive.Quanty}, lines 249--276}
+\date{}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\section{What the script does}
+
+The last block of the script computes, for the Ni $3d$ shell of NiO, the bath Green's function
+(the Weiss field of dynamical mean-field theory)
+\begin{equation}
+  \Gbath(\omega)^{-1} \;=\; \Gloc(\omega)^{-1} + \Sigma(\omega),
+  \label{eq:goal}
+\end{equation}
+where $\Gloc$ is the local Green's function of the Ni $3d$ orbitals in the lattice with a
+local self energy $\Sigma$ on every Ni site, and $\Sigma$ is that self energy. In words: the
+interacting lattice Green's function with the local self energy taken out again. $\Gbath$ is
+the non-interacting Green's function of the Anderson impurity model whose interacting Green's
+function equals $\Gloc$ when the impurity has the self energy $\Sigma$, which is why DMFT needs
+it.
+
+The relevant lines are (slightly reformatted)
+\begin{lstlisting}[numbers=none]
+U=8
+Sigma = ResponseFunction.New({{Matrix.Zero(5), 0},
+          {Matrix.New({{0,0,0,0,0},{0,0,0,0,0},{0,0,U^2/4,0,0},
+                       {0,0,0,0,0},{0,0,0,0,U^2/4}})},
+          mu = 0, type = "ListOfPoles"})
+
+G, Aug = CalculateG(TB,{Sigma, 0},{{"HybridizationFunction",true},
+                    {"Emin",-12},{"Emax",7},{"NE",380},{"Nk",{40,40,40}}})
+
+Hybridisation = ResponseFunction.Downfold(Aug[1], Matrix.New({
+                  {0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},
+                  {0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},
+                  {0,0,0,0,0,0,0,0,0,1}}))
+Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1])}, {},
+                              mu = 0, type = "Tri"})
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Hybridisation + Hloc)
+\end{lstlisting}
+together with the small function \code{OnsiteFromAug} (lines 252--261). Nowhere does the
+script invert $\Gloc$ or subtract $\Sigma$. This note explains why the result is
+nevertheless~\eqref{eq:goal}, and why it is done this way.
+
+\section{Notation and the quantity we want}
+
+Let $h$ be the one-particle matrix of the tight-binding Hamiltonian of the whole crystal (here
+Ni $3d$ and O $2p$ Wannier orbitals from FPLO), and let $\hat\Sigma(\omega)$ be the self energy
+$\Sigma(\omega)$ placed on every Ni site and zero on the O sites. The lattice Green's function is
+\begin{equation}
+  \mathbb{G}(\omega) = \bigl(\omega - h - \hat\Sigma(\omega)\bigr)^{-1}.
+\end{equation}
+Let $\ket{c} = (\ket{c_1},\dots,\ket{c_n})$ be the $n=5$ Ni $3d$ orbitals of one site, say the
+one at $R=0$. We use the block notation $\bra{c}X\ket{c}$ for the $n\times n$ matrix with
+elements $\bra{c_m}X\ket{c_{m'}}$, so that
+\begin{equation}
+  \Gloc(\omega) = \bra{c}\mathbb{G}(\omega)\ket{c}, \qquad
+  \varepsilon_0 = \bra{c}h\ket{c}
+\end{equation}
+are the local Green's function and the onsite energy matrix of the Ni $3d$ shell.
+
+The hybridisation function $\Delta(\omega)$ is defined by writing
+\begin{equation}
+  \Gloc(\omega)^{-1} = \omega - \varepsilon_0 - \Sigma(\omega) - \Delta(\omega).
+  \label{eq:Delta}
+\end{equation}
+It describes everything the rest of the crystal does to the site: an electron hops away
+and comes back. With~\eqref{eq:Delta} the goal~\eqref{eq:goal} becomes
+\begin{equation}
+  \boxed{\;\Gbath(\omega) = \bigl(\omega - \varepsilon_0 - \Delta(\omega)\bigr)^{-1}\;}
+  \label{eq:Gbath}
+\end{equation}
+so what we need is $\varepsilon_0$ and $\Delta$. It is convenient to introduce
+\begin{equation}
+  \zeta(\omega) = \omega - \Sigma(\omega),
+  \qquad
+  \Delta(\omega) = \zeta(\omega) - \varepsilon_0 - \Gloc(\omega)^{-1}.
+  \label{eq:DeltaSubtract}
+\end{equation}
+
+\subsection*{Why not simply subtract?}
+
+Equation~\eqref{eq:DeltaSubtract} looks like a recipe: evaluate $\zeta$ and $\Gloc^{-1}$ on an
+energy grid and subtract. For a Mott insulator this fails. The self energy used here,
+\begin{equation}
+  \Sigma(\omega) = \frac{U^2/4}{\omega}\quad\text{on the $e_g$ orbitals},
+\end{equation}
+is the atomic-limit self energy of a half filled level: it splits the $e_g$ band into a lower
+and an upper Hubbard band. Its pole sits at the chemical potential, $\omega=0$. Close to it
+$\zeta$ diverges, $\Gloc \approx \zeta^{-1}$ goes to zero and $\Gloc^{-1}$ diverges as well.
+$\Delta$ stays finite, so~\eqref{eq:DeltaSubtract} is the difference of two large numbers. All
+significant digits are lost exactly in the energy range that matters most, around the gap. The
+route taken by the script never forms $\zeta$ or $\Gloc^{-1}$ at all.
+
+\section{The self energy as auxiliary orbitals}
+
+A self energy given as a list of poles,
+\begin{equation}
+  \Sigma(\omega) = \Sigma_0 + \sum_p \frac{W_p}{\omega - e_p},
+  \qquad W_p = W_p^\dagger \succeq 0,
+\end{equation}
+can be written as $\Sigma(\omega) = \Sigma_0 + V(\omega - A)^{-1}V^\dagger$ with $A$ the diagonal
+matrix of the pole energies $e_p$ and $V_pV_p^\dagger = W_p$. On every Ni site we attach
+auxiliary orbitals with energies $A$, coupled to the $3d$ orbitals by $V$. The extended
+one-particle Hamiltonian
+\begin{equation}
+  P = \begin{pmatrix} h + \hat\Sigma_0 & \hat V \\ \hat V^\dagger & \hat A \end{pmatrix}
+\end{equation}
+is Hermitian and does not depend on $\omega$. Partitioning (L\"owdin downfolding) of its
+resolvent $Q(\omega) = (\omega - P)^{-1}$ onto the physical orbitals gives back the lattice
+Green's function,
+\begin{equation}
+  Q(\omega)_{\text{phys},\text{phys}} = \bigl(\omega - h - \hat\Sigma(\omega)\bigr)^{-1} = \mathbb{G}(\omega).
+\end{equation}
+This is what \code{CalculateG(TB,\{Sigma,0\},...)} does: the \code{0} says that the second
+atom of the unit cell, O, has no self energy. Note that this requires every residue $W_p$ to be
+a Hermitian, positive semi-definite matrix; otherwise $P$ is not Hermitian.
+
+\section{The augmented propagator}
+
+The trick is to look not only at the orbitals $\ket{c}$ but also at the states $h\ket{c}$, the
+result of one hop away from the Ni $3d$ orbitals. In second quantisation these are the
+operators $[c_m, H_0] = \sum_j h_{mj}c_j$, the commutator of the annihilation operator with the
+one-particle Hamiltonian. With the option \code{\{"HybridizationFunction",true\}},
+\code{CalculateG} returns as its second result, for every atom of the unit cell, the
+$2n\times 2n$ matrix-valued response function
+\begin{equation}
+  \Aug(\omega) =
+  \begin{pmatrix}
+    \bra{c}\mathbb{G}\ket{c}   & \bra{c}\mathbb{G}h\ket{c} \\[2pt]
+    \bra{c}h\mathbb{G}\ket{c}  & \bra{c}h\mathbb{G}h\ket{c}
+  \end{pmatrix}
+  \equiv
+  \begin{pmatrix} \Gloc & \Kb \\ K & M \end{pmatrix}.
+  \label{eq:Aug}
+\end{equation}
+\code{Aug[1]} is this matrix for Ni ($10\times10$), \code{Aug[2]} the one for O ($6\times6$).
+
+\subsection*{Three identities}
+
+The lattice Green's function satisfies
+$(\hat\zeta - h)\mathbb{G} = \mathbb{G}(\hat\zeta - h) = \one$ with
+$\hat\zeta = \omega - \hat\Sigma(\omega)$. The self energy is local: it maps the orbitals of the
+site $R=0$ onto themselves, so
+\begin{equation}
+  \bra{c}\hat\zeta = \zeta\,\bra{c}, \qquad \hat\zeta\ket{c} = \ket{c}\,\zeta .
+\end{equation}
+Sandwiching the two forms of the resolvent equation between $\bra{c}$, $\bra{c}h$ and
+$\ket{c}$ gives
+\begin{align}
+  \bra{c}(\hat\zeta - h)\mathbb{G}\ket{c} = \bra{c}c\rangle
+     &\quad\Longrightarrow\quad \zeta\,\Gloc - K = \one, \label{eq:id1}\\
+  \bra{c}\mathbb{G}(\hat\zeta - h)\ket{c} = \bra{c}c\rangle
+     &\quad\Longrightarrow\quad \Gloc\,\zeta - \Kb = \one, \label{eq:id2}\\
+  \bra{c}h\,\mathbb{G}(\hat\zeta - h)\ket{c} = \bra{c}h\ket{c}
+     &\quad\Longrightarrow\quad K\zeta - M = \varepsilon_0. \label{eq:id3}
+\end{align}
+
+\subsection*{The Schur complement is the hybridisation function}
+
+The Schur complement of the upper-left block of $\Aug$ is
+\begin{equation}
+  S = M - K\,\Gloc^{-1}\Kb .
+\end{equation}
+Using \eqref{eq:id3} for $M$ and \eqref{eq:id2} for $\Kb$,
+\begin{equation}
+  S = (K\zeta - \varepsilon_0) - K\Gloc^{-1}(\Gloc\zeta - \one)
+    = K\Gloc^{-1} - \varepsilon_0,
+\end{equation}
+and with \eqref{eq:id1}, $K = \zeta\Gloc - \one$,
+\begin{equation}
+  S = (\zeta\Gloc - \one)\Gloc^{-1} - \varepsilon_0
+    = \zeta - \Gloc^{-1} - \varepsilon_0
+    = \Delta .
+  \label{eq:SisDelta}
+\end{equation}
+Comparing with \eqref{eq:DeltaSubtract}, \emph{the Schur complement of the augmented propagator
+onto its second block is exactly the hybridisation function}. This holds for matrices: $\zeta$,
+$\Gloc$ and $\varepsilon_0$ need not commute, and $\Sigma$ may have off-diagonal elements as
+long as it is local to the site.
+
+By the block-inversion formula the Schur complement equals
+\begin{equation}
+  S = \bigl(R\,\Aug^{-1}R^\dagger\bigr)^{-1},
+  \qquad R = (\,0_{n} \mid \one_{n}\,),
+\end{equation}
+the lower-right block of the inverse, inverted again. This is precisely what
+\code{Downfold} computes when called as \code{ResponseFunction.Downfold(Aug[1],~R)} with the
+$5\times10$ matrix $R$ of line 271. So
+\begin{equation}
+  \code{Hybridisation} = \Delta(\omega).
+\end{equation}
+
+Why is this better than the subtraction? $\Aug$ is a list of poles, the eigenvalues of the
+Hermitian matrix $P$, with positive semi-definite residues (section~\ref{sec:k}).
+\code{Downfold} works on this pole representation: it writes $\Aug$ as the resolvent of an
+effective Hamiltonian and projects, which is a Hermitian matrix operation, and it returns
+$\Delta$ again as a list of poles. $\zeta$ is never formed and nothing is evaluated at an
+energy, so nothing large is subtracted, also not near the Mott pole of $\Sigma$. In the same
+way as $\Gloc$, $\Delta$ is the Green's function of a Hermitian problem: its poles are real and
+its weights positive, so it can be represented by bath orbitals.
+
+The same construction with the commutator taken with the interaction instead of the
+one-particle Hamiltonian, $q_m = [a_m, H_U]$, gives the self energy (the improved estimator).
+Here the commutator with $H_0$ gives the hybridisation.
+
+\section{The onsite energy and a sum rule}
+
+At large $\omega$, $\mathbb{G} = \omega^{-1} + h\,\omega^{-2} + \dots$, so
+\begin{equation}
+  \Aug(\omega) = \frac{1}{\omega}
+  \begin{pmatrix} \one & \varepsilon_0 \\ \varepsilon_0 & \bra{c}h^2\ket{c} \end{pmatrix}
+  + \mathcal{O}(\omega^{-2}).
+\end{equation}
+The total weight (the sum of all residues) of the upper-right block $\Kb$ is therefore
+$\varepsilon_0$. This is what \code{OnsiteFromAug} does:
+\code{ResponseFunction.ToTable(A)} returns \code{\{\{A0, e1, e2, ...\}, \{W1, W2, ...\}\}},
+$n$ is half the block size of \code{A}, and the loop adds up the elements \code{W[p][i][n+j]} of
+the upper-right block of all residues. The result is the bare onsite energy of the lattice;
+the static part $\Sigma_0$ of the self energy is not included, it is part of $\Sigma$.
+
+\code{Downfold} leaves out any constant: $\Delta(\omega)\to0$ for $\omega\to\infty$. The onsite
+energy must be added by hand. Line 272 makes $\varepsilon_0$ a response function that is only a
+constant (a \code{"Tri"} with first element \code{A0}$\,=\varepsilon_0$ and no further chain), so
+\begin{equation}
+  \code{Hybridisation + Hloc} = \varepsilon_0 + \Delta(\omega) \equiv E_{\text{bath}}(\omega),
+\end{equation}
+the frequency dependent effective Hamiltonian of the site.
+
+The same expansion gives a useful check. To leading order
+\begin{equation}
+  \Delta(\omega) \to \frac{\bra{c}h^2\ket{c} - \varepsilon_0^2}{\omega}
+  = \frac{1}{\omega}\sum_{j\notin\text{site }0\ d} h_{mj}h_{jm'},
+\end{equation}
+the sum over all hoppings from the Ni $3d$ shell to other orbitals and back. The total weight
+of $\Delta$ depends only on the tight-binding model, \emph{not on} $\Sigma$. \code{Downfold}
+returns this weight as its second result. For the NiO model it is $4.547$ for each $e_g$ orbital
+and $1.711$ for each $t_{2g}$ orbital, with and without the self energy, while
+$\varepsilon_0 = -1.130$ ($e_g$) and $-1.341$ ($t_{2g}$).
+
+\section{The bath Green's function}
+
+\code{ResponseFunction.FromEffectiveHamiltonian(E)} returns the response function
+$(\omega - E(\omega))^{-1}$; it is the inverse of \code{ResponseFunction.EffectiveHamiltonian},
+which for $G$ returns $\omega - G^{-1}$. Applied to $E_{\text{bath}}$ (line 273),
+\begin{equation}
+  \code{Gbath} = \bigl(\omega - \varepsilon_0 - \Delta(\omega)\bigr)^{-1}
+  \overset{\eqref{eq:Delta}}{=} \bigl(\Gloc^{-1} + \Sigma\bigr)^{-1} = \Gbath(\omega),
+\end{equation}
+which is~\eqref{eq:goal}. \code{Gbath.Chop(1E-5)} only removes numerical noise below $10^{-5}$.
+
+Written as an effective Hamiltonian, $\Gbath$ is directly an Anderson impurity model: the
+impurity level is $\varepsilon_0$, the bath energies are the poles of $\Delta$ and the
+hopping to the bath is given by the square roots of its residues. The impurity model with this
+bath and the interaction $U$ has the local Green's function $\Gloc$ when its self energy is
+$\Sigma$, since $(\Gbath^{-1} - \Sigma)^{-1} = \Gloc$. That is the DMFT self-consistency
+condition.
+
+\section{How \texttt{CalculateG} computes $\Aug$}
+\label{sec:k}
+
+$h$ is diagonal in the crystal momentum $k$, with $h_k$ the $8\times8$ Bloch Hamiltonian, and
+the local orbitals are $\ket{c_m} = N^{-1/2}\sum_k \ket{k,m}$. For every $k$ the extended matrix
+$P_k$ (the Bloch Hamiltonian plus the auxiliary orbitals of the self energy) is diagonalised,
+$P_k = \sum_\nu \lambda_{k\nu}\,u_{k\nu}u_{k\nu}^\dagger$. With
+\begin{equation}
+  v_{k\nu} = \begin{pmatrix} (u_{k\nu})_{\text{Ni}} \\ (h_k\,u_{k\nu})_{\text{Ni}} \end{pmatrix},
+  \qquad
+  \Aug(\omega) = \frac{1}{N}\sum_k\sum_\nu \frac{v_{k\nu}v_{k\nu}^\dagger}{\omega - \lambda_{k\nu}},
+\end{equation}
+where $(\cdot)_{\text{Ni}}$ takes the five Ni $3d$ components and $h_k$ acts on the physical
+components of the eigenvector only. The residues $v v^\dagger$ are positive semi-definite. The
+upper-left block is the familiar residue of $\Gloc$; computing the other three blocks costs one
+matrix-vector product per eigenvector, the diagonalisation is shared with $\Gloc$.
+
+As for $\Gloc$, the poles $\lambda_{k\nu}$ are put onto the energy grid given by \code{Emin},
+\code{Emax} and \code{NE}: each pole is split over its two neighbouring grid points, conserving
+its weight and its first moment, and one extra pole below and one above the grid collect the
+weight outside. \code{Aug[1]} is thus a list of $\code{NE}+2$ poles with $10\times10$ residues.
+The Schur complement of this binned function is exact; the only approximation is the binning
+itself, the same one made for $\Gloc$.
+
+\section{Summary}
+
+\begin{center}
+\begin{tabular}{lll}
+  line & Quanty & mathematics \\ \hline
+  269 & \code{CalculateG(...)} with \code{HybridizationFunction}
+      & $\Gloc$ and $\Aug = \begin{pmatrix}\Gloc & \Kb\\ K & M\end{pmatrix}$ \\
+  271 & \code{Downfold(Aug[1], R)}
+      & $S = M - K\Gloc^{-1}\Kb = \Delta$ \\
+  272 & \code{OnsiteFromAug(Aug[1])}
+      & weight of $\Kb$ $= \varepsilon_0$ \\
+  273 & \code{FromEffectiveHamiltonian(...)}
+      & $(\omega - \varepsilon_0 - \Delta)^{-1} = (\Gloc^{-1}+\Sigma)^{-1}$
+\end{tabular}
+\end{center}
+
+The requirements are those of single-site DMFT: the self energy is local to the site (block
+diagonal in the atom index) and given as a list of poles with Hermitian, positive semi-definite
+residues. Under these conditions the bath Green's function is obtained without ever subtracting
+the self energy, which keeps it accurate near the Mott pole of $\Sigma$, and the construction is
+exact for matrix-valued self energies.
+
+\end{document}
