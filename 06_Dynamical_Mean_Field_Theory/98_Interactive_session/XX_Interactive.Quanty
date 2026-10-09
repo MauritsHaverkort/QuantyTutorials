@@ -1,0 +1,292 @@
+-- This script illustrates in a step by step manner how one can read
+-- tight binding models from a converged DFT calculation and use this
+-- to build model impurity Hamiltonians with possible self energies
+-- on neighbouring sites.
+-- 
+
+
+------------------------------------------------------------------------------------------
+-- 1 Read the DFT calculation
+------------------------------------------------------------------------------------------
+
+-- read the output of FPLO
+print("--Read FPLO output--\n")
+FPLOOut = FileReadDresdenFPLO("DFT/out.wan")
+
+-- from the DFT output we can create a tight binding Hamiltonian
+print("--Create the Tight Binding Hamiltonian--\n")
+TB = TightBindingDefFromDresdenFPLO(FPLOOut)
+
+
+------------------------------------------------------------------------------------------
+-- 2 Calculate the local Green's function of one unit cell and subsequently transform it
+-- to the local Green's function per atom
+------------------------------------------------------------------------------------------
+
+print("--Create the local density of states--\n")
+G = CalculateG(TB,{{"Emin",-9},{"Emax",2},{"NE",220},{"Nk",{40,40,40}}})
+
+print("--Rotate to the local DOS for the d and p shell seperately --\n")
+G0d = Rotate(G,{{1,0,0,0,0, 0,0,0},
+               {0,1,0,0,0, 0,0,0},
+               {0,0,1,0,0, 0,0,0},
+               {0,0,0,1,0, 0,0,0},
+               {0,0,0,0,1, 0,0,0}})
+               
+G0p = Rotate(G,{{0,0,0,0,0, 1,0,0},
+               {0,0,0,0,0, 0,1,0},
+               {0,0,0,0,0, 0,0,1}})             
+
+print("--Print the data to file --\n")
+io.put("Output","G0d")
+io.put("Output","G0p")
+
+
+GammaL = 0
+GammaG = 0.1
+
+print("--create the plots --\n")
+Pl  = Graphics.Plot(G0d, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-9},{"Xmax",2},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("Plots/G0d.svg",'w')
+file:write(PlSVG)
+file:close()
+
+
+Pl  = Graphics.Plot(G0p, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-9},{"Xmax",2},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("Plots/G0p.svg",'w')
+file:write(PlSVG)
+file:close()
+
+
+------------------------------------------------------------------------------------------
+-- 3 Calculate and Plot the bandstructure inlcuding the self energy, Please Claude fill in this gap
+-- make the eg orbital red, the t2g blue, the O orbitals green
+-- k-path W L Gamma X W K
+------------------------------------------------------------------------------------------
+print("--Calculate and plot the bandstructure--\n")
+
+-- fcc lattice: TB.Cell = {{0,a/2,a/2},{a/2,0,a/2},{a/2,a/2,0}} with a the cubic
+-- lattice constant (Bohr). k in absolute units (2Pi included).
+a = 2*TB.Cell[1][2]
+kPath = {{"W",{2*Pi/a,Pi/a,0}},             71,
+         {"L",{Pi/a,Pi/a,Pi/a}},           87,
+         {"G",{0,0,0}},                   100,
+         {"X",{2*Pi/a,0,0}},               50,
+         {"W",{2*Pi/a,Pi/a,0}},            35,
+         {"K",{3*Pi/(2*a),3*Pi/(2*a),0}}}
+
+-- the orbital order of the FPLO model (print(TB.Atoms)):
+-- d_xy, d_yz, d_3z2-r2, d_xz, d_x2-y2, p_y, p_z, p_x
+Peg  = Matrix.Diagonal({0,0,1,0,1, 0,0,0})
+Pt2g = Matrix.Diagonal({1,1,0,1,0, 0,0,0})
+PO   = Matrix.Diagonal({0,0,0,0,0, 1,1,1})
+
+-- three characters are drawn red, green, blue in this order
+Bands, BandsEg, BandsO, BandsT2g = TightBinding.CalculateBands(TB, kPath, Peg, PO, Pt2g)
+
+Pl = Graphics.PlotBands(kPath, Bands, BandsEg, BandsO, BandsT2g, {{"NPixelX",800},{"NPixelY",500},{"Frame",{{"Ymin",-9},{"Ymax",2},{"dYTick",1},{"YLabel","E [eV]"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("Plots/Bands0.svg",'w')
+file:write(PlSVG)
+file:close()
+
+
+------------------------------------------------------------------------------------------
+-- 4 Transform the non-interacting Green's function into a tight binding model
+-- We first need to transform the local Green's function to a form suitable for a tight
+-- binding model. Quanty natively suports several forms (Nat, Tri, And, DoubleTri)
+-- Then we can transform the Green's function to an operator
+-- Note that besides the Operator we return a BitField with information on where you can
+-- find which orbitals and the Tail, which contains the part of the Green's function
+-- not included in the truncated operator
+------------------------------------------------------------------------------------------
+print("CreateOperators")
+
+kBT = 0.001
+NTriValBath = 4
+NTriConBath = 4
+NTri        = 10
+
+
+GDouble = ResponseFunction.ChangeType(G0d, "DoubleTri", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
+GDouble.Chop(1E-8)
+print(GDouble)
+
+GTri    = ResponseFunction.ChangeType(G0d, "Tri", {{"SingularValue",1E-3},{"NTriMax",NTri}})
+GTri.Chop(1E-8)
+print(GTri)
+
+GNat    = ResponseFunction.ChangeType(G0d, "Nat", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
+GNat.Chop(1E-8)
+print(GNat)
+
+
+kBT = 0.001
+NTriValBath = 2
+NTriConBath = 3
+NTri        = 5
+
+HlocDouble, BitField, Tail = ResponseFunction.ToOperator(GDouble, {{"AddSpin",true},{"Nval",NTriValBath},{"Ncon",NTriConBath}})
+HlocDouble.Chop()
+print(HlocDouble)
+
+HlocTri, BitField, Tail    = ResponseFunction.ToOperator(GTri, {{"AddSpin",true}})
+HlocTri.Chop()
+print(HlocTri)
+
+HlocNat, BitField, Tail    = ResponseFunction.ToOperator(GNat, {{"AddSpin",true},{"Nval",NTriValBath},{"Ncon",NTriConBath}})
+HlocNat.Chop()
+print(HlocNat)
+
+
+
+
+
+------------------------------------------------------------------------------------------
+-- 5 We can add a self energy to the local Green's function and the bands 
+------------------------------------------------------------------------------------------
+print("Add a self energy")
+
+U=8
+
+Sigma = ResponseFunction.New({{Matrix.Zero(5), 0},
+                                   {Matrix.New({{0,0,0,0,0},{0,0,0,0,0},{0,0,U^2/4,0,0},{0,0,0,0,0},{0,0,0,0,U^2/4}})},
+                                   mu = 0, type = "ListOfPoles"})
+
+
+print("--Create the local density of states--\n")
+G = CalculateG(TB,{Sigma, 0},{{"Emin",-12},{"Emax",7},{"NE",380},{"Nk",{40,40,40}}})
+
+print("--Rotate to the local DOS for the d and p shell seperately --\n")
+Gd = Rotate(G,{{1,0,0,0,0, 0,0,0},
+               {0,1,0,0,0, 0,0,0},
+               {0,0,1,0,0, 0,0,0},
+               {0,0,0,1,0, 0,0,0},
+               {0,0,0,0,1, 0,0,0}})
+               
+Gp = Rotate(G,{{0,0,0,0,0, 1,0,0},
+               {0,0,0,0,0, 0,1,0},
+               {0,0,0,0,0, 0,0,1}})             
+
+print("--Print the data to file --\n")
+io.put("Derived","Gd")
+io.put("Derived","Gp")
+
+
+GammaL = 0
+GammaG = 0.1
+
+print("--create the plots --\n")
+Pl  = Graphics.Plot(Gd, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-12},{"Xmax",7},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("Plots/Gd.svg",'w')
+file:write(PlSVG)
+file:close()
+
+
+Pl  = Graphics.Plot(Gp, GammaL, GammaG, {{"Frame",{{"Ymin",-3},{"Ymax",2},{"Xmin",-12},{"Xmax",7},{"dYTick",1},{"dXTick",2},{"FontSize",0.03},{"YFormat","%3.1f"},{"XLabel","E [t]"},{"YLabel","G"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("Plots/Gp.svg",'w')
+file:write(PlSVG)
+file:close()
+
+--------------------------------------------------------------------------------
+-- Calculate and Plot the bandstructure inlcuding the self energy, Please Claude fill in this gap
+-- make the eg orbital red, the t2g blue, the O orbitals green
+-- k-path W L Gamma X W K
+--------------------------------------------------------------------------------
+print("--Calculate and plot the bandstructure with the self energy--\n")
+
+-- with a self energy each k-point gives a spectral function (a list of poles),
+-- drawn broadened by GammaL and GammaG; kPath, Peg, PO, Pt2g as above
+GBands, GBandsEg, GBandsO, GBandsT2g = TightBinding.CalculateBands(TB, kPath, {Sigma, 0}, Peg, PO, Pt2g)
+
+Pl = Graphics.PlotBands(kPath, GBands, GBandsEg, GBandsO, GBandsT2g, {{"GammaL",GammaL},{"GammaG",GammaG},{"NPixelX",800},{"NPixelY",500},
+                        {"Frame",{{"Ymin",-12},{"Ymax",7},{"dYTick",2},{"YLabel","E [eV]"}}}})
+PlSVG = Graphics.ToSVG(Pl,{{"RelativeSize",true}})
+file,err = io.open("Plots/Bands.svg",'w')
+file:write(PlSVG)
+file:close()
+
+
+
+------------------------------------------------------------------------------------------
+-- 6 Transform the interacting Green's function into a tight binding model
+-- We first need to transform the local Green's function to a form suitable for a tight
+-- binding model. Quanty natively suports several forms (Nat, Tri, And, DoubleTri)
+-- Then we can transform the Green's function to an operator
+-- Note that besides the Operator we return a BitField with information on where you can
+-- find which orbitals and the Tail, which contains the part of the Green's function
+-- not included in the truncated operator
+--
+-- NOTE: the interacting Green's function is not suited to make an impurity model
+-- It includes a self energy on the local site where we want to add interactions
+------------------------------------------------------------------------------------------
+print("CreateOperators")
+
+kBT = 0.001
+NTriValBath = 4
+NTriConBath = 4
+NTri        = 10
+
+GDouble = ResponseFunction.ChangeType(Gd, "DoubleTri", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
+print(GDouble)
+GTri    = ResponseFunction.ChangeType(Gd, "Tri", {{"SingularValue",1E-3},{"NTriMax",NTri}})
+print(GTri)
+GNat    = ResponseFunction.ChangeType(Gd, "Nat", {{"EffectivekBT",kBT},{"SingularValue",1E-3},{"NTriMaxVal",NTriValBath},{"NTriMaxCon",NTriConBath}})
+print(GNat)
+
+
+kBT = 0.001
+NTriValBath = 2
+NTriConBath = 3
+NTri        = 5
+
+HlocDouble, BitField, Tail = ResponseFunction.ToOperator(GDouble, {{"AddSpin",true},{"Nval",NTriValBath},{"Ncon",NTriConBath}})
+HlocDouble.Chop()
+print(HlocDouble)
+
+HlocTri, BitField, Tail    = ResponseFunction.ToOperator(GTri, {{"AddSpin",true}})
+HlocTri.Chop()
+print(HlocTri)
+
+HlocNat, BitField, Tail    = ResponseFunction.ToOperator(GNat, {{"AddSpin",true},{"Nval",NTriValBath},{"Ncon",NTriConBath}})
+HlocNat.Chop()
+print(HlocNat)
+
+
+
+------------------------------------------------------------------------------------------
+-- 7 Create the Bath Green's function that includes interactions on all sites, except the
+-- local impurity
+------------------------------------------------------------------------------------------
+print("Create The Bath Green's function")
+
+
+function OnsiteFromAug(A)
+  local T = ResponseFunction.ToTable(A)
+  local n = math.floor(#T[1][1]/2 + 0.5)
+  local e = {}
+  for i = 1, n do e[i] = {} for j = 1, n do e[i][j] = 0 end end
+  for p = 1, #T[2] do
+    for i = 1, n do for j = 1, n do e[i][j] = e[i][j] + T[2][p][i][n+j] end end
+  end
+  return Matrix.New(e)
+end
+
+U=8
+
+Sigma = ResponseFunction.New({{Matrix.Zero(5), 0},
+                                   {Matrix.New({{0,0,0,0,0},{0,0,0,0,0},{0,0,U^2/4,0,0},{0,0,0,0,0},{0,0,0,0,U^2/4}})},
+                                   mu = 0, type = "ListOfPoles"})
+
+G, Aug = CalculateG(TB,{Sigma, 0},{{"HybridizationFunction",true},{"Emin",-12},{"Emax",7},{"NE",380},{"Nk",{40,40,40}}})
+
+Hybridisation = ResponseFunction.Downfold(Aug[1], Matrix.New({{0,0,0,0,0,1,0,0,0,0},{0,0,0,0,0,0,1,0,0,0},{0,0,0,0,0,0,0,1,0,0},{0,0,0,0,0,0,0,0,1,0},{0,0,0,0,0,0,0,0,0,1}}))
+Hloc  = ResponseFunction.New({{OnsiteFromAug(Aug[1])}, {}, mu = 0, type = "Tri"}) 
+Gbath = ResponseFunction.FromEffectiveHamiltonian( Hybridisation + Hloc)
+Gbath.Chop(1E-5)
+
+print(Gbath)
