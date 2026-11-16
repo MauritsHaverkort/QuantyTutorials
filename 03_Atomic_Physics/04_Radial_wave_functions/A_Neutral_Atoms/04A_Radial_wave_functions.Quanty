@@ -1,0 +1,142 @@
+-- The first function we define is for plotting only
+-- it is a bit "messy" as it automatically determines all plotranges (written by Claude)
+-- I personally would have picked a number and ran the plots and then optimised if needed.
+-- It's only plotting so I did not care to simplify the function more
+--
+-- PlotRadialFunctions(G, F, AtomInfo, filename) writes an svg of the radial functions of an atom:
+-- one column per angular momentum l (s, p, d, f), the large components G in the top row, the
+-- small components F (relativistic only) in the bottom row. All panels have the same r axis,
+-- from 0 to rMax bohr; the vertical range of each panel fits its curves. Each panel is a
+-- Graphics.Plot of the interpolating functions themselves, whose frame is placed on the page by
+-- its margins, added as a layer to the first.
+function PlotRadialFunctions(G, F, AtomInfo, filename, rMax)
+  rMax = rMax or 10
+  local colors = {0x000000, 0xFF0000, 0x0000FF, 0x00A000, 0xFF8000, 0x8000C0, 0x00A0A0, 0x808080}
+  local lName = {[0] = "s", "p", "d", "f", "g"}
+  -- the orbitals of each l, in the order of AtomInfo.Orbitals
+  local ls, byL = {}, {}
+  for i, o in ipairs(AtomInfo.Orbitals) do
+    if byL[o.l] == nil then byL[o.l] = {}; ls[#ls+1] = o.l end
+    table.insert(byL[o.l], i)
+  end
+  table.sort(ls)
+  -- the page: NC columns, NR rows, margins left and below for the numbers and labels
+  local NC, NR = #ls, 1
+  if #F > 0 then
+    NR = 2
+  end
+  local ML, MB, MR, MT, gapX, gapY = 0.09, 0.09, 0.01, 0.08, 0.05, 0.06
+  local W, H = (1 - ML - MR - (NC-1)*gapX)/NC, (1 - MB - MT - (NR-1)*gapY)/NR
+  -- a vertical range of 1, 2 or 5 times a power of ten above the largest |y|, and its tick
+  local function range(m)
+    local p = 10^math.floor(math.log(1.05*m)/math.log(10))
+    for _, f in ipairs({1, 2, 5, 10}) do if f*p >= 1.05*m then return f*p, f*p/2 end end
+  end
+  local page
+  for row = 1, NR do
+    local functions
+    if row == 1 then
+      functions = G
+    else
+      functions = F
+    end
+    for col, l in ipairs(ls) do
+      -- the functions of this l, and their largest |value| on their own points up to rMax
+      local curves, styles, m = {}, {}, 0
+      for c, i in ipairs(byL[l]) do
+        curves[c] = functions[i]
+        local x = functions[i].x
+        local y = functions[i](x)
+        for k = 1, #x do if x[k] <= rMax then m = math.max(m, math.abs(y[k])) end end
+        styles[c] = {{"LineColor", colors[(c-1) % #colors + 1]}, {"LineWidth", 0.0015}}
+      end
+      local Ymax, dY = range(m)
+      local left, bottom = ML + (col-1)*(W + gapX), MB + (NR-row)*(H + gapY)
+      local frame = {{"Xmin", 0}, {"Xmax", rMax}, {"Ymin", -Ymax}, {"Ymax", Ymax},
+                     {"FirstXTick", 0}, {"dXTick", 2}, {"NMinorXTick", 1}, {"FirstYTick", -Ymax}, {"dYTick", dY}, {"NMinorYTick", 4},
+                     {"XFormat", "%g"}, {"YFormat", "%g"}, {"FontSize", 0.025},
+                     {"XLMargin", left}, {"XRMargin", 1 - left - W}, {"YLMargin", bottom}, {"YRMargin", 1 - bottom - H}}
+      if row == NR then frame[#frame+1] = {"XLabel", "r (bohr)"} end
+      if col == 1 then
+        if row == 1 then
+          frame[#frame+1] = {"YLabel", "G(r) = P(r)"}
+        else
+          frame[#frame+1] = {"YLabel", "F(r) = Q(r)"}
+        end
+      end
+      local panel = Graphics.Plot(curves, {{"plotIm", false}, {"LineStyle", styles}, {"Frame", frame}})
+      if page == nil then page = panel else page.Add(panel) end
+      -- the title of the column, and the legend in the upper right corner of the panel
+      if row == 1 then page.Add(lName[l], left + W/2, bottom + H + 0.008, {{"Size", 0.03}, {"Alignment", "c"}}) end
+      if row == 1 then
+        for c, i in ipairs(byL[l]) do
+          local y, right = bottom + H - 0.03*c, left + W - 0.01
+          page.Add({{right - 0.04, y}, {right - 0.005, y}}, {{"Color", colors[(c-1) % #colors + 1]}, {"Line Width", 0.0015}})
+          page.Add(AtomInfo.Orbitals[i].Label, right - 0.045, y - 0.006, {{"Size", 0.02}, {"Alignment", "r"}})
+        end
+      end
+    end
+  end
+  page.Add(string.format("Z = %d (%s), %s", AtomInfo.Z, AtomNumberToName(AtomInfo.Z), AtomInfo.Configuration), ML, 1 - 0.03, {{"Size", 0.03}, {"Alignment", "l"}})
+  local file = assert(io.open(filename, "w"))
+  file:write(Graphics.ToSVG(page, {{"RelativeSize", true}}))
+  file:close()
+end
+
+
+-----------------------------------------------------------------------
+-- Here the real calculation starts
+-----------------------------------------------------------------------
+-- G and F contain the large and small part of the radial function G(r) = r g(r) and F(r) = r f(r)
+-- and are solutions of the Dirac equation in a central potential
+-- We here use the standard settings. (see https://www.quanty.org/documentation/language_reference/functions/calculateatomicbasisfunctions )
+
+
+-- run a loop over the atoms you want to calculate
+-- timing varies from sub 1 second for H (Z=1) to a bit less then 30 seconds for Lr (Z=103)
+-- If you want a sigle element (for example Ni) set
+--    for Z=28,28 do
+for Z=1,103 do
+  TimeStart("Self consitency "..Z)
+  print()
+  print("==================================================")
+  print("Calculate radial functions for element ",Z,AtomNumberToName(Z))
+  print("==================================================")
+
+  G, F, AtomInfo = CalculateAtomicBasisFunctions(Z,{{"Relativistic",true}})
+  print("Configuration ",AtomInfo.Configuration)
+
+  S=Matrix.Zero(#G)
+  for i=1,#G do
+    for j=1,#G do
+      S[i][j] = InterpolatingFunction.Integrate(G[i]*G[j]+F[i]*F[j])
+    end
+  end
+  print("Overlap Matrix")
+  print(AtomInfo.Labels)
+  print(S)
+
+  -- The Slater integrals are stored in Hartree, here we bring them to eV before printing
+  local SlaterIntegralsNLeV = {}
+  for key, Rk in pairs(AtomInfo.SlaterIntegralsNL) do
+    SlaterIntegralsNLeV[key] = {}
+    for k, value in pairs(Rk) do
+      SlaterIntegralsNLeV[key][k] = value * EnergyUnits.Hartree.value
+    end
+  end
+  print("Sub-Shell occupation conserving Slater Integrals on nl basis in eV")
+  print(SlaterIntegralsNLeV)
+
+  -- The spin-orbit coupling constants are stored in Hartree, here we bring them to eV before printing
+  local ZetaeV = {}
+  for key, value in pairs(AtomInfo.Zeta) do
+    ZetaeV[key] = value * EnergyUnits.Hartree.value
+  end
+  print("Spin orbit coupling constants")
+  print(ZetaeV)
+
+  PlotRadialFunctions(G, F, AtomInfo, ScriptDirectory..string.format("Radial_%02d_%s.svg", Z, AtomNumberToName(Z)))
+  TimeEnd("Self consitency "..Z)
+end
+
+TimePrint()

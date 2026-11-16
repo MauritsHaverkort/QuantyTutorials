@@ -1,0 +1,83 @@
+G, F, AtomInfo = CalculateAtomicBasisFunctions(28, {{"Configuration", "1s2 2s2 2p5 3s2 3p6 4s2 3d9"}, {"Relativistic",true}})
+
+print(AtomInfo)
+
+
+filename="Ni.svg"
+rMax = 6
+
+function PlotRadialFunctions(G, F, AtomInfo, filename, rMax)
+  rMax = rMax or 10
+  local colors = {0x000000, 0xFF0000, 0x0000FF, 0x00A000, 0xFF8000, 0x8000C0, 0x00A0A0, 0x808080}
+  local lName = {[0] = "s", "p", "d", "f", "g"}
+  -- the orbitals of each l, in the order of AtomInfo.Orbitals
+  local ls, byL = {}, {}
+  for i, o in ipairs(AtomInfo.Orbitals) do
+    if byL[o.l] == nil then byL[o.l] = {}; ls[#ls+1] = o.l end
+    table.insert(byL[o.l], i)
+  end
+  table.sort(ls)
+  -- the page: NC columns, NR rows, margins left and below for the numbers and labels
+  local NC, NR = #ls, 1
+  if #F > 0 then
+    NR = 2
+  end
+  local ML, MB, MR, MT, gapX, gapY = 0.09, 0.09, 0.01, 0.08, 0.05, 0.06
+  local W, H = (1 - ML - MR - (NC-1)*gapX)/NC, (1 - MB - MT - (NR-1)*gapY)/NR
+  -- a vertical range of 1, 2 or 5 times a power of ten above the largest |y|, and its tick
+  local function range(m)
+    local p = 10^math.floor(math.log(1.05*m)/math.log(10))
+    for _, f in ipairs({1, 2, 5, 10}) do if f*p >= 1.05*m then return f*p, f*p/2 end end
+  end
+  local page
+  for row = 1, NR do
+    local functions
+    if row == 1 then
+      functions = G
+    else
+      functions = F
+    end
+    for col, l in ipairs(ls) do
+      -- the functions of this l, and their largest |value| on their own points up to rMax
+      local curves, styles, m = {}, {}, 0
+      for c, i in ipairs(byL[l]) do
+        curves[c] = functions[i]
+        local x = functions[i].x
+        local y = functions[i](x)
+        for k = 1, #x do if x[k] <= rMax then m = math.max(m, math.abs(y[k])) end end
+        styles[c] = {{"LineColor", colors[(c-1) % #colors + 1]}, {"LineWidth", 0.0015}}
+      end
+      local Ymax, dY = range(m)
+      local left, bottom = ML + (col-1)*(W + gapX), MB + (NR-row)*(H + gapY)
+      local frame = {{"Xmin", 0}, {"Xmax", rMax}, {"Ymin", -Ymax}, {"Ymax", Ymax},
+                     {"FirstXTick", 0}, {"dXTick", 2}, {"NMinorXTick", 1}, {"FirstYTick", -Ymax}, {"dYTick", dY}, {"NMinorYTick", 4},
+                     {"XFormat", "%g"}, {"YFormat", "%g"}, {"FontSize", 0.025},
+                     {"XLMargin", left}, {"XRMargin", 1 - left - W}, {"YLMargin", bottom}, {"YRMargin", 1 - bottom - H}}
+      if row == NR then frame[#frame+1] = {"XLabel", "r (bohr)"} end
+      if col == 1 then
+        if row == 1 then
+          frame[#frame+1] = {"YLabel", "G(r) = P(r)"}
+        else
+          frame[#frame+1] = {"YLabel", "F(r) = Q(r)"}
+        end
+      end
+      local panel = Graphics.Plot(curves, {{"plotIm", false}, {"LineStyle", styles}, {"Frame", frame}})
+      if page == nil then page = panel else page.Add(panel) end
+      -- the title of the column, and the legend in the upper right corner of the panel
+      if row == 1 then page.Add(lName[l], left + W/2, bottom + H + 0.008, {{"Size", 0.03}, {"Alignment", "c"}}) end
+      if row == 1 then
+        for c, i in ipairs(byL[l]) do
+          local y, right = bottom + H - 0.03*c, left + W - 0.01
+          page.Add({{right - 0.04, y}, {right - 0.005, y}}, {{"Color", colors[(c-1) % #colors + 1]}, {"Line Width", 0.0015}})
+          page.Add(AtomInfo.Orbitals[i].Label, right - 0.045, y - 0.006, {{"Size", 0.02}, {"Alignment", "r"}})
+        end
+      end
+    end
+  end
+  page.Add(string.format("Z = %d (%s), %s", AtomInfo.Z, AtomNumberToName(AtomInfo.Z), AtomInfo.Configuration), ML, 1 - 0.03, {{"Size", 0.03}, {"Alignment", "l"}})
+  local file = assert(io.open(filename, "w"))
+  file:write(Graphics.ToSVG(page, {{"RelativeSize", true}}))
+  file:close()
+end
+
+PlotRadialFunctions(G, F, AtomInfo, filename, rMax)
