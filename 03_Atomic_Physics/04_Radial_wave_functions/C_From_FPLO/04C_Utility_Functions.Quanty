@@ -43,26 +43,36 @@ function pdfplot(functions, xmin, xmax, xlabel, ylabel, title, filename)
 end
 -- A function that creates an svg plot of a list of interpolating functions
 -- This function uses the plot functions of Quanty (Graphics.Plot), no external programs.
--- Graphics.Plot does not take interpolating functions, but it does take lists of points
--- {{x_1,y_1},{x_2,y_2},...}. The functions are therefore evaluated on a grid of 2001
--- points between xmin and xmax and each one turned into such a list.
-function svgplot(functions, xmin, xmax, xlabel, ylabel, title, filename)
-  local x={}
-  local nstep = 2000
-  local dx = (xmax - xmin) / nstep
-  for i = 0,nstep do
-    x[i+1] = xmin + i * dx
+-- Graphics.Plot draws interpolating functions directly: each one is evaluated at 601 equally
+-- spaced points between xmin and xmax and at its own points f.x.
+-- reference (optional) is a second list of interpolating functions, drawn below the others as
+-- thick grey lines, with one legend entry referenceTitle.
+function svgplot(functions, xmin, xmax, xlabel, ylabel, title, filename, reference, referenceTitle)
+  reference = reference or {}
+  -- the curves: first the reference functions in grey (drawn first, so below the others), then
+  -- the functions, one colour each (0xRRGGBB), repeated when there are more functions than colours
+  local colors = {0x000000, 0xFF0000, 0x0000FF, 0x00A000, 0xFF8000, 0x8000FF}
+  local grey = 0xA0A0A0
+  local curves, styles = {}, {}
+  for i = 1, #reference do
+    curves[#curves+1] = reference[i]
+    styles[#curves] = {{"LineWidth",0.006}, {"LineColor",grey}}
   end
-  -- the points {x,y} of each function and the range of all y values
-  local points = {}
-  local ymin, ymax = 0, 0
   for i = 1, #functions do
-    local y = functions[i](x)
-    points[i] = {}
-    for j = 1, nstep+1 do
-      points[i][j] = {x[j], y[j]}
-      ymin = math.min(ymin, y[j])
-      ymax = math.max(ymax, y[j])
+    curves[#curves+1] = functions[i]
+    styles[#curves] = {{"LineWidth",0.002}, {"LineColor",colors[(i-1) % #colors + 1]}}
+  end
+  -- the range of all y values, from the values of the functions at their own points f.x
+  -- between xmin and xmax
+  local ymin, ymax = 0, 0
+  for i = 1, #curves do
+    local x = curves[i].x
+    local y = curves[i](x)
+    for j = 1, #x do
+      if x[j] >= xmin and x[j] <= xmax then
+        ymin = math.min(ymin, y[j])
+        ymax = math.max(ymax, y[j])
+      end
     end
   end
   local dy = 0.05 * (ymax - ymin)
@@ -79,32 +89,47 @@ function svgplot(functions, xmin, xmax, xlabel, ylabel, title, filename)
   end
   local FirstXTick, dXTick, XFormat = ticks(xmin, xmax)
   local FirstYTick, dYTick, YFormat = ticks(ymin, ymax)
-  -- one colour per function (0xRRGGBB), repeated when there are more functions than colours
-  local colors = {0x000000, 0xFF0000, 0x0000FF, 0x00A000, 0xFF8000, 0x8000FF}
-  local styles = {}
-  for i = 1, #functions do
-    styles[i] = {{"LineWidth",0.002}, {"LineColor",colors[(i-1) % #colors + 1]}}
-  end
   -- the margins of the frame as fractions of the page, the legend is placed in its upper right corner
   local XLMargin, XRMargin, YLMargin, YRMargin = 0.1, 0.01, 0.113, 0.014
-  local pl = Graphics.Plot(points, {{"plotIm",false}, {"LineStyle",styles},
+  local pl = Graphics.Plot(curves, {{"plotIm",false}, {"LineStyle",styles},
                 {"Frame",{{"Xmin",xmin}, {"Xmax",xmax}, {"Ymin",ymin}, {"Ymax",ymax},
                           {"FirstXTick",FirstXTick}, {"dXTick",dXTick}, {"XFormat",XFormat},
                           {"FirstYTick",FirstYTick}, {"dYTick",dYTick}, {"YFormat",YFormat},
                           {"XLMargin",XLMargin}, {"XRMargin",XRMargin}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin},
                           {"XLabel",xlabel}, {"YLabel",ylabel}}}})
-  -- the legend: for each function a short line in its colour and the title left of it
+  -- the legend: for each function a short line in its colour and the title left of it,
+  -- and below them one grey line for the reference functions
   local size = 0.028
   local EmX = size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeX
   local EmY = size*sqrt(pl.SizeX*pl.SizeY)/pl.SizeY
-  for i = 1, #functions do
+  local function legend(i, color, width, text)
     local y  = 1 - YRMargin - 1.25*i*EmY
     local x1 = 1 - XRMargin - 0.6*EmX
     local x0 = x1 - 2.5*EmX
-    pl.Add({{x0,y},{x1,y}}, {{"Line Width",0.002}, {"Color",colors[(i-1) % #colors + 1]}})
-    pl.Add(title[i], x0-0.5*EmX, y-0.33*EmY, {{"Size",size}, {"Alignment","r"}})
+    pl.Add({{x0,y},{x1,y}}, {{"Line Width",width}, {"Color",color}})
+    pl.Add(text, x0-0.5*EmX, y-0.33*EmY, {{"Size",size}, {"Alignment","r"}})
+  end
+  for i = 1, #functions do
+    legend(i, colors[(i-1) % #colors + 1], 0.002, title[i])
+  end
+  if #reference > 0 then
+    legend(#functions+1, grey, 0.006, referenceTitle)
   end
   local file = assert(io.open(filename..".svg", "w"))
   file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
   file:close()
+end
+
+-- FunctionsByLabel(functions, AtomInfo, labels) returns the functions of CalculateAtomicBasisFunctions
+-- (G or F) of the orbitals with the given labels, for example {"3d","4s"} or {"2p1/2","2p3/2"},
+-- in the order of the labels. AtomInfo.Labels lists the labels of all calculated orbitals.
+function FunctionsByLabel(functions, AtomInfo, labels)
+  local selected = {}
+  for k = 1, #labels do
+    for i = 1, #AtomInfo.Labels do
+      if AtomInfo.Labels[i] == labels[k] then selected[k] = functions[i] end
+    end
+    assert(selected[k] ~= nil, "no orbital "..labels[k].." in AtomInfo.Labels")
+  end
+  return selected
 end

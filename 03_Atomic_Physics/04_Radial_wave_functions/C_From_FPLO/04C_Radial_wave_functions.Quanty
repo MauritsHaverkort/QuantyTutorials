@@ -14,16 +14,20 @@
 -- for documentation
 
 
-dofile("04_Utility_Functions.Quanty")
+dofile("04C_Utility_Functions.Quanty")
 
 
 print("========== Example 1 ============")
 
+GNi, _, AtomInfoNi = CalculateAtomicBasisFunctions(28, {{"Relativistic",false},{"Method","LDA"}})
 
-dir="../FPLO radial function/Standard FPLO Basis Non Relativistic/Ni/"
+dir="../../FPLO radial function/Standard FPLO Basis Non Relativistic/Ni/"
 PnlNiNonRel = ReadFPLOBasisFunctions({"3d","4s"},dir.."+fval.001.1")
 
-svgplot({PnlNiNonRel[1],PnlNiNonRel[2]}, 0, 5, "r", "Pnl", {"3d","4s"}, "Ni3d4s")
+-- the same functions from the LDA calculation of Quanty, drawn below them in grey
+HFNi = FunctionsByLabel(GNi, AtomInfoNi, {"3d","4s"})
+
+svgplot({PnlNiNonRel[1],PnlNiNonRel[2]}, 0, 5, "r", "Pnl", {"3d","4s"}, "Ni3d4s", HFNi, "Quanty LDA")
 
 
 print("The norm of the functions\n")
@@ -40,19 +44,33 @@ print("========== Example 2 ============")
 print("comparison of the 2p radial wave funciton of Au in the non-relativistic")
 print("and full relativistic approximation")
 
+GAuNonRel, _, AtomInfoAuNonRel = CalculateAtomicBasisFunctions(79, {{"Relativistic",false},{"Method","LDA"}})
+
+GAu, FAu, AtomInfoAu = CalculateAtomicBasisFunctions(79, {{"Relativistic",true},{"Method","LDA"}})
+
+
 -- We first read the wave functions into Quanty
 
-dir="../FPLO radial function/Standard FPLO Basis Non Relativistic/Au/"
+dir="../../FPLO radial function/Standard FPLO Basis Non Relativistic/Au/"
 PnlAuNonRel = ReadFPLOBasisFunctions({"2p"},dir.."+fcor.001.1")
 
-dir="../FPLO radial function/Standard FPLO Basis Full Relativistic/Au/"
+dir="../../FPLO radial function/Standard FPLO Basis Full Relativistic/Au/"
 PnlAuFullRelG, PnlAuFullRelF = ReadFPLOBasisFunctions({"2p1/2","2p3/2"},dir.."+fcor.001.1",dir.."+fcor.001.2")
 
 -- The function ReadFPLOBasisFunctions returns a list of all radial wave functions 
 -- The order of the functions returned relates to the list of orbital indices given
 -- as input. 
 
-svgplot({PnlAuNonRel[1],PnlAuFullRelG[1],PnlAuFullRelG[2],PnlAuFullRelF[1],PnlAuFullRelF[2]}, 0, 0.4, "r", "Pnl", {"2p","2p_{1/2} - large","2p_{3/2} - large","2p_{1/2} - small","2p_{3/2} - small"}, "Au2p")
+-- the same functions from the LDA calculations of Quanty, drawn below them in grey: the 2p of the
+-- non-relativistic calculation, and the large and small components of the 2p1/2 and 2p3/2
+-- functions of the relativistic calculation
+Au = FunctionsByLabel(GAuNonRel, AtomInfoAuNonRel, {"2p"})
+AuLarge = FunctionsByLabel(GAu, AtomInfoAu, {"2p1/2","2p3/2"})
+AuSmall = FunctionsByLabel(FAu, AtomInfoAu, {"2p1/2","2p3/2"})
+Au[2], Au[3] = AuLarge[1], AuLarge[2]
+Au[4], Au[5] = AuSmall[1], AuSmall[2]
+
+svgplot({PnlAuNonRel[1],PnlAuFullRelG[1],PnlAuFullRelG[2],PnlAuFullRelF[1],PnlAuFullRelF[2]}, 0, 0.4, "r", "Pnl", {"2p","2p_{1/2} - large","2p_{3/2} - large","2p_{1/2} - small","2p_{3/2} - small"}, "Au2p", Au, "Quanty LDA")
 
 print("The norm of the functions\n")
 

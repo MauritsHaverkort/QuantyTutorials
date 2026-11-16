@@ -1,0 +1,82 @@
+-- The radial functions of the O atom, with two extra empty orbitals, 3s and 4s, calculated
+-- with an extra nuclear charge Q = 1.
+--
+-- CalculateAtomicBasisFunctions returns by default the orbitals of the ground-state
+-- configuration, for O 1s2 2s2 2p4. The option NMax asks for more orbitals: {s = 4} adds the
+-- empty 3s and 4s. The question is which function to take for an empty orbital.
+-- An extra electron in the neutral atom sees, far from the atom, the nucleus (charge 8)
+-- screened by the 8 electrons, so no net charge. In Hartree-Fock it is not bound: its
+-- "orbital" is a wave in the box of the radial grid (r < rMax), it depends on rMax and has
+-- little to do with the atom (see the second calculation below).
+-- In an excited atom, for example 1s2 2s2 2p3 3s1, the 3s electron sees the ion O+, with a
+-- net charge of +1. The option Q gives the equation of one orbital an extra nuclear charge.
+-- With Q = 1 the 3s and 4s electrons see a net charge of +1 far from the atom and are bound,
+-- like the Rydberg orbitals of the excited atom. Q changes only the equation of that orbital:
+-- all other electrons see the nucleus with charge 8, and the occupied orbitals and the total
+-- energy are the same as without Q. (This is the same Q as in FPLO.)
+-- The functions of the empty orbitals come from their own equation. Afterwards all functions
+-- of the same l and j are made orthonormal, from the lowest n upwards: the 3s is made
+-- orthogonal to 1s and 2s, the 4s to 1s, 2s and 3s.
+--
+-- The calculation is relativistic (the default); G is the large component, F the small one.
+-- For a light atom such as O the small components are small, and the 2p1/2 and 2p3/2
+-- functions are nearly the same.
+-- See https://www.quanty.org/documentation/language_reference/functions/calculateatomicbasisfunctions
+
+G, F, AtomInfo = CalculateAtomicBasisFunctions(8, {{"NMax", {s = 4}}, {"Q", {["3s"] = 1, ["4s"] = 1}}})
+
+print("Configuration ", AtomInfo.Configuration)
+print("Total energy (Hartree) ", AtomInfo.Etot)
+print()
+print("orbital  occupation  Q    energy (Hartree)  energy (eV)   <r> (bohr)")
+for i, orbital in ipairs(AtomInfo.Orbitals) do
+  print(string.format("%-8s %6.2f      %g %14.6f %14.4f %10.3f", orbital.Label, orbital.Occupation, orbital.Q,
+                      orbital.Energy, orbital.Energy * EnergyUnits.Hartree.value, orbital.RExpectation[1]))
+end
+
+-- For comparison: the same calculation without Q. The 3s and 4s then have a positive energy
+-- and spread over the whole radial grid: they are the lowest states of a particle in a box of
+-- radius rMax (default 40 bohr), with energies close to (k pi / rMax)^2 / 2 for k = 1, 2 and
+-- <r> close to rMax / 2. Both change with rMax.
+print()
+print("Without Q, the empty 3s and 4s are not bound:")
+for _, rMax in ipairs({40, 80}) do
+  local G0, F0, AtomInfo0 = CalculateAtomicBasisFunctions(8, {{"NMax", {s = 4}}, {"rMax", rMax}})
+  for i, orbital in ipairs(AtomInfo0.Orbitals) do
+    if orbital.Occupation == 0 then
+      print(string.format("rMax = %3d bohr  %-8s energy %10.6f Hartree  <r> %7.3f bohr", rMax, orbital.Label, orbital.Energy, orbital.RExpectation[1]))
+    end
+  end
+end
+
+-- The plot: the large components G of all orbitals, twice, from r = 0 to 4 bohr (left), which
+-- shows the occupied orbitals and the nodes of 3s and 4s near the nucleus, and from r = 0 to
+-- 30 bohr (right), which shows how far the 3s and 4s reach. Colors are 0xAARRGGBB, AA = 00 is
+-- opaque.
+colors = {0x00000000, 0x00FF0000, 0x000000FF, 0x0000A0FF, 0x0000A000, 0x00FF8000}
+styles = {}
+for i = 1, #G do
+  styles[i] = {{"LineColor", colors[i]}, {"LineWidth", 0.002}}
+end
+page = Graphics.Plot(G, {{"plotIm", false}, {"LineStyle", styles},
+         {"Frame", {{"Xmin", 0}, {"Xmax", 4}, {"Ymin", -1}, {"Ymax", 2.5},
+                    {"FirstXTick", 0}, {"dXTick", 1}, {"NMinorXTick", 4}, {"FirstYTick", -1}, {"dYTick", 0.5}, {"NMinorYTick", 4},
+                    {"XFormat", "%g"}, {"YFormat", "%g"}, {"XLabel", "r (bohr)"}, {"YLabel", "G(r)"},
+                    {"XLMargin", 0.09}, {"XRMargin", 0.55}, {"YLMargin", 0.12}, {"YRMargin", 0.03}}}})
+page.Add(Graphics.Plot(G, {{"plotIm", false}, {"LineStyle", styles}, {"PlotPoints", 3000},
+         {"Frame", {{"Xmin", 0}, {"Xmax", 30}, {"Ymin", -1}, {"Ymax", 2.5},
+                    {"FirstXTick", 0}, {"dXTick", 5}, {"NMinorXTick", 4}, {"FirstYTick", -1}, {"dYTick", 0.5}, {"NMinorYTick", 4},
+                    {"XFormat", "%g"}, {"YFormat", "%g"}, {"XLabel", "r (bohr)"},
+                    {"XLMargin", 0.55}, {"XRMargin", 0.01}, {"YLMargin", 0.12}, {"YRMargin", 0.03}}}}))
+-- the legend, in the upper right corner of the right panel: a short line in the color of
+-- each orbital and its label
+for i, orbital in ipairs(AtomInfo.Orbitals) do
+  local y = 0.93 - 0.045 * i
+  local text = orbital.Label
+  if orbital.Q ~= 0 then text = text .. " (Q = " .. orbital.Q .. ")" end
+  page.Add({{0.93, y}, {0.97, y}}, {{"Color", colors[i]}, {"Line Width", 0.002}})
+  page.Add(text, 0.92, y - 0.008, {{"Size", 0.025}, {"Alignment", "r"}})
+end
+file = assert(io.open(ScriptDirectory .. "O_3s4s_Q1.svg", "w"))
+file:write(Graphics.ToSVG(page, {{"RelativeSize", true}}))
+file:close()

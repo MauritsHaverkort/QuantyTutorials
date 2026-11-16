@@ -1,0 +1,105 @@
+-- The radial functions of the Fe atom, [Ar] 3d6 4s2, calculated with Hartree-Fock and with the
+-- density functionals of CalculateAtomicBasisFunctions, nonrelativistically (Schroedinger
+-- equation). One plot per orbital, each with the functions of all methods.
+--
+-- The methods (option Method):
+--   "DHF"      Hartree-Fock (configuration average); without relativity simply Hartree-Fock
+--   "LDA"      local density approximation: Slater exchange, Perdew-Wang 92 correlation
+--   "LDA-VWN"  the same with the Vosko-Wilk-Nusair correlation
+--   "RLDA-MV"  LDA-VWN with the relativistic MacDonald-Vosko correction of the exchange (here
+--              used in a nonrelativistic calculation)
+--   "PBE"      the generalised gradient approximation of Perdew, Burke and Ernzerhof
+--   "PBE-VWN"  PBE with the VWN correlation in its local part
+-- See https://www.quanty.org/documentation/language_reference/functions/calculateatomicbasisfunctions
+--
+-- What to look for:
+-- * The core orbitals (1s to 3p) are nearly the same for all methods: they are dominated by
+--   the nucleus, and the exchange-correlation potential is a small part of their potential.
+-- * The 3d and 4s differ. In the density functionals an electron partly repels itself (the
+--   Hartree potential contains its own charge, the local exchange cancels only part of it), so
+--   the 3d is less bound and more extended than in Hartree-Fock.
+-- * The two LDA correlation functionals give the same functions, and so do the two PBE ones:
+--   correlation is a small part of the energy, and the two forms differ little. In the plots the
+--   first of each pair is drawn as a thick light line, the second as a thin dark line on top.
+-- * The orbital energies differ much more than the functions: the 3d energy of the density
+--   functionals is about half the Hartree-Fock one. A Hartree-Fock orbital energy is minus the
+--   energy to remove that electron when the other orbitals do not relax (Koopmans); the
+--   orbital energies of the density functionals have no such meaning.
+
+-- the methods and the color (0xAARRGGBB, AA = 00 is opaque) and width of their lines. 
+methods = {
+  {Method = "DHF",     Title = "Hartree-Fock", Color = 0x00000000, Width = 0.001},
+  {Method = "LDA",     Title = "LDA",          Color = 0x00800000, Width = 0.010},
+  {Method = "LDA-VWN", Title = "LDA-VWN",      Color = 0x0000FF00, Width = 0.008},
+  {Method = "RLDA-MV", Title = "RLDA-MV",      Color = 0x00000080, Width = 0.006},
+  {Method = "PBE",     Title = "PBE",          Color = 0x00FF0000, Width = 0.004},
+  {Method = "PBE-VWN", Title = "PBE-VWN",      Color = 0x00008000, Width = 0.002}}
+
+for _, m in ipairs(methods) do
+  m.G, m.F, m.AtomInfo = CalculateAtomicBasisFunctions(26, {{"Relativistic", false}, {"Method", m.Method}})
+end
+
+-- the orbital energies, <r> and the total energy of each method
+labels = methods[1].AtomInfo.Labels
+line = string.format("%-14s", "")
+for i = 1, #labels do line = line .. string.format("%12s", labels[i]) end
+print("Orbital energies (Hartree)")
+print(line)
+for _, m in ipairs(methods) do
+  line = string.format("%-14s", m.Title)
+  for i = 1, #labels do line = line .. string.format("%12.5f", m.AtomInfo.Orbitals[i].Energy) end
+  print(line)
+end
+print()
+print("<r> (bohr)")
+for _, m in ipairs(methods) do
+  line = string.format("%-14s", m.Title)
+  for i = 1, #labels do line = line .. string.format("%12.5f", m.AtomInfo.Orbitals[i].RExpectation[1]) end
+  print(line)
+end
+print()
+print("Total energy (Hartree)")
+for _, m in ipairs(methods) do
+  print(string.format("%-14s %16.6f", m.Title, m.AtomInfo.Etot))
+end
+
+-- one plot per orbital: the plot range of each orbital, picked by hand
+ranges = {
+  ["1s"] = {Xmax = 0.5, dX = 0.1, Ymin = -1,   Ymax = 5,   dY = 1},
+  ["2s"] = {Xmax = 1.5, dX = 0.5, Ymin = -2.5, Ymax = 2,   dY = 0.5},
+  ["2p"] = {Xmax = 1.5, dX = 0.5, Ymin = -0.5, Ymax = 3,   dY = 0.5},
+  ["3s"] = {Xmax = 4,   dX = 1,   Ymin = -1,   Ymax = 2,   dY = 0.5},
+  ["3p"] = {Xmax = 5,   dX = 1,   Ymin = -1.5, Ymax = 1.5, dY = 0.5},
+  ["3d"] = {Xmax = 8,   dX = 1,   Ymin = -0.2, Ymax = 1.4, dY = 0.2},
+  ["4s"] = {Xmax = 14,  dX = 2,   Ymin = -0.8, Ymax = 0.8, dY = 0.2}}
+
+for i, label in ipairs(labels) do
+  local range = ranges[label]
+  -- the curves in the order they are drawn: first the thick lines (widest first), then the
+  -- thin ones on top
+  local curves, styles = {}, {}
+  for _, width in ipairs({0.010, 0.008, 0.006, 0.004, 0.002, 0.001}) do
+    for _, m in ipairs(methods) do
+      if m.Width == width then
+        curves[#curves+1] = m.G[i]
+        styles[#curves] = {{"LineColor", m.Color}, {"LineWidth", m.Width}}
+      end
+    end
+  end
+  local page = Graphics.Plot(curves, {{"plotIm", false}, {"LineStyle", styles},
+                 {"Frame", {{"Xmin", 0}, {"Xmax", range.Xmax}, {"Ymin", range.Ymin}, {"Ymax", range.Ymax},
+                            {"FirstXTick", 0}, {"dXTick", range.dX}, {"NMinorXTick", 4},
+                            {"FirstYTick", range.Ymin}, {"dYTick", range.dY}, {"NMinorYTick", 4},
+                            {"XFormat", "%g"}, {"YFormat", "%g"}, {"XLabel", "r (bohr)"}, {"YLabel", "P(r)"},
+                            {"XLMargin", 0.1}, {"XRMargin", 0.01}, {"YLMargin", 0.12}, {"YRMargin", 0.08}}}})
+  page.Add("Fe " .. label .. ", [Ar] 3d6 4s2, nonrelativistic", 0.1, 0.94, {{"Size", 0.03}, {"Alignment", "l"}})
+  -- the legend in the upper right corner: a short line in the style of each method and its name
+  for k, m in ipairs(methods) do
+    local y = 0.9 - 0.045 * k
+    page.Add({{0.93, y}, {0.97, y}}, {{"Color", m.Color}, {"Line Width", m.Width}})
+    page.Add(m.Title, 0.92, y - 0.008, {{"Size", 0.025}, {"Alignment", "r"}})
+  end
+  local file = assert(io.open(ScriptDirectory .. "Fe_" .. label .. ".svg", "w"))
+  file:write(Graphics.ToSVG(page, {{"RelativeSize", true}}))
+  file:close()
+end
