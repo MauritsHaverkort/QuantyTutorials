@@ -1,0 +1,102 @@
+-- The two Mn sites of hexagonal MnTe, A and B, with the octahedra turned as in
+-- 05_XAS_From_Fundamental_Spectra (RotationsMnTe.pdf there): R_A = Rx(beta) Rz(45 degrees) with
+-- cos(beta) = 1/sqrt(3), so that the local [111] is along c, and R_B = Rz(180 degrees) R_A. The
+-- spins are in the a-b plane and antiparallel, as in 02_XAS_Tensor: site A at 150 degrees from
+-- a, site B at -30 degrees. The light is polarized along a (x).
+--
+-- On each site the induced dipole turns mostly in the plane perpendicular to its spin, which
+-- contains c: this part is opposite on A and B and cancels in the antiferromagnet. The octahedra
+-- add a small turning in the a-b plane (06b), which has the same sign on A and B, as site B is
+-- site A turned by 180 degrees about c and its spin is reversed. It remains in the sum: this is
+-- the XMCD along c of the altermagnet, proportional to sin(3 phi) for the spin at the angle phi
+-- from a (Eq. 31 of RotationsMnTe.pdf).
+--
+-- The animation shows site A, site B and their average.
+--
+-- 06_Common.Quanty holds the Hamiltonian, the time evolution on Lanczos chains and the drawing;
+-- it explains the method.
+
+dofile(ScriptDirectory.."06_Common.Quanty")
+
+beta = math.acos(1/sqrt(3))
+RA = MatMul(Rx(beta), Rz(math.pi/4))
+RB = MatMul(Rz(math.pi), RA)
+SpinA = {-sqrt(3)/2,  1/2, 0}
+SpinB = { sqrt(3)/2, -1/2, 0}
+Ex = {1, 0, 0}
+EpsCPlus, EpsCMinus = Circular({1,0,0}, {0,1,0})     -- light along c
+
+
+
+------------------------------- Step 1: the two sites and the photon energy ---------------------
+
+IonA = MakeIon(RotT(RA, SpinA))
+IonB = MakeIon(RotT(RB, SpinB))
+EShift = FindEShift(MakeIon({0, 0, 1}, true))
+ChainMatrix(IonA)
+ChainMatrix(IonB)
+
+-- the photon energy where the XMCD along c of the antiferromagnet, the average of A and B, is
+-- largest
+function XMCDc(n)
+  local GA, GB = GMatrixLab(IonA, n, RA), GMatrixLab(IonB, n, RB)
+  local a = AbsorptionG(GA, EpsCPlus) - AbsorptionG(GA, EpsCMinus)
+  local b = AbsorptionG(GB, EpsCPlus) - AbsorptionG(GB, EpsCMinus)
+  return a, b, (a+b)/2, (AbsorptionG(GA, Ex) + AbsorptionG(GB, Ex))/2
+end
+nXMCD, XMCDMax = 1, 0
+for n = 1, NE+1 do
+  local _, _, avg = XMCDc(n)
+  if math.abs(avg) > XMCDMax then nXMCD, XMCDMax = n, math.abs(avg) end
+end
+omega = EnergyPoint(IonA, nXMCD) + EShift
+local a, b, avg, Ixx = XMCDc(nXMCD)
+print(string.format("Energy shift %.3f eV. Largest XMCD along c at %.2f eV: site A %.5f, site B %.5f, average %.5f; absorption along a %.4f",
+                    EShift, omega, a, b, avg, Ixx))
+
+
+
+------------------------------- Step 2: the steady state ----------------------------------------
+
+-- The rotation vector Re D x Im D: on each site it is mostly along the spin, opposite on A and B;
+-- its component along c is the same on A and B.
+DA = Rot(RA, SteadyDipole(IonA, nXMCD, RotT(RA, Ex)))
+DB = Rot(RB, SteadyDipole(IonB, nXMCD, RotT(RB, Ex)))
+DAvg = {(DA[1]+DB[1])/2, (DA[2]+DB[2])/2, (DA[3]+DB[3])/2}
+for _, entry in ipairs({{"site A", DA}, {"site B", DB}, {"average", DAvg}}) do
+  local D = entry[2]
+  local g = RotationVector(D)
+  print(string.format("%-8s: D = (%.4f%+.4fi, %.4f%+.4fi, %.4f%+.4fi), Re D x Im D = (%.5f, %.5f, %.5f)", entry[1],
+                      Complex.Re(D[1]), Complex.Im(D[1]), Complex.Re(D[2]), Complex.Im(D[2]), Complex.Re(D[3]), Complex.Im(D[3]), g[1], g[2], g[3]))
+end
+CheckSteadyState(IonA, nXMCD, RotT(RA, Ex), omega, "Check, site A")
+CheckSteadyState(IonB, nXMCD, RotT(RB, Ex), omega, "Check, site B")
+
+
+
+------------------------------- Step 3: the animation -------------------------------------------
+
+TimeStart("Animation")
+NFrames, NPeriodsPerFrame = 120, 15
+DriveA = MakeDrive(IonA, RotT(RA, Ex), omega)
+DriveB = MakeDrive(IonB, RotT(RB, Ex), omega)
+FramesA = FramesToLab(Frames(DriveA, NFrames, NPeriodsPerFrame), RA)
+FramesB = FramesToLab(Frames(DriveB, NFrames, NPeriodsPerFrame), RB)
+-- the magnification of the y and z components: the same for A and B, so that they compare
+FactorY = math.min(Magnification(DA, 2), Magnification(DB, 2))
+FactorZ = math.min(Magnification(DA, 3), Magnification(DB, 3))
+Columns = {
+  {x0 = 0,          title = {"site A, spin at 150 degrees from a", "light polarized along a"}, R = RA, spin = SpinA,
+   Factor = {FactorY, FactorZ}, frames = FramesA},
+  {x0 = ColWidth,   title = {"site B, spin at -30 degrees from a", "light polarized along a"}, R = RB, spin = SpinB,
+   Factor = {FactorY, FactorZ}, frames = FramesB},
+  {x0 = 2*ColWidth, title = {"average of A and B", "the antiferromagnet"},
+   Factor = {FactorY, FactorZ}, frames = AverageFrames(FramesA, FramesB)}}
+Animate("06c_Animation_MnTe_Sites_A_and_B.svg", Columns,
+        function(t) return Rot(RA, FieldAt(DriveA, t)) end,
+        {string.format("Grey: the electric field along a (x); red: the induced dipole and its path during one period. c is along z. Photon energy %.2f eV.", omega),
+         string.format("Stroboscopic: the frames are %d 1/32 periods (%.0f as) apart, so the light seems to oscillate slowly.", NPeriodsPerFrame, 1000*(NPeriodsPerFrame + 1/32)*DriveA.Period),
+         "In the average the turning in the x-z plane cancels; the turning in the x-y plane, the XMCD along c, remains."})
+TimeEnd("Animation")
+
+TimePrint()
