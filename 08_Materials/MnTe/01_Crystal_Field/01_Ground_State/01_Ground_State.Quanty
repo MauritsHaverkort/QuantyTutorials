@@ -1,0 +1,114 @@
+Verbosity(0)
+
+-- This example calculates the ground-state of the Mn ions in hexagonal MnTe.
+-- In hexagonal MnTe all Mn ions are crystolographically the same. Just not by
+-- a simple translation, but by a translation + mirror inversion x,y,z -> -x,-y,z+1/2
+-- You can find the crystal structure in the cif file HexagonalMnTe.cif in the
+-- folder on MnTe.
+-- We will here work in global coordinates and do two seperte calculations
+-- We follow the coordinate definition of the cif file. 
+-- In lattice units of 4.1502 Angstrom we have
+-- a = {1,         0,        0}
+-- b = {sqrt(1/4), sqrt(3/4),0}
+--
+-- For the botom layer we find a Mn atom at {0,0,0}
+-- it has 3 O-atoms at z=-1/4 c and x/y relative coordinates
+-- { 0,         -1}
+-- { sqrt(3/4), sqrt(1/4)}
+-- {-sqrt(3/4), sqrt(1/4)}
+-- it has 3 O-atoms at z=+1/4 c and x/y relative coordinates
+-- { 0,         +1}
+-- {-sqrt(3/4),-sqrt(1/4)}
+-- { sqrt(3/4),-sqrt(1/4)}
+--
+-- For the middle layer we find a Mn atom at {0,0,1/2}
+-- it has 3 O-atoms at z=+1/4 c and x/y relative coordinates
+-- { 0,         +1}
+-- {-sqrt(3/4),-sqrt(1/4)}
+-- { sqrt(3/4),-sqrt(1/4)}
+-- it has 3 O-atoms at z=+3/4 c and x/y relative coordinates
+-- { 0,         -1}
+-- { sqrt(3/4), sqrt(1/4)}
+-- {-sqrt(3/4), sqrt(1/4)}
+--
+
+-- We define the basis with 10 d-spin-orbitals
+NF=10
+NB=0
+IndexDn_3d={0,2,4,6,8}
+IndexUp_3d={1,3,5,7,9}
+
+-- We generate a list of atomic operators on the d-shell
+-- See https://www.quanty.org/documentation/language_reference/functions/angularmomentumoperators
+Opp3d = AngularMomentumOperators(NF,IndexUp_3d,IndexDn_3d)
+ 
+-- We have two sites related by the symmetry operator x -> -x y-> -y z ->z
+-- We define the same Cubic Hamiltonian for the two sites, but mirrored
+-- Both Mn atoms will be represented in Oh point-group
+-- https://www.quanty.org/physics_chemistry/point_groups/oh
+Eeg  = 0.5 * 3/5
+Et2g =-0.5 * 2/5
+-- albeit with different orientations
+-- for the middle layer we take the settings
+-- 0 sqrt(2) -1
+-- https://www.quanty.org/physics_chemistry/point_groups/oh/orientation_0sqrt2-1z
+AkmA = {{0, 0, (1/5)*((2)*(Eeg) + (3)*(Et2g))} , 
+        {4, 0, (-7/5)*(Eeg + (-1)*(Et2g))} , 
+        {4,-3, (I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} , 
+        {4, 3, (I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} }
+        
+-- for the bottom layer we take the setting
+-- 0 sqrt(2) +1
+-- https://www.quanty.org/physics_chemistry/point_groups/oh/orientation_0sqrt21z
+AkmB = {{0, 0, (1/5)*((2)*(Eeg) + (3)*(Et2g))} , 
+        {4, 0, (-7/5)*(Eeg + (-1)*(Et2g))} , 
+        {4,-3, (-I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} , 
+        {4, 3, (-I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} }
+-- The energy levels will be the same, the specific form of H is different.
+OppCFA = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, AkmA);
+OppCFB = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, AkmB);
+ 
+-- We now set the parameters
+U       =  0.000
+F2dd    = 10.315 
+F4dd    =  6.413
+zeta_3d =  0.040 
+F0dd    = U+(F2dd+F4dd)*2/63
+tenDq   = 0.5
+-- The magnetic moment orders in the a+b direction with a low temperature exchange field
+-- of the order of 15 meV in the a-b direction with a+b // {sqrt(3/4),-sqrt(1/4), 0}
+-- https://journals.aps.org/prb/abstract/10.1103/PhysRevB.73.104403
+Hex     = 0.015
+
+
+-- and define the Hamiltonian
+HamiltonianSpherial = F0dd*Opp3d.SlaterF[0] + F2dd*Opp3d.SlaterF[2] + F4dd*Opp3d.SlaterF[4] + zeta_3d*Opp3d.ldots
+HamiltonianA =  HamiltonianSpherial + tenDq * OppCFA + Hex * (sqrt(3/4) * Opp3d.Sx - sqrt(1/4) * Opp3d.Sy)
+HamiltonianB =  HamiltonianSpherial + tenDq * OppCFB - Hex * (sqrt(3/4) * Opp3d.Sx - sqrt(1/4) * Opp3d.Sy)
+ 
+-- we now can create the lowest Npsi eigenstates:
+Npsi=252;
+StartRestrictions = {NF, NB, {"1111111111",5,5}};
+psiListA = Eigensystem(HamiltonianA , StartRestrictions, Npsi);
+psiListB = Eigensystem(HamiltonianB , StartRestrictions, Npsi);
+
+-- In order to get some information on these eigenstates it is good to plot expectation values
+-- We first define a list of all the operators we would like to calculate the expectation value of
+Options = {{"colWidth",10},{"printSigma",true},{"sortByEnergy",true},{"zero",1E-9}}
+oppList={Opp3d.Ssqr, Opp3d.Lsqr, Opp3d.Jsqr, Opp3d.Sx, Opp3d.Lx, Opp3d.Sy, Opp3d.Ly, Opp3d.Sz, Opp3d.Lz, Opp3d.ldots};
+
+print("Atom A")
+PrintExpectationValues(psiListA,oppList,HamiltonianA,Options)
+print("Atom B")
+PrintExpectationValues(psiListB,oppList,HamiltonianB,Options)
+
+-- Have a look at the lowest states
+-- compare the energies of the states at site A and site B
+-- What happens if we turn of the exchange field
+-- Why do we find 6 states at roughly the same energy and then a gap of several eV
+--   look at the expectation value of L^2 and S^2 
+-- What are the magnetic moments of site A+B
+-- look at the canted moment in the z // c direction
+-- What happens if we turn of the spin-orbit coupling
+
+ 

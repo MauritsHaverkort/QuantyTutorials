@@ -1,0 +1,251 @@
+Verbosity(0)
+
+-- This example calculates the ground-state of the Mn ions in hexagonal MnTe.
+-- In hexagonal MnTe all Mn ions are crystolographically the same. Just not by
+-- a simple translation, but by a translation + mirror inversion x,y,z -> -x,-y,z+1/2
+-- You can find the crystal structure in the cif file HexagonalMnTe.cif in the
+-- folder on MnTe.
+-- We will here work in global coordinates and do two seperte calculations
+-- We follow the coordinate definition of the cif file. 
+-- In lattice units of 4.1502 Angstrom we have
+-- a = {1,         0,        0}
+-- b = {sqrt(1/4), sqrt(3/4),0}
+--
+-- For the botom layer we find a Mn atom at {0,0,0}
+-- it has 3 O-atoms at z=-1/4 c and x/y relative coordinates
+-- { 0,         -1}
+-- { sqrt(3/4), sqrt(1/4)}
+-- {-sqrt(3/4), sqrt(1/4)}
+-- it has 3 O-atoms at z=+1/4 c and x/y relative coordinates
+-- { 0,         +1}
+-- {-sqrt(3/4),-sqrt(1/4)}
+-- { sqrt(3/4),-sqrt(1/4)}
+--
+-- For the middle layer we find a Mn atom at {0,0,1/2}
+-- it has 3 O-atoms at z=+1/4 c and x/y relative coordinates
+-- { 0,         +1}
+-- {-sqrt(3/4),-sqrt(1/4)}
+-- { sqrt(3/4),-sqrt(1/4)}
+-- it has 3 O-atoms at z=+3/4 c and x/y relative coordinates
+-- { 0,         -1}
+-- { sqrt(3/4), sqrt(1/4)}
+-- {-sqrt(3/4), sqrt(1/4)}
+--
+
+-- We define the basis with 10 d-spin-orbitals
+NF=16
+NB=0
+IndexDn_2p={0,2,4}
+IndexUp_2p={1,3,5}
+IndexDn_3d={6,8,10,12,14}
+IndexUp_3d={7,9,11,13,15}
+
+-- We generate a list of atomic operators on the d-shell and p-shell
+-- See https://www.quanty.org/documentation/language_reference/functions/angularmomentumoperators
+Opp3d = AngularMomentumOperators(NF,IndexUp_3d,IndexDn_3d)
+
+ 
+-- We have two sites related by the symmetry operator x -> -x y-> -y z ->z
+-- We define the same Cubic Hamiltonian for the two sites, but mirrored
+-- Both Mn atoms will be represented in Oh point-group
+-- https://www.quanty.org/physics_chemistry/point_groups/oh
+Eeg  = 0.5 * 3/5
+Et2g =-0.5 * 2/5
+-- albeit with different orientations
+-- for the middle layer we take the settings
+-- 0 sqrt(2) -1
+-- https://www.quanty.org/physics_chemistry/point_groups/oh/orientation_0sqrt2-1z
+AkmA = {{0, 0, (1/5)*((2)*(Eeg) + (3)*(Et2g))} , 
+        {4, 0, (-7/5)*(Eeg + (-1)*(Et2g))} , 
+        {4,-3, (I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} , 
+        {4, 3, (I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} }
+        
+-- for the bottom layer we take the setting
+-- 0 sqrt(2) +1
+-- https://www.quanty.org/physics_chemistry/point_groups/oh/orientation_0sqrt21z
+AkmB = {{0, 0, (1/5)*((2)*(Eeg) + (3)*(Et2g))} , 
+        {4, 0, (-7/5)*(Eeg + (-1)*(Et2g))} , 
+        {4,-3, (-I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} , 
+        {4, 3, (-I)*((sqrt(14/5))*(Eeg + (-1)*(Et2g)))} }
+-- The energy levels will be the same, the specific form of H is different.
+OppCFA = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, AkmA);
+OppCFB = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, AkmB);
+ 
+-- We now set the parameters
+U       =  0.000
+F2dd    = 10.315 
+F4dd    =  6.413
+zeta_3d =  0.040 * 0 -- we can set the 3d spin-orbit coupling to zero to find the origin 
+                     -- of the non-zero xy element in the conductivety tensor
+F0dd    = U+(F2dd+F4dd)*2/63
+tenDq   = 0.5
+-- The magnetic moment orders in the a+b direction with a low temperature exchange field
+-- of the order of 15 meV in the a-b direction with a+b // {sqrt(3/4),-sqrt(1/4), 0}
+-- https://journals.aps.org/prb/abstract/10.1103/PhysRevB.73.104403
+Hex     = 0.015
+-- parameters for the core states
+zeta_2p =  6.846
+Upd     =  0.000
+F2pd    =  6.320
+G1pd    =  4.603
+G3pd    =  2.617
+F0pd    = Upd + G1pd*1/15 + G3pd*3/70
+
+-- and define the Hamiltonian
+HamiltonianSpherial = F0dd*Opp3d.SlaterF[0] + F2dd*Opp3d.SlaterF[2] + F4dd*Opp3d.SlaterF[4] + zeta_3d*Opp3d.ldots
+HamiltonianA =  HamiltonianSpherial + tenDq * OppCFA + Hex * (sqrt(3/4) * Opp3d.Sx - sqrt(1/4) * Opp3d.Sy)
+HamiltonianB =  HamiltonianSpherial + tenDq * OppCFB - Hex * (sqrt(3/4) * Opp3d.Sx - sqrt(1/4) * Opp3d.Sy)
+ 
+-- we now can create the lowest Npsi eigenstates:
+Npsi=1;
+StartRestrictions = {NF, NB, {"000000 1111111111",5,5},{"111111 0000000000",6,6}};
+psiA = Eigensystem(HamiltonianA , StartRestrictions, Npsi);
+psiB = Eigensystem(HamiltonianB , StartRestrictions, Npsi);
+
+-- In order to get some information on these eigenstates it is good to plot expectation values
+-- We first define a list of all the operators we would like to calculate the expectation value of
+Options = {{"colWidth",10},{"printSigma",true},{"sortByEnergy",true},{"zero",1E-9}}
+oppList={Opp3d.Ssqr, Opp3d.Lsqr, Opp3d.Jsqr, Opp3d.Sx, Opp3d.Lx, Opp3d.Sy, Opp3d.Ly, Opp3d.Sz, Opp3d.Lz, Opp3d.ldots};
+
+print("Atom A")
+PrintExpectationValues(psiA,oppList,HamiltonianA,Options)
+print("Atom B")
+PrintExpectationValues(psiB,oppList,HamiltonianB,Options)
+
+
+
+-- Next we define the dipole operators
+-- x polarized light is defined as x = Cos[phi]Sin[theta] = sqrt(1/2) ( C_1^{(-1)} - C_1^{(1)})
+Akm = {{1,-1,sqrt(1/2)},{1, 1,-sqrt(1/2)}}
+TXASx = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+-- y polarized light is defined as y = Sin[phi]Sin[theta] = sqrt(1/2) I ( C_1^{(-1)} + C_1^{(1)})
+Akm = {{1,-1,sqrt(1/2)*I},{1, 1,sqrt(1/2)*I}}
+TXASy = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+-- z polarized light is defined as z = Cos[theta] = C_1^{(0)}
+Akm = {{1,0,1}}
+TXASz = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+
+-- and the core-valence interaction 
+
+Oppldots2p = zeta_2p * NewOperator("ldots",NF, IndexUp_2p, IndexDn_2p)
+OppUpd = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {F0pd,F2pd}, {G1pd,G3pd})
+HCore = OppUpd + Oppldots2p
+
+-- Calculate the spectra
+
+XASSpectraA, GA = CreateSpectra(HamiltonianA + HCore, {TXASx,TXASy, TXASz}, psiA, {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",2}, {"Tensor",true}})
+XASSpectraB, GB = CreateSpectra(HamiltonianB + HCore, {TXASx,TXASy, TXASz}, psiB, {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",2}, {"Tensor",true}})
+
+G = (GA+GB)/2
+XASSpectra = (XASSpectraA + XASSpectraB)/2
+
+-- We save the response functions and the spectra of both sites to disc. io.put(Folder, Name)
+-- writes the global variable Name into the folder Folder, which it makes if needed. Read them
+-- back with io.get(Folder, Name).
+io.put(ScriptDirectory.."XAS_Tensor_Data", "GA")
+io.put(ScriptDirectory.."XAS_Tensor_Data", "GB")
+io.put(ScriptDirectory.."XAS_Tensor_Data", "XASSpectraA")
+io.put(ScriptDirectory.."XAS_Tensor_Data", "XASSpectraB")
+
+
+-- We plot the conductivity tensor with Graphics.Plot, the plotting function of Quanty, and save
+-- the plots as .svg files, which can be opened in any web browser.
+-- A Spectra object for the conductivity tensor contains its 9 elements xx, xy, xz, yx, ..., zz.
+-- Graphics.Plot with Nrow and Ncolumn draws them in a grid of figures, filled row by row from
+-- the top left. With plotRe and plotIm both true every figure shows the real part with the
+-- second LineStyle (red) and the imaginary part with the third (blue); the first is not used.
+-- ML (left) and MB (bottom) are the margins of the page, with room for the tick labels and the
+-- labels of the axes; MR and MT are the margins inside each figure, used on all four sides.
+-- Graphics.Plot writes no legend; we add it as lines and text with pl.Add (Graphics.Add).
+-- All nine figures have the same y axis, so that their sizes can be compared.
+ML, MB = 0.10, 0.08*sqrt(2)
+MR, MT = 0.01, 0.01*sqrt(2)
+function PlotSigmaTensor(Sigma, filename, title)
+  local NR, NC = 3, 3
+  local pl = Graphics.Plot(Sigma, {{"Nrow",NR},{"Ncolumn",NC},{"plotRe",true},{"plotIm",true},
+                           {"LineStyle",{{},
+                                         {{"LineWidth",0.006},{"LineColor",0xFF0000}},
+                                         {{"LineWidth",0.006},{"LineColor",0x0000FF}}}},
+                           {"Frame",{{"Xmin",-10},{"Xmax",20},{"FirstXTick",-10},{"dXTick",5},{"NMinorXTick",0},
+                                     {"Ymin",-0.4},{"Ymax",0.2},{"FirstYTick",-0.4},{"dYTick",0.2},{"NMinorYTick",0},
+                                     {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                                     {"XAxis",-0.4},{"YAxis",-10},   -- no lines through y=0 and x=0
+                                     {"XLMargin",0.12},{"YLMargin",0.12},
+                             {"XAxis",0},{"YAxis",-10},   -- no line through x=0
+                             {"XFormat","%g"},{"YFormat","%.1f"},{"FontSize",0.03},
+                                     {"XLabel","E (eV)"},{"YLabel","Intensity (arb. units)"}}}})
+  -- the legends: figure k is in row floor((k-1)/NC), counted from the top, and column (k-1)%NC.
+  -- In the lower right corner of each figure a short line in the colour of the real and of the
+  -- imaginary part and the name left of it. Positions are fractions of the page.
+  local W, H = (1-ML)/NC, (1-MB)/NR             -- size of one figure, as fraction of the page
+  for k,element in ipairs({"xx","xy","xz","yx","yy","yz","zx","zy","zz"}) do
+    local col, row = (k-1) % NC, math.floor((k-1) / NC)
+    local right, bottom = ML + (col+1-MR)*W, MB + (NR-row-1+MT)*H
+    for i,entry in ipairs({{"Re[σ"..element.."]",0xFF0000},{"Im[σ"..element.."]",0x0000FF}}) do
+      local y = bottom + 0.035*(3-i)
+      pl.Add({{right-0.05,y},{right-0.01,y}}, {{"Color",entry[2]},{"Line Width",0.002}})
+      pl.Add(entry[1], right-0.055, y-0.007, {{"Size",0.018},{"Alignment","r"}})
+    end
+  end
+  -- the title in the lower left corner of the page, below the label of the y axis
+  pl.Add(title, 0.01, 0.02, {{"Size",0.025},{"Alignment","l"}})
+  local file = assert(io.open(filename, "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+end
+
+-- The two sites are related by a rotation of 180 degrees around z: x -> -x, y -> -y, z -> z.
+-- The elements xz, zx, yz and zy change sign from site A to site B and vanish in the average.
+PlotSigmaTensor(XASSpectraA, ScriptDirectory.."SigmaTensor_SiteA.svg", "Site A")
+PlotSigmaTensor(XASSpectraB, ScriptDirectory.."SigmaTensor_SiteB.svg", "Site B")
+PlotSigmaTensor(XASSpectra,  ScriptDirectory.."SigmaTensor_Average.svg", "Average of site A and B")
+
+
+
+-- The spectrum for light with polarization vector epsilon is
+--   epsilon^* G epsilon = sum_ij epsilon_i^* G_ij epsilon_j
+-- epsilon = {epsilon_x, epsilon_y, epsilon_z} may be complex. Linearly polarized light along x
+-- is {1, 0, 0}. For circularly polarized light travelling along z we take
+--   epsilonPlus  = {1,  I, 0}/sqrt(2)   positive helicity, sigma+, which raises m by 1
+--   epsilonMinus = {1, -I, 0}/sqrt(2)   negative helicity, sigma-, which lowers m by 1
+-- Which of the two is called left and which right differs between fields: in optics, looking
+-- into the beam, sigma+ turns anti-clockwise and is called left circularly polarized.
+epsilonPlus  = {sqrt(1/2),  sqrt(1/2)*I, 0}
+epsilonMinus = {sqrt(1/2), -sqrt(1/2)*I, 0}
+
+-- The 9 spectra in XASSpectra are the tensor elements in the order xx, xy, xz, yx, ..., zz.
+-- Spectra.Sum adds them with the weights w_ij = epsilon_i^* epsilon_j, in the same order.
+-- The XMCD is the difference sigma+ - sigma-, here multiplied by XMCDScale to make it visible.
+XMCDScale = 10
+wPlus, wMinus, wXMCD = {}, {}, {}
+for i = 1, 3 do
+  for j = 1, 3 do
+    wPlus[#wPlus+1]   = Conjugate(epsilonPlus[i])  * epsilonPlus[j]
+    wMinus[#wMinus+1] = Conjugate(epsilonMinus[i]) * epsilonMinus[j]
+    wXMCD[#wXMCD+1]   = XMCDScale * (wPlus[#wPlus] - wMinus[#wMinus])
+  end
+end
+-- one Spectra object with three spectra: sigma+, sigma- and the XMCD times XMCDScale
+XASCircular = Spectra.Sum(XASSpectra, wPlus, wMinus, wXMCD)
+
+-- We plot the absorption, -Im[epsilon^* G epsilon], of the three spectra in one figure, with
+-- a legend in the upper right corner. Positions of the legend are fractions of the page.
+XLM, XRM, YLM, YRM = 0.12, 0.03, 0.12, 0.03
+pl = Graphics.Plot(XASCircular, {{"plotRe",false},{"Negate",true},
+                   {"LineStyle",{{{"LineWidth",0.004},{"LineColor",0xFF0000}},
+                                 {{"LineWidth",0.004},{"LineColor",0x0000FF}},
+                                 {{"LineWidth",0.004},{"LineColor",0x000000}}}},
+                   {"Frame",{{"Xmin",-10},{"Xmax",20},{"FirstXTick",-10},{"dXTick",5},{"NMinorXTick",4},
+                             {"Ymin",-0.05},{"Ymax",0.4},{"FirstYTick",0},{"dYTick",0.1},{"NMinorYTick",0},
+                             {"XLMargin",XLM},{"XRMargin",XRM},{"YLMargin",YLM},{"YRMargin",YRM},
+                             {"YAxis",-10},   -- no line through x=0, but one through y=0
+                             {"XFormat","%g"},{"YFormat","%.1f"},
+                             {"XLabel","E (eV)"},{"YLabel","-Im[ε* G ε] (arb. units)"}}}})
+for i,entry in ipairs({{"σ+",0xFF0000},{"σ-",0x0000FF},{"XMCD (σ+ - σ-) × "..XMCDScale,0x000000}}) do
+  local x, y = 1-XRM-0.03, 1-YRM-0.05*i
+  pl.Add({{x-0.06,y},{x,y}}, {{"Color",entry[2]},{"Line Width",0.004}})
+  pl.Add(entry[1], x-0.07, y-0.01, {{"Size",0.03},{"Alignment","r"}})
+end
+file = assert(io.open(ScriptDirectory.."XAS_Circular_XMCD.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
