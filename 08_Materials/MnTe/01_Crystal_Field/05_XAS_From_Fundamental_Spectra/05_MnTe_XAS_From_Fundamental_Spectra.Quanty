@@ -1,0 +1,348 @@
+Verbosity(0)
+
+-- This example calculates the x-ray absorption and the XMCD of hexagonal MnTe from the cubic
+-- fundamental spectra of 04_Fundamental_Spectra, and compares the result with the direct
+-- calculation of 02_XAS_Tensor. RotationsMnTe.pdf in this folder explains the steps with the
+-- formulas; equation numbers below refer to it. The picture MnTe6_Octahedra.svg, drawn by
+-- 05a_MnTe6_Octahedra_Picture.Quanty, shows the two MnTe6 octahedra and their local axes.
+--
+-- Run 02_XAS_Tensor and 04_Fundamental_Spectra first: this script reads their results.
+--
+-- The fundamental spectra are calculated once, in the frame of one octahedron. From them we get
+-- the conductivity tensor for any spin direction, of both Mn sites, without a new calculation:
+--   Step 1: read the cubic fundamental spectra and write them as the spectra s0 ... s5b of the pdf
+--   Step 2: the conductivity tensor in the frame of the octahedron (Eqs. 1, 4 and 5)
+--   Step 3: rotate it to the frame of the crystal, for site A and site B (Eqs. 8, 10 and 14)
+--   Step 4: the two sites with opposite spins, compared with 02_XAS_Tensor (Eq. 26)
+--   Step 5: the XMCD, compared with Eq. 31
+--   Step 6: plots
+
+
+
+------------------------------- Step 1: the fundamental spectra ---------------------------------
+
+-- io.get(Folder, Name) reads the variable Name, written by io.put, into the global variable Name.
+-- CubicSpectra[k] is a Spectra object with the cubic spectra of rank k, in the order of the names
+-- in CubicNames[k]: k=0: A1, k=1: T1, k=2: E T2, k=3: T1, k=4: A1 E T2, k=5: T1a T1b.
+FolderFundamental = ScriptDirectory.."../04_Fundamental_Spectra/FundamentalSpectraData"
+FolderTensor      = ScriptDirectory.."../02_XAS_Tensor/XAS_Tensor_Data"
+io.get(FolderFundamental, "CubicSpectra")
+io.get(FolderFundamental, "CubicNames")
+
+-- The pdf writes the tensor with ten spectra s0 ... s5b that make the formulas short. Each is a
+-- cubic spectrum s^{k Gamma} of 04_Fundamental_Spectra times a number (Eqs. 3 and 6), which comes
+-- from the normalization of the cubic harmonics of Quanty. Here k and name say which cubic
+-- spectrum, factor the number, and n (found below) its position in CubicSpectra[k].
+Fundamental = {
+  s0  = {k=0, name="A1",  factor=1},
+  s1  = {k=1, name="T1",  factor=1},
+  s2e = {k=2, name="E",   factor=3/2},
+  s2t = {k=2, name="T2",  factor=3/2},
+  s3  = {k=3, name="T1",  factor=5/2},
+  s4a = {k=4, name="A1",  factor=5*sqrt(21)/12},
+  s4e = {k=4, name="E",   factor=-7*sqrt(15)/4},
+  s4t = {k=4, name="T2",  factor=7*sqrt(15)/4},
+  s5a = {k=5, name="T1a", factor=63/8},
+  s5b = {k=5, name="T1b", factor=3*sqrt(35)/8}}
+for _, f in pairs(Fundamental) do
+  for n, name in ipairs(CubicNames[f.k]) do
+    if name == f.name then f.n = n end
+  end
+end
+
+-- A Spectra object from the fundamental spectra: c[s] is a list of N numbers for the spectrum s
+-- (s = "s0", "s1", ...), and the result holds the N spectra sum_s c[s][e] s, e = 1 ... N. For a
+-- conductivity tensor N = 9, the elements xx, xy, xz, yx, ..., zz. Spectra.Sum(S, w1, w2, ...)
+-- returns the spectra sum_n w1[n] S_n, sum_n w2[n] S_n, ...; we use it for each rank and add.
+function FromFundamental(c, N)
+  local Result
+  for k = 0, 5 do
+    local w = {}
+    for e = 1, N do
+      w[e] = {}
+      for n = 1, #CubicNames[k] do w[e][n] = 0 end
+    end
+    for s, f in pairs(Fundamental) do
+      if f.k == k and c[s] then
+        for e = 1, N do w[e][f.n] = w[e][f.n] + f.factor * c[s][e] end
+      end
+    end
+    local Sk = Spectra.Sum(CubicSpectra[k], table.unpack(w))
+    if Result then Result = Result + Sk else Result = Sk end
+  end
+  return Result
+end
+
+
+
+------------------------------- Step 2: the tensor in the frame of the octahedron ---------------
+
+-- For the spin direction m = {x, y, z} in the frame of the octahedron, the coefficients c[s][ij] of
+-- the fundamental spectra in the 9 elements ij = xx, xy, xz, yx, ..., zz of sigma (number
+-- 3(a-1)+b for the element ab), from Eq. 1 for k <= 3, Eq. 4 for k = 4 and Eq. 5 for k = 5.
+function SigmaLocal(m)
+  local x, y, z = m[1], m[2], m[3]
+  local c = {}
+  for s in pairs(Fundamental) do c[s] = {0,0,0, 0,0,0, 0,0,0} end
+  -- the symmetric part, ranks 0, 2 and 4: first the diagonal ...
+  local S4 = x^4 + y^4 + z^4
+  for a = 1, 3 do
+    local u, aa = m[a], 4*a-3              -- aa = 1, 5, 9 is the element aa
+    c.s0[aa]  = 1
+    c.s2e[aa] = u^2 - 1/3
+    c.s4a[aa] = S4 - 3/5
+    c.s4e[aa] = u^4 - S4/3 - 6/7*(u^2 - 1/3)
+  end
+  -- ... then the elements ab and ba, with g the third index
+  for _, p in ipairs({{1,2,3}, {1,3,2}, {2,3,1}}) do
+    local a, b, g = p[1], p[2], p[3]
+    local ab, ba = 3*(a-1)+b, 3*(b-1)+a
+    c.s2t[ab] = m[a]*m[b]
+    c.s2t[ba] = m[a]*m[b]
+    c.s4t[ab] = m[a]*m[b]*(m[g]^2 - 1/7)
+    c.s4t[ba] = m[a]*m[b]*(m[g]^2 - 1/7)
+  end
+  -- the antisymmetric part, ranks 1, 3 and 5, as the vector V of Eq. 7 for each spectrum
+  local V = {
+    s1  = {x, y, z},
+    s3  = {x*(x^2-3/5), y*(y^2-3/5), z*(z^2-3/5)},
+    s5a = {x*(x^4-10/9*x^2+5/21), y*(y^4-10/9*y^2+5/21), z*(z^4-10/9*z^2+5/21)},
+    s5b = {x*(y^4-6*y^2*z^2+z^4), y*(z^4-6*z^2*x^2+x^4), z*(x^4-6*x^2*y^2+y^4)}}
+  -- V_z = sigma_xy = -sigma_yx, V_x = sigma_yz = -sigma_zy, V_y = sigma_zx = -sigma_xz
+  for s, v in pairs(V) do
+    c[s][2], c[s][4] =  v[3], -v[3]
+    c[s][6], c[s][8] =  v[1], -v[1]
+    c[s][7], c[s][3] =  v[2], -v[2]
+  end
+  return c
+end
+
+
+
+------------------------------- Step 3: rotation to the frame of the crystal --------------------
+
+-- The global frame is that of the cif file: x along a, z along c. The columns of R are the local
+-- x, y and z axes (the Mn-Te bonds) in global coordinates (Eq. 8). Both are active rotations
+-- (Eq. 9), counterclockwise seen from the tip of the axis:
+--   R_A = Rx(beta) Rz(45 degrees),  beta = arccos(1/sqrt(3)) = 54.7356 degrees  (Eq. 10)
+--   R_B = Rz(180 degrees) R_A
+-- Rz(45) turns the body diagonal [111] of the octahedron into the yz plane, Rx(beta) tilts it onto
+-- z. Site B is site A turned by 180 degrees about c.
+function Rz(phi)
+  return {{math.cos(phi), -math.sin(phi), 0}, {math.sin(phi), math.cos(phi), 0}, {0, 0, 1}}
+end
+function Rx(theta)
+  return {{1, 0, 0}, {0, math.cos(theta), -math.sin(theta)}, {0, math.sin(theta), math.cos(theta)}}
+end
+function MatMul(A, B)
+  local C = {}
+  for i = 1, 3 do
+    C[i] = {}
+    for j = 1, 3 do C[i][j] = A[i][1]*B[1][j] + A[i][2]*B[2][j] + A[i][3]*B[3][j] end
+  end
+  return C
+end
+beta = math.acos(1/sqrt(3))
+RA = MatMul(Rx(beta), Rz(math.pi/4))
+RB = MatMul(Rz(math.pi), RA)
+
+-- Eq. 14: the spin direction n in global coordinates is m = R^T n in the frame of the octahedron,
+-- and the tensor in global coordinates is R sigma(m) R^T,
+--   sigma_ij = sum_ab R_ia R_jb sigma_ab(m).
+-- The coefficients of the fundamental spectra transform in the same way.
+function SigmaGlobal(R, n)
+  local m = {}
+  for a = 1, 3 do m[a] = R[1][a]*n[1] + R[2][a]*n[2] + R[3][a]*n[3] end
+  local cGlobal = {}
+  for s, c in pairs(SigmaLocal(m)) do
+    cGlobal[s] = {}
+    for i = 1, 3 do
+      for j = 1, 3 do
+        local sum = 0
+        for a = 1, 3 do
+          for b = 1, 3 do sum = sum + R[i][a] * R[j][b] * c[3*(a-1)+b] end
+        end
+        cGlobal[s][3*(i-1)+j] = sum
+      end
+    end
+  end
+  return cGlobal
+end
+
+-- The conductivity tensor of site A with spin n and of site B with spin -n, and their average,
+-- the tensor per Mn of the antiferromagnet (Eq. 26), as Spectra objects with 9 elements.
+function SigmaAntiferromagnet(n)
+  local SigmaA = FromFundamental(SigmaGlobal(RA, n), 9)
+  local SigmaB = FromFundamental(SigmaGlobal(RB, {-n[1], -n[2], -n[3]}), 9)
+  return SigmaA, SigmaB, (SigmaA + SigmaB)/2
+end
+
+
+
+------------------------------- Step 4: comparison with 02_XAS_Tensor ---------------------------
+
+-- In 02_XAS_Tensor the exchange field on site A is Hex (sqrt(3/4), -sqrt(1/4), 0) and the spin is
+-- antiparallel to it: n = (-sqrt(3/4), sqrt(1/4), 0), at phi = 150 degrees from a. Site B has the
+-- opposite field and spin. The final states have no exchange field there, and 3d spin-orbit
+-- coupling is zero, as in 04_Fundamental_Spectra: the two calculations should agree to numerical
+-- precision.
+nA = {-sqrt(3/4), sqrt(1/4), 0}
+SigmaA, SigmaB, Sigma = SigmaAntiferromagnet(nA)
+
+io.get(FolderTensor, "XASSpectraA")
+io.get(FolderTensor, "XASSpectraB")
+XASSpectra = (XASSpectraA + XASSpectraB)/2
+
+-- the largest absolute value of all spectra in a Spectra object, and of the difference of two
+function MaxAbs(Sp)
+  local t, mx = Spectra.ToTable(Sp), 0
+  for s = 1, #t do
+    for n = 1, #t[s] do
+      local z = t[s][n][2]
+      mx = math.max(mx, sqrt(Complex.Re(z)^2 + Complex.Im(z)^2))
+    end
+  end
+  return mx
+end
+function MaxAbsDifference(Sp1, Sp2)
+  local t1, t2, mx = Spectra.ToTable(Sp1), Spectra.ToTable(Sp2), 0
+  for s = 1, #t1 do
+    for n = 1, #t1[s] do
+      local z = t1[s][n][2] - t2[s][n][2]
+      mx = math.max(mx, sqrt(Complex.Re(z)^2 + Complex.Im(z)^2))
+    end
+  end
+  return mx
+end
+
+print("The conductivity tensor from the fundamental spectra compared with 02_XAS_Tensor,")
+print("max |sigma(05) - sigma(02)| / max |sigma(02)| over the 9 elements and all energies:")
+for _, entry in ipairs({{"site A ", SigmaA, XASSpectraA}, {"site B ", SigmaB, XASSpectraB},
+                        {"average", Sigma, XASSpectra}}) do
+  print(string.format("  %s: %.2e", entry[1], MaxAbsDifference(entry[2], entry[3]) / MaxAbs(entry[3])))
+end
+
+
+
+------------------------------- Step 5: the XMCD ------------------------------------------------
+
+-- For light along the unit vector e, with (e1, e2, e) right handed, the circular polarizations
+-- are epsilon_pm = (e1 pm I e2)/sqrt(2). The absorption is -Im[epsilon^* sigma epsilon] (Eq. 2).
+-- CircularWeights gives the weights w_ij = epsilon_i^* epsilon_j for Spectra.Sum on the 9
+-- elements, for sigma+, for sigma- and for their difference.
+function CircularWeights(e1, e2)
+  local ep, em = {}, {}
+  for i = 1, 3 do
+    ep[i] = (e1[i] + I*e2[i]) / sqrt(2)
+    em[i] = (e1[i] - I*e2[i]) / sqrt(2)
+  end
+  local wPlus, wMinus, wXMCD = {}, {}, {}
+  for i = 1, 3 do
+    for j = 1, 3 do
+      wPlus[#wPlus+1]   = Conjugate(ep[i]) * ep[j]
+      wMinus[#wMinus+1] = Conjugate(em[i]) * em[j]
+      wXMCD[#wXMCD+1]   = wPlus[#wPlus] - wMinus[#wMinus]
+    end
+  end
+  return wPlus, wMinus, wXMCD
+end
+wXX = {1,0,0, 0,0,0, 0,0,0}
+
+-- Light along c, e = z, with e1 = x and e2 = y, as in 02_XAS_Tensor
+wPlusC, wMinusC, wXMCDC = CircularWeights({1,0,0}, {0,1,0})
+XMCDc    = Spectra.Sum(Sigma, wXMCDC)
+XMCDc02  = Spectra.Sum(XASSpectra, wXMCDC)
+
+-- For a spin in the plane, at the angle phi from a, Eq. 31 gives the XMCD along c from three
+-- fundamental spectra alone:
+--   I(+) - I(-) = -sqrt(2)/3 Re[s3 - 5/18 s5a + 1/6 s5b] sin(3 phi).
+-- epsilon+^* sigma epsilon+ - epsilon-^* sigma epsilon- = 2 I V_z, whose -Im is this, so we
+-- compare the complex spectrum 2 I (sqrt(2)/6) sin(3 phi) [s3 - 5/18 s5a + 1/6 s5b].
+phiA = math.atan2(nA[2], nA[1])
+cEq31 = 2*I * sqrt(2)/6 * math.sin(3*phiA)
+XMCDEq31 = FromFundamental({s3={cEq31}, s5a={-5/18*cEq31}, s5b={1/6*cEq31}}, 1)
+print(string.format("Spin of site A at phi = %.1f degrees from a, sin(3 phi) = %.3f", phiA*180/math.pi, math.sin(3*phiA)))
+print(string.format("  XMCD along c, max |05 - 02| / max |02|     = %.2e", MaxAbsDifference(XMCDc, XMCDc02) / MaxAbs(XMCDc02)))
+print(string.format("  XMCD along c, max |Eq. 31 - tensor| / max  = %.2e", MaxAbsDifference(XMCDEq31, XMCDc) / MaxAbs(XMCDc)))
+print(string.format("  XMCD along c, max |XMCD| / max |sigma_xx|  = %.2e", MaxAbs(XMCDc) / MaxAbs(Spectra.Sum(Sigma, wXX))))
+
+-- Light along the spin of site A, in the plane: e = nA, e1 = c, e2 = e x e1. Each site alone has
+-- the ordinary XMCD of rank 1, s1 n.e, but the two sites have opposite spins and it cancels in the
+-- antiferromagnet, together with the in-plane XMCD of all other ranks (Eq. 33 for Z = 0).
+wPlusN, wMinusN, wXMCDN = CircularWeights({0,0,1}, {nA[2], -nA[1], 0})
+print("Light along the spin of site A, max |XMCD| / max |sigma_xx|:")
+print(string.format("  site A alone: %.2e,  antiferromagnet: %.2e",
+                    MaxAbs(Spectra.Sum(SigmaA, wXMCDN)) / MaxAbs(Spectra.Sum(SigmaA, wXX)),
+                    MaxAbs(Spectra.Sum(Sigma, wXMCDN)) / MaxAbs(Spectra.Sum(Sigma, wXX))))
+
+
+
+------------------------------- Step 6: plots ---------------------------------------------------
+
+-- Figure 1: sigma+, sigma- and the XMCD for light along c, from the fundamental spectra (thin
+-- dark lines) on top of the direct calculation of 02_XAS_Tensor (thick light lines). Graphics.Plot
+-- returns a Graphics object; two of them with the same frame are drawn on top of each other with +.
+-- The absorption is -Im[epsilon^* sigma epsilon], plotted with Negate and plotRe false.
+XMCDScale = 100
+wXMCDScaled = {}
+for n, w in ipairs(wXMCDC) do wXMCDScaled[n] = XMCDScale * w end
+Circular05 = Spectra.Sum(Sigma,      wPlusC, wMinusC, wXMCDScaled)
+Circular02 = Spectra.Sum(XASSpectra, wPlusC, wMinusC, wXMCDScaled)
+
+XLM, XRM, YLM, YRM = 0.12, 0.03, 0.12, 0.03
+Frame = {{"Xmin",-10},{"Xmax",20},{"FirstXTick",-10},{"dXTick",5},{"NMinorXTick",4},
+         {"Ymin",-0.25},{"Ymax",0.4},{"FirstYTick",-0.2},{"dYTick",0.1},{"NMinorYTick",0},
+         {"XLMargin",XLM},{"XRMargin",XRM},{"YLMargin",YLM},{"YRMargin",YRM},
+         {"YAxis",-10},   -- no line through x=0, but one through y=0
+         {"XFormat","%g"},{"YFormat","%.1f"},
+         {"XLabel","E (eV)"},{"YLabel","-Im[ε* σ ε] (arb. units)"}}
+Light = {0xFF9999, 0x9999FF, 0xAAAAAA}
+Dark  = {0xCC0000, 0x0000CC, 0x000000}
+function Styles(colors, width)
+  local st = {}
+  for i, c in ipairs(colors) do st[i] = {{"LineWidth",width},{"LineColor",c}} end
+  return st
+end
+pl = Graphics.Plot(Circular02, {{"plotRe",false},{"Negate",true},{"LineStyle",Styles(Light, 0.010)},{"Frame",Frame}})
+   + Graphics.Plot(Circular05, {{"plotRe",false},{"Negate",true},{"LineStyle",Styles(Dark,  0.003)},{"Frame",Frame}})
+-- the legend in the upper right corner; positions are fractions of the page
+for i, entry in ipairs({{"σ+",1}, {"σ-",2}, {"XMCD (σ+ - σ-) × "..XMCDScale,3}}) do
+  local x, y = 1-XRM-0.03, 1-YRM-0.05*i
+  pl.Add({{x-0.06,y},{x,y}}, {{"Color",Light[entry[2]]},{"Line Width",0.010}})
+  pl.Add({{x-0.06,y},{x,y}}, {{"Color",Dark[entry[2]]},{"Line Width",0.003}})
+  pl.Add(entry[1], x-0.07, y-0.01, {{"Size",0.03},{"Alignment","r"}})
+end
+-- and a note below the legend, where the spectra leave room
+pl.Add("thick: 02_XAS_Tensor,  thin: fundamental spectra", 0.48, 0.745, {{"Size",0.025},{"Alignment","l"}})
+pl.Add("light along c, spin of site A at 150° from a", 0.48, 0.705, {{"Size",0.025},{"Alignment","l"}})
+file = assert(io.open(ScriptDirectory.."XAS_Circular_XMCD.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()
+
+-- Figure 2: the XMCD along c for several directions of the spin in the plane. Each needs only the
+-- rotation of the fundamental spectra, no new calculation. By Eq. 31 it varies as sin(3 phi):
+-- zero for the spin along a (phi = 0, 60, 120 degrees), largest for phi = 30, 90, 150 degrees.
+PhiList   = {90, 105, 120, 135, 150}
+PhiColors = {0x0000CC, 0x6666FF, 0x000000, 0xFF6666, 0xCC0000}
+FramePhi = {{"Xmin",-10},{"Xmax",20},{"FirstXTick",-10},{"dXTick",5},{"NMinorXTick",4},
+            {"Ymin",-0.3},{"Ymax",0.5},{"FirstYTick",-0.3},{"dYTick",0.1},{"NMinorYTick",0},
+            {"XLMargin",XLM},{"XRMargin",XRM},{"YLMargin",YLM},{"YRMargin",YRM},
+            {"YAxis",-10},
+            {"XFormat","%g"},{"YFormat","%.1f"},
+            {"XLabel","E (eV)"},{"YLabel","XMCD along c × "..XMCDScale.." (arb. units)"}}
+pl = nil
+for i, phi in ipairs(PhiList) do
+  local n = {math.cos(phi*math.pi/180), math.sin(phi*math.pi/180), 0}
+  local _, _, SigmaPhi = SigmaAntiferromagnet(n)
+  local p = Graphics.Plot(Spectra.Sum(SigmaPhi, wXMCDScaled),
+                          {{"plotRe",false},{"Negate",true},
+                           {"LineStyle",{{{"LineWidth",0.004},{"LineColor",PhiColors[i]}}}},{"Frame",FramePhi}})
+  if pl then pl = pl + p else pl = p end
+  local x, y = 1-XRM-0.03, 1-YRM-0.05*i
+  pl.Add({{x-0.06,y},{x,y}}, {{"Color",PhiColors[i]},{"Line Width",0.004}})
+  local s3phi = math.floor(100*math.sin(3*phi*math.pi/180) + 0.5) / 100     -- rounded, so that 0 is not -0.00
+  pl.Add(string.format("φ = %d°, sin 3φ = %.2f", phi, s3phi), x-0.07, y-0.01, {{"Size",0.03},{"Alignment","r"}})
+end
+file = assert(io.open(ScriptDirectory.."XMCD_Along_c_vs_Spin_Direction.svg", "w"))
+file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+file:close()

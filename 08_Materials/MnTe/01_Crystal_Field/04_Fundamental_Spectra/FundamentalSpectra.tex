@@ -1,0 +1,623 @@
+\documentclass[aps,prb,onecolumn,superscriptaddress,nofootinbib]{revtex4-2}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks,
+    citecolor=black,
+    filecolor=black,
+    linkcolor=black,
+    urlcolor=black}
+
+\newcommand{\ket}[1]{\left| #1 \right\rangle}
+\newcommand{\bra}[1]{\left\langle #1 \right|}
+\newcommand{\mhat}{\hat{\boldsymbol{m}}}
+\newcommand{\eps}{\boldsymbol{\varepsilon}}
+\newcommand{\Gf}{\mathcal{G}}
+
+\begin{document}
+
+\title{Fundamental spectra of the conductivity tensor from one calculation on the ground-state multiplet}
+
+\begin{abstract}
+The conductivity tensor of a magnetic ion depends on the direction of its spin. Expanded on spherical
+harmonics of that direction, the expansion coefficients define the fundamental spectra \cite{Haverkort2010PRB}.
+Instead of calculating the tensor for many spin directions and fitting, we show that for an ion whose
+ground state is a pure spin multiplet $\ket{S,M}$, and with the exchange field left out of the final
+state, all fundamental spectra follow exactly from a single block response function: the $3(2S+1) \times
+3(2S+1)$ matrix of $\bra{S,M} T_i^{\dagger}\, \Gf(\omega)\, T_j \ket{S,M'}$. The expansion ends at rank
+$k = 2S$, which is $k=5$ for Mn$^{2+}$. The same block is the low-energy RIXS transition operator of
+Ref.~\cite{Haverkort2010PRL} restricted to the ground-state multiplet; the fundamental spectra determine it
+completely, to all orders in the spin operators. In cubic symmetry the fundamental spectra reduce to ten
+scalar spectra, one for each irreducible representation, in each rank, that symmetry and time reversal
+allow. The circular dichroism along $[111]$ for a spin perpendicular to $[111]$ comes from the spectra of
+rank $3$ and $5$ alone. A further section relates the expansion and its notation to earlier and later work, and
+sorts out which interactions produce which ranks.
+\end{abstract}
+
+\maketitle
+
+\section{Setting and notation}
+
+We consider Mn$^{2+}$ ($3d^5$) with the $3d$ spin-orbit coupling set to zero. The Hamiltonian $H_0$ of the
+ground state (Coulomb interaction and crystal field) then commutes with the $3d$ spin $\boldsymbol{S}$,
+and the ground state is the $(2S+1)$-fold degenerate $^6A_1$ multiplet with $S=5/2$. We label its states
+$\ket{S,M}$, $M=-S,\dots,S$, in the standard (Condon-Shortley) basis of the spin operators.
+
+An exchange field $h\, \hat{\boldsymbol{n}} \cdot \boldsymbol{S}$ with $h>0$ selects one state of this
+multiplet, with spin antiparallel to $\hat{\boldsymbol{n}}$. We work in the limit $h \to 0^{+}$: the
+exchange field only chooses the ground state and is not part of the final-state Hamiltonian $H_f$, which
+contains the $2p$ spin-orbit coupling, the $2p$-$3d$ and $3d$-$3d$ Coulomb interaction, and the crystal
+field.
+
+The direction of the spin is $\mhat = (\sin\theta\cos\phi, \sin\theta\sin\phi, \cos\theta)$, defined by
+$\langle \boldsymbol{S} \rangle = S \mhat$. The magnetic moment points along $-\mhat$; using the moment
+instead of the spin changes the sign of all odd-$k$ terms below.
+
+With $T_x$, $T_y$, $T_z$ the dipole operators for $x$, $y$ and $z$ polarized light, the conductivity tensor
+of a ground state $\ket{\psi}$ with energy $E_0$ is
+\begin{equation}
+\sigma_{ij}(\omega) = \bra{\psi} T_i^{\dagger}\, \Gf(\omega)\, T_j \ket{\psi}, \qquad
+\Gf(\omega) = \frac{1}{\omega + E_0 - H_f + \mathrm{i}\Gamma},
+\label{eq:sigma}
+\end{equation}
+with $\Gamma$ the broadening. The absorption of light with polarization vector $\eps$ (complex for
+circular polarization) is
+\begin{equation}
+I(\eps) = -\mathrm{Im}\left[ \eps^{*} \cdot \sigma \cdot \eps \right]
+        = -\mathrm{Im} \sum_{ij} \varepsilon_i^{*}\, \sigma_{ij}\, \varepsilon_j .
+\end{equation}
+This is the convention of the option \texttt{Tensor} of \texttt{CreateSpectra} in Quanty. The row index
+$i$ belongs to $\eps^{*}$, the column index $j$ to $\eps$.
+
+\section{The spectrum for any spin direction}
+
+Because $H_0$ commutes with $\boldsymbol{S}$, the ground state for spin direction $\mhat$ is the state
+$\ket{S,S}$ rotated in spin space only,
+\begin{equation}
+\ket{\psi(\mhat)} = e^{-\mathrm{i}\phi S_z} e^{-\mathrm{i}\theta S_y} \ket{S,S}
+                  = \sum_{M} D^{S}_{M S}(\phi,\theta,0) \ket{S,M},
+\end{equation}
+with the Wigner matrices $D^{j}_{m'm}(\alpha,\beta,\gamma) = \bra{j,m'}
+e^{-\mathrm{i}\alpha J_z} e^{-\mathrm{i}\beta J_y} e^{-\mathrm{i}\gamma J_z} \ket{j,m} =
+e^{-\mathrm{i}m'\alpha}\, d^{j}_{m'm}(\beta)\, e^{-\mathrm{i}m\gamma}$. The $2p$ shell is full in the ground
+state and does not take part in this rotation.
+
+Inserting $\ket{\psi(\mhat)}$ into Eq.~(\ref{eq:sigma}) gives
+\begin{equation}
+\sigma_{ij}(\omega,\mhat) = \sum_{M,M'} D^{S*}_{M S}(\phi,\theta,0)\, D^{S}_{M' S}(\phi,\theta,0)\;
+G_{iM,jM'}(\omega),
+\label{eq:sigmam}
+\end{equation}
+\begin{equation}
+G_{iM,jM'}(\omega) = \bra{S,M} T_i^{\dagger}\, \Gf(\omega)\, T_j \ket{S,M'} .
+\label{eq:block}
+\end{equation}
+The block $G$ is a $3(2S+1) \times 3(2S+1)$ matrix of spectra, $18 \times 18$ for $S=5/2$. It contains
+everything that depends on the material and on $\omega$, and it does not depend on $\mhat$. All
+dependence on the spin direction sits in the density matrix of the ground state,
+$\rho_{M'M}(\mhat) = \langle S,M' | \psi(\mhat) \rangle \langle \psi(\mhat) | S,M \rangle =
+D^{S}_{M'S} D^{S*}_{MS}$, and Eq.~(\ref{eq:sigmam}) reads $\sigma_{ij}(\mhat) = \mathrm{Tr}\left[ \rho(\mhat)
+\, G_{ij} \right]$, with $G_{ij}$ the $(2S+1) \times (2S+1)$ matrix $(G_{ij})_{MM'} = G_{iM,jM'}$.
+
+\section{Expansion on spherical harmonics}
+
+The product of two Wigner matrices is a sum of Wigner matrices (Clebsch-Gordan series). With
+$D^{S*}_{MS} = (-1)^{M-S} D^{S}_{-M,-S}$ and $D^{k}_{q0}(\phi,\theta,0) = \sqrt{4\pi/(2k+1)}\,
+Y^{*}_{kq}(\theta,\phi)$ one finds
+\begin{equation}
+D^{S*}_{MS}(\phi,\theta,0)\, D^{S}_{M'S}(\phi,\theta,0) = \sum_{k=0}^{2S}
+\sqrt{\frac{4\pi}{2k+1}}\; c_k\, (-1)^{M-S} \langle S,-M; S,M' | k,q \rangle\;
+Y^{*}_{kq}(\theta,\phi), \qquad q = M'-M,
+\label{eq:DD}
+\end{equation}
+with $\langle j_1,m_1; j_2,m_2 | J,M \rangle$ the Clebsch-Gordan coefficients and
+\begin{equation}
+c_k = \langle S,-S; S,S | k,0 \rangle .
+\end{equation}
+The sum ends at $k = 2S$, the largest rank allowed by the coupling of two spins $S$. Inserting
+Eq.~(\ref{eq:DD}) into Eq.~(\ref{eq:sigmam}) gives the expansion
+\begin{equation}
+\sigma_{ij}(\omega,\mhat) = \sum_{k=0}^{2S} \sum_{q=-k}^{k} A^{kq}_{ij}(\omega)\, Y^{*}_{kq}(\theta,\phi),
+\label{eq:expansion}
+\end{equation}
+\begin{equation}
+A^{kq}_{ij}(\omega) = \sqrt{\frac{4\pi}{2k+1}}\; c_k \sum_{M} (-1)^{M-S}
+\langle S,-M; S,M+q | k,q \rangle\; G_{iM,j(M+q)}(\omega) .
+\label{eq:A}
+\end{equation}
+Each coefficient is a fixed linear combination of the elements of the block $G$. Ref.~\cite{Haverkort2010PRB}
+expands on $Y_{km}$ instead of $Y^{*}_{kq}$; since $Y^{*}_{kq} = (-1)^{q} Y_{k,-q}$, its coefficients are
+\begin{equation}
+F^{km}_{ij}(\omega) = (-1)^{m} A^{k,-m}_{ij}(\omega) .
+\end{equation}
+
+\paragraph{The expansion is exact and finite.}
+For $S = 5/2$ only $k \le 5$ occurs. There is no truncation error and no fit. The
+expansion does not end when the ground state is not a pure spin multiplet ($3d$ spin-orbit coupling)
+or when the exchange field acts in the final state: then $\rho(\mhat)$, or the final-state Hamiltonian,
+depends on $\mhat$ in a way that is not a polynomial of degree $2S$.
+
+\paragraph{Rank zero is the paramagnetic spectrum.}
+For $k=0$, Eq.~(\ref{eq:A}) gives $A^{00}_{ij}\, Y^{*}_{00} = \frac{1}{2S+1} \sum_M G_{iM,jM}$, the average
+over the multiplet.
+
+\paragraph{Time reversal.}
+The dipole operators and $H_f$ are even under time reversal $\Theta$ (here it matters that $H_f$ has no
+exchange field), $\Theta\, \Gf(\omega)\, \Theta^{-1} = \Gf(\omega)^{\dagger}$, and $\Theta
+\ket{\psi(\mhat)}$ is $\ket{\psi(-\mhat)}$ up to a phase. Hence $\sigma_{ij}(\omega,-\mhat) =
+\sigma_{ji}(\omega,\mhat)$, and with $Y_{kq}(-\mhat) = (-1)^{k} Y_{kq}(\mhat)$,
+\begin{equation}
+A^{kq}_{ij} = (-1)^{k} A^{kq}_{ji} :
+\label{eq:TR}
+\end{equation}
+even ranks are symmetric in $ij$ (isotropic spectrum and linear dichroism), odd ranks antisymmetric
+(circular dichroism). This is a check on a calculation.
+
+\paragraph{The same in spin tensor operators.}
+Define the unit tensor operators $U^{k}_{q}$ of the spin by $\bra{S,M'} U^{k}_{q} \ket{S,M} = \langle
+S,M; k,q | S,M' \rangle$. With the symmetry relations of the Clebsch-Gordan coefficients, Eq.~(\ref{eq:A})
+becomes
+\begin{equation}
+A^{kq}_{ij} = \sqrt{\frac{4\pi}{2S+1}}\; (-1)^{2S+k}\, c_k\; \mathrm{Tr}\left[ U^{k}_{q}\, G_{ij} \right],
+\label{eq:AU}
+\end{equation}
+and the density matrix of the ground state is $\rho(\mhat) = \sqrt{4\pi/(2S+1)} \sum_{kq}
+(-1)^{2S+k} c_k\, Y^{*}_{kq}(\mhat)\, U^{k}_{q}$. The rank-$k$ fundamental spectra are the response of
+the ion to the rank-$k$ spin multipole of its ground state: $k=1$ the dipole (magnetic circular
+dichroism), $k=2$ the quadrupole (magnetic linear dichroism), $k=3$ the octupole, up to $k=2S$.
+
+\paragraph{Values.}
+For $S = 5/2$: $c_0 = -0.40825$, $c_1 = 0.59761$, $c_2 = -0.54554$, $c_3 = 0.37268$,
+$c_4 = -0.18898$, $c_5 = 0.06299$. All are nonzero.
+
+\section{Fundamental spectra in cubic symmetry}
+\label{sec:cubic}
+
+The $A^{kq}_{ij}$ are the components on complex spherical harmonics. In a crystal, symmetry relates many
+of them, and the linearly independent combinations are the fundamental spectra of
+Ref.~\cite{Haverkort2010PRB}, labeled by the irreducible representations of the point group. We work them
+out for the octahedron MnTe$_6$ of MnTe, with $x$, $y$ and $z$ along the Mn-Te bonds.
+
+\paragraph{Cubic harmonics.}
+The functions of rank $k$ of the spin direction split into cubic harmonics. We use the real cubic
+harmonics $E_{kg}(\mhat)$, $g=-k,\dots,k$, of Quanty (\texttt{math.KubicHarmonicE}), normalized like the
+renormalized spherical harmonics, $E_{kg} = \sqrt{4\pi/(2k+1)}\, K_{kg}$ with $K_{kg}$ orthonormal on the
+sphere, so that
+\begin{equation}
+\int \! d\Omega\; E_{kg}(\mhat)\, E_{k'g'}(\mhat) = \frac{4\pi}{2k+1}\, \delta_{kk'}\delta_{gg'} .
+\end{equation}
+Table~\ref{tab:harmonics} lists them as functions of $x$, $y$, $z$ on the unit sphere, up to their
+normalization. The spin direction is an axial vector and the indices $i$, $j$ of $\sigma_{ij}$ belong to
+polar vectors. Inversion leaves both $\mhat$ and $\sigma_{ij}$ unchanged, so only the rotations of $O_h$,
+the group $O$, matter here, and we omit the labels $g$ and $u$. (Ref.~\cite{Haverkort2010PRB} labels the
+same functions by their parity as functions of a polar vector, $t_{1u}$ for $T_1$ of odd rank.)
+
+\begin{table}[h]
+\caption{The cubic harmonics $E_{kg}$ of Quanty up to $k=5$, as functions of $x$, $y$, $z$ on the unit
+sphere and up to normalization, and the representation of the group $O$ they belong to. The rows of
+each representation are listed in the order of $g$.}
+\label{tab:harmonics}
+\begin{ruledtabular}
+\begin{tabular}{cccl}
+$k$ & $g$ & $\Gamma$ & functions \\
+\hline
+0 & $0$          & $A_1$   & $1$ \\
+1 & $-1,0,1$     & $T_1$   & $x$, $y$, $z$ \\
+2 & $-2,-1$      & $E$     & $x^2-y^2$, $3z^2-1$ \\
+  & $0,1,2$      & $T_2$   & $yz$, $xz$, $xy$ \\
+3 & $-3$         & $A_2$   & $xyz$ \\
+  & $-2,-1,0$    & $T_1$   & $x(5x^2-3)$, $y(5y^2-3)$, $z(5z^2-3)$ \\
+  & $1,2,3$      & $T_2$   & $x(y^2-z^2)$, $y(z^2-x^2)$, $z(x^2-y^2)$ \\
+4 & $-4$         & $A_1$   & $5(x^4+y^4+z^4)-3$ \\
+  & $-3,-2$      & $E$     & $(x^2-y^2)(7z^2-1)$, $1-14x^2y^2+4z^2-7z^4$ \\
+  & $-1,0,1$     & $T_1$   & $yz(y^2-z^2)$, $xz(z^2-x^2)$, $xy(x^2-y^2)$ \\
+  & $2,3,4$      & $T_2$   & $yz(7x^2-1)$, $xz(7y^2-1)$, $xy(7z^2-1)$ \\
+5 & $-5,-4$      & $E$     & $xyz(3z^2-1)$, $xyz(x^2-y^2)$ \\
+  & $-3,-2,-1$   & $T_{1a}$ & $x(15-70x^2+63x^4)$, and the same in $y$ and $z$ \\
+  & $0,1,2$      & $T_{1b}$ & $x(y^4-6y^2z^2+z^4)$, $y(z^4-6z^2x^2+x^4)$, $z(x^4-6x^2y^2+y^4)$ \\
+  & $3,4,5$      & $T_2$   & $z(x^2-y^2)(3z^2-1)$, $x(y^2-z^2)(3x^2-1)$, $y(z^2-x^2)(3y^2-1)$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\paragraph{Cubic tensors.}
+The tensor $\sigma_{ij}$ transforms as $T_1 \otimes T_1 = A_1 \oplus E \oplus T_1 \oplus T_2$. $A_1$, $E$
+and $T_2$ are symmetric tensors, $T_1$ is the antisymmetric tensor. We take
+\begin{equation}
+\begin{aligned}
+T^{A_1}_{ij} &= \delta_{ij}, &
+T^{T_1,\gamma}_{ij} &= \epsilon_{\gamma ij}, \\
+T^{E,\varepsilon} &= \tfrac{\sqrt{3}}{2}\,\mathrm{diag}(1,-1,0), &
+T^{E,\theta} &= \tfrac{1}{2}\,\mathrm{diag}(-1,-1,2), \\
+T^{T_2,yz}_{ij} &= \tfrac{\sqrt{3}}{2}\left( \delta_{iy}\delta_{jz} + \delta_{iz}\delta_{jy} \right), &
+&\text{and the same for } xz \text{ and } xy,
+\end{aligned}
+\end{equation}
+with $\epsilon_{\gamma ij}$ the Levi-Civita symbol, $\gamma \in \{x,y,z\}$. The symmetric tensors are the
+quadratic forms of the $k=2$ harmonics, $\sum_{ij} T^{\Gamma\gamma}_{ij}\, m_i m_j = E_{2,\Gamma\gamma}(\mhat)$
+for $E$ and $T_2$.
+
+\paragraph{Cubic expansion.}
+The conductivity tensor is invariant when the crystal, the spin and the light are rotated together. Each
+cubic harmonic of representation $\Gamma$ therefore couples only to the tensor of the same $\Gamma$, and,
+since each representation occurs at most once in $T_1 \otimes T_1$, with a single spectrum
+$s^{k\Gamma}(\omega)$ (Schur's lemma):
+\begin{equation}
+\sigma_{ij}(\omega,\mhat) = \sum_{k=0}^{2S} \sum_{\Gamma} s^{k\Gamma}(\omega)
+\sum_{\gamma} E_{k\Gamma\gamma}(\mhat)\, T^{\Gamma\gamma}_{ij} ,
+\label{eq:cubic}
+\end{equation}
+where the row $\gamma$ of $E_{k\Gamma\gamma}$ and of $T^{\Gamma\gamma}$ transform alike. For $E$ the rows are
+($\varepsilon$, $\theta$), for $T_1$ ($x$, $y$, $z$), and for $T_2$ ($yz$, $xz$, $xy$), in the order of
+Table~\ref{tab:harmonics}, except for $T_2$ of $k=5$, whose rows are ($xy$, $yz$, $xz$). $A_2$ has no tensor
+and does not contribute. Time reversal, Eq.~(\ref{eq:TR}), allows only symmetric tensors for even $k$ and only the
+antisymmetric tensor for odd $k$. Table~\ref{tab:cubic} lists what remains: ten fundamental spectra
+describe the conductivity tensor for every spin direction.
+
+\begin{table}[h]
+\caption{The cubic fundamental spectra of a spin multiplet with $S=5/2$ in $O_h$. The second column gives
+the representations of the cubic harmonics of rank $k$, the third those that couple to a tensor allowed
+by time reversal, the last the size $\max|s^{k\Gamma}| / \max|s^{0A_1}|$ for Mn$^{2+}$ in MnTe at the
+$L_{2,3}$ edge with $\Gamma = 2$~eV, from \texttt{04\_MnTe\_Fundamental\_Spectra.Quanty}.}
+\label{tab:cubic}
+\begin{ruledtabular}
+\begin{tabular}{clll}
+$k$ & cubic harmonics & fundamental spectra & size \\
+\hline
+0 & $A_1$                      & $A_1$ (symmetric)                & $1$ \\
+1 & $T_1$                      & $T_1$ (antisymmetric)            & $0.48$ \\
+2 & $E + T_2$                  & $E$, $T_2$ (symmetric)           & $0.055$, $0.026$ \\
+3 & $A_2 + T_1 + T_2$          & $T_1$ (antisymmetric)            & $5.4 \times 10^{-3}$ \\
+4 & $A_1 + E + T_1 + T_2$      & $A_1$, $E$, $T_2$ (symmetric)    & $1.4 \times 10^{-3}$, $5.4 \times 10^{-4}$, $5.2 \times 10^{-4}$ \\
+5 & $E + T_{1a} + T_{1b} + T_2$ & $T_{1a}$, $T_{1b}$ (antisymmetric) & $7.7 \times 10^{-5}$, $5.6 \times 10^{-5}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+\paragraph{From $A^{kq}$ to the cubic spectra.}
+The coefficients of $\sigma$ on the cubic harmonics,
+$\sigma_{ij}(\mhat) = \sum_{kg} B^{kg}_{ij}\, E_{kg}(\mhat)$, follow from Eq.~(\ref{eq:expansion}),
+\begin{equation}
+B^{kg}_{ij} = \sum_{q} A^{kq}_{ij}\, O^{k}_{qg}, \qquad
+O^{k}_{qg} = \frac{2k+1}{4\pi} \int \! d\Omega\; Y^{*}_{kq}(\mhat)\, E_{kg}(\mhat) .
+\label{eq:B}
+\end{equation}
+The integrand is a polynomial of degree $2k$ on the sphere, which Gauss-Legendre quadrature in
+$\cos\theta$ and the trapezoidal rule in $\phi$ integrate exactly. Then
+\begin{equation}
+s^{k\Gamma} = \frac{\sum_{\gamma} \sum_{ij} T^{\Gamma\gamma}_{ij}\, B^{k,g_\gamma}_{ij}}
+                   {\sum_{\gamma} \sum_{ij} \left( T^{\Gamma\gamma}_{ij} \right)^2} ,
+\label{eq:s}
+\end{equation}
+with $g_\gamma$ the cubic harmonic of row $\gamma$. That $B^{k,g_\gamma}_{ij} - s^{k\Gamma}\, T^{\Gamma\gamma}_{ij}$
+vanishes is a check on the symmetry and on the pairing of the rows.
+
+\paragraph{Meaning.}
+$s^{0A_1}$ is the spectrum of the paramagnet. $s^{4A_1}$ multiplies the unit tensor too: it is the change
+of the isotropic spectrum with the direction of the spin, the cubic anisotropy that a spherical ion does
+not have. $s^{2E}$ and $s^{2T_2}$ are the magnetic linear dichroism for the spin along a bond and along a
+face diagonal; $s^{4E}$ and $s^{4T_2}$ correct it at higher order in $\mhat$. For linearly polarized light the
+absorption of the even ranks is $-\mathrm{Im}\, s^{k\Gamma}$ times the factors of Eq.~(\ref{eq:cubic}).
+
+The odd ranks form, for each spin direction, a vector of spectra
+\begin{equation}
+V_\gamma(\omega,\mhat) = \sum_{k\ \mathrm{odd}} \sum_{\Gamma = T_1} s^{k\Gamma}(\omega)\, E_{k\Gamma\gamma}(\mhat),
+\qquad \sigma^{\mathrm{anti}}_{ij} = \sum_\gamma V_\gamma\, \epsilon_{\gamma ij} .
+\end{equation}
+For light along $\hat{\boldsymbol{e}}$ with $\eps_{\pm} = (\hat{\boldsymbol{e}}_1 \pm \mathrm{i}\,
+\hat{\boldsymbol{e}}_2)/\sqrt{2}$ and $(\hat{\boldsymbol{e}}_1, \hat{\boldsymbol{e}}_2, \hat{\boldsymbol{e}})$
+right handed, the circular dichroism is
+\begin{equation}
+I(\eps_{+}) - I(\eps_{-}) = -2\, \mathrm{Re}\left[ \hat{\boldsymbol{e}} \cdot \boldsymbol{V}(\omega,\mhat) \right] .
+\end{equation}
+For $k=1$, $\boldsymbol{V} = s^{1T_1} \mhat$: the familiar XMCD, proportional to the projection of the
+spin on the light. The ranks $3$ and $5$ add vectors that are not parallel to $\mhat$.
+
+\paragraph{Dichroism along [111] without a moment along [111].}
+In MnTe the $c$ axis is a $[111]$ direction of the MnTe$_6$ octahedron, and the spins lie in the plane
+perpendicular to it. Take $\hat{\boldsymbol{e}} = [111]/\sqrt{3}$ and $\mhat \perp \hat{\boldsymbol{e}}$.
+Then $\hat{\boldsymbol{e}} \cdot \mhat = 0$ and the rank-1 term gives nothing, but with
+Table~\ref{tab:harmonics}, $\sum_i m_i = 0$ and $\sum_i m_i^2 = 1$,
+\begin{equation}
+\hat{\boldsymbol{e}} \cdot \boldsymbol{V} = m_x m_y m_z \left[ \frac{5\sqrt{3}}{2}\, s^{3T_1}
+- \frac{35\sqrt{3}}{16}\, s^{5T_{1a}} + \frac{\sqrt{105}}{16}\, s^{5T_{1b}} \right] .
+\end{equation}
+With $\mhat = \cos\phi\, [1\bar{1}0]/\sqrt{2} + \sin\phi\, [11\bar{2}]/\sqrt{6}$ in the plane,
+$m_x m_y m_z = \sin(3\phi)/(3\sqrt{6})$. The dichroism along $[111]$ therefore comes from the octupole
+($k=3$) and the rank-5 multipole of the spin alone. It is odd in $\mhat$, as a magnetic dichroism must be,
+has the three-fold period of the octahedron around $[111]$, vanishes for the spin along $\langle 1\bar{1}0
+\rangle$ and is largest along $\langle 11\bar{2} \rangle$. In MnTe the rank-3 term dominates, as
+Table~\ref{tab:cubic} shows.
+
+The expansion holds in the cubic frame. The rotation to the frame of the crystal, with $z$ along $c$,
+and between the two Mn sites of MnTe, is the subject of a following note.
+
+\section{Calculation in Quanty}
+
+\begin{enumerate}
+\item Take the ground state $\ket{S,-S}$: the lowest eigenstate of $H_0 + h S_z$ with a small $h>0$.
+\item The other states of the multiplet follow with the raising operator,
+\begin{equation}
+\ket{S,-S+n} = \frac{(S^{+})^{n}}{N_n} \ket{S,-S}, \qquad N_n = \sqrt{\frac{n!\,(2S)!}{(2S-n)!}},
+\qquad n = 0,\dots,2S,
+\end{equation}
+which also fixes their phases to the Condon-Shortley convention used above.
+\item Define the $3(2S+1)$ operators $O_{i,n} = T_i\, (S^{+})^{n} / N_n$, $i \in \{x,y,z\}$. Then
+$O_{i,n} \ket{S,-S} = T_i \ket{S,M}$ with $M = -S+n$, and one call of \texttt{CreateSpectra} with the
+option \texttt{Tensor}, the operators $O_{i,n}$, the state $\ket{S,-S}$, and the final-state Hamiltonian
+$H_f$ without exchange field, returns the block $G_{iM,jM'}$ of Eq.~(\ref{eq:block}), as a block response
+function and as $[3(2S+1)]^2 = 324$ spectra.
+\item The fundamental spectra $A^{kq}_{ij}$ of Eq.~(\ref{eq:A}) are weighted sums of these spectra
+(\texttt{Spectra.Sum}).
+\item In the cubic frame the coefficients $B^{kg}_{ij}$ of Eq.~(\ref{eq:B}) and the cubic spectra
+$s^{k\Gamma}$ of Eq.~(\ref{eq:s}) are again weighted sums of the same spectra.
+\end{enumerate}
+The final-state space of $2p^{5}3d^{6}$ has $6 \times \binom{10}{6} = 1260$ states, so the calculation
+takes seconds. Checks: Eq.~(\ref{eq:expansion}) must reproduce a direct calculation of $\sigma(\mhat)$
+for any spin direction (ground state of $H_0 + h\, \hat{\boldsymbol{n}} \cdot \boldsymbol{S}$, final state
+$H_f$); $A^{00}$ must equal the multiplet average; $A^{kq}_{ij} = (-1)^{k} A^{kq}_{ji}$; the part of
+each $B^{k,g_\gamma}$ that is not $s^{k\Gamma}\, T^{\Gamma\gamma}$ must vanish, and so must the blocks
+that Table~\ref{tab:cubic} leaves out; and the ten cubic spectra alone, through Eq.~(\ref{eq:cubic}), must
+reproduce the direct calculation. The script \texttt{04\_MnTe\_Fundamental\_Spectra.Quanty} finds all of
+these at $10^{-13}$ or below.
+
+\section{Relation to resonant inelastic x-ray scattering}
+\label{sec:rixs}
+
+In Ref.~\cite{Haverkort2010PRL} the RIXS cross section for magnetic excitations is written with the
+low-energy effective scattering operator
+\begin{equation}
+R^{\eps_{\mathrm{in}} \eps_{\mathrm{out}}}_{\omega_{\mathrm{in}}} = T^{\dagger}_{\eps_{\mathrm{out}}}\, \Gf(\omega_{\mathrm{in}})\, T_{\eps_{\mathrm{in}}}
+= \sum_{ij} \varepsilon^{*}_{\mathrm{out},i}\, \varepsilon_{\mathrm{in},j}\; T_i^{\dagger}\, \Gf(\omega_{\mathrm{in}})\, T_j ,
+\end{equation}
+with $\omega_{\mathrm{in}}$ the energy and $\eps_{\mathrm{in}}$ ($\eps_{\mathrm{out}}$) the polarization of the incoming (outgoing) photon.
+Restricted to the ground-state multiplet, its matrix elements are exactly the block calculated above,
+\begin{equation}
+\bra{S,M} R^{\eps_{\mathrm{in}} \eps_{\mathrm{out}}}_{\omega_{\mathrm{in}}} \ket{S,M'} = \sum_{ij} \varepsilon^{*}_{\mathrm{out},i}\, \varepsilon_{\mathrm{in},j}\;
+G_{iM,jM'}(\omega_{\mathrm{in}}) .
+\end{equation}
+So the matrices $G_{ij}$ are the RIXS transition operator in spin space. The approximation is the one of
+Ref.~\cite{Haverkort2010PRL}: the magnetic interactions, and with them the energy of the magnons, are left
+out of the intermediate state.
+
+\paragraph{Operator equivalence to all orders.}
+Expanding the $(2S+1) \times (2S+1)$ matrices $G_{ij}$ on the unit tensors, which are orthogonal,
+$\mathrm{Tr}[ U^{k}_{q} U^{k'\dagger}_{q'}] = \frac{2S+1}{2k+1} \delta_{kk'} \delta_{qq'}$, and using
+Eq.~(\ref{eq:AU}),
+\begin{equation}
+G_{ij}(\omega) = \sum_{k=0}^{2S} \sum_{q=-k}^{k} \frac{2k+1}{2S+1}\,
+\frac{A^{kq}_{ij}(\omega)}{\sqrt{4\pi/(2S+1)}\; (-1)^{2S+k}\, c_k}\; U^{k\dagger}_{q} .
+\label{eq:inverse}
+\end{equation}
+The unit tensor $U^{k}_{q}$ is, by operator equivalence, a polynomial of degree $k$ in $S_x$, $S_y$,
+$S_z$. Eq.~(\ref{eq:inverse}) is therefore Eq.~(8) of Ref.~\cite{Haverkort2010PRL}, the RIXS operator as
+polynomials of spin operators multiplied by fundamental x-ray absorption spectra, now to all orders up
+to $2S$ instead of up to second order. Because all $c_k$ are nonzero, the fundamental spectra determine
+the transition operator completely; this is the statement of Ref.~\cite{Haverkort2010PRL} that the RIXS
+transition probabilities follow from the dependence of the x-ray absorption on the spin direction.
+
+\paragraph{Spin-flip amplitudes.}
+For a spin along $\mhat$ the local states with the spin lowered by $n$ are $\ket{S,S-n}_{\mhat} =
+\sum_{M} D^{S}_{M,S-n}(\phi,\theta,0) \ket{S,M}$, and the transition amplitudes are
+\begin{equation}
+{}_{\mhat}\!\bra{S,S-n} R^{\eps_{\mathrm{in}} \eps_{\mathrm{out}}}_{\omega_{\mathrm{in}}} \ket{S,S}_{\mhat} = \sum_{ij} \varepsilon^{*}_{\mathrm{out},i}\,
+\varepsilon_{\mathrm{in},j} \left[ D^{S\dagger}(\phi,\theta,0)\, G_{ij}(\omega_{\mathrm{in}})\, D^{S}(\phi,\theta,0)
+\right]_{S-n,\,S} .
+\end{equation}
+$n=0$ is the elastic amplitude, $\eps_{\mathrm{out}}^{*} \cdot \sigma(\mhat) \cdot \eps_{\mathrm{in}}$; $n=1$ the single spin flip
+that creates one magnon; $n=2$ the local double spin flip. All follow from the same block $G$, and enter a
+spin-wave calculation as in Ref.~\cite{Haverkort2010PRL}.
+
+\paragraph{Polarization dependence.}
+Tagliavini, Wenzel and Haverkort wrote the polarization dependence of RIXS as a $9 \times 9$ tensor on the
+coupled basis $\eps_{\mathrm{in}} \otimes \eps^{*}_{\mathrm{out}}$, with ranks $0$, $1$ and $2$, and
+classified its fundamental spectra by point group, with and without a magnetic field: up to $81$ in low
+symmetry, fewer in higher symmetry \cite{Tagliavini2026}. The sum over $ij$ in the amplitudes above is this
+coupling of the two polarizations. The expansion of this note adds, for the excitations within the
+ground-state multiplet, the dependence on the direction of the spin, through the same fundamental spectra
+that describe the absorption.
+
+\section{Relation to other work}
+\label{sec:other}
+
+The dependence of x-ray absorption on the direction of the magnetic moment has been developed over four
+decades, by several groups and in several notations. This section relates the expansion of the 2010 papers
+\cite{Haverkort2010PRB,Haverkort2010PRL}, which is also used here, to that work. Each approach has its own strength, and the notations translate into one another.
+
+\paragraph{Spherical symmetry: fundamental spectra and sum rules.}
+Magnetic x-ray dichroism was predicted by Thole, van der Laan and Sawatzky \cite{Thole1985} and observed
+soon after \cite{vanderLaan1986}. The name fundamental spectra comes from Thole, van der Laan and Fabrizio
+\cite{Thole1994}: for an ion in spherical symmetry, with the moment and the light along one axis, the
+spectra $I^{x}$ with $x=0$, $1$, $2$ are the isotropic spectrum, the circular and the linear dichroism.
+Together with the sum rules \cite{Thole1992,Carra1993}, which relate their integrals to ground-state
+expectation values, and their extension to the coupled tensor operators of the
+$2p$ and $3d$ shells \cite{vanderLaan1998}, this framework made x-ray dichroism a quantitative probe of
+spin and orbital moments. In spherical symmetry $\sigma_{ij}(\mhat)$ depends only on the angle between the
+light and the spin, which limits the rank of $\mhat$ to the rank of the light tensor, $k = x \le 2$, with
+one spectrum per rank. In the cubic notation of Table~\ref{tab:cubic} this is the case
+$s^{2E} = s^{2T_2}$ and $s^{k\Gamma} = 0$ for $k \ge 3$, and $s^{0A_1}$, $s^{1T_1}$ and $s^{2E}$ are
+$I^{0}$, $I^{1}$ and $I^{2}$ up to normalization. Van der Laan related the integrated magnetic linear
+dichroism to the anisotropy of the spin-orbit interaction, and wrote the angular dependence with separate
+directions for the easy axis, the moment and the light \cite{vanderLaan1999}.
+
+\paragraph{Cubic symmetry: two spectra for the linear dichroism.}
+Kune\v{s} and Oppeneer found in \textit{ab initio} calculations for bcc Fe and fcc Co and Ni that the
+linear dichroism for the moment along $[001]$ and along $[111]$ differ by as much as the dichroism itself
+\cite{Kunes2003}. Their model, without $3d$ spin-orbit coupling and with the exchange splitting of the
+$2p$ level to first order, explains it by the $e_g$ and $t_{2g}$ densities of states and shows that it
+vanishes in the spherical limit; the isotropic spectrum and the circular dichroism do not depend on the
+direction at that order. Arenholz, van der Laan and co-workers showed, for Fe$_3$O$_4$
+\cite{Arenholz2006} and for Ni$^{2+}$ in cubic oxides \cite{Arenholz2007}, that the linear dichroism of
+$3d$ ions in cubic crystals is a combination of two fundamental spectra, $I_0$ and $I_{45}$ for the moment
+along $[100]$ and $[110]$, and traced the anisotropy to the crystal field. This was extended to tetragonal symmetry with four spectra
+\cite{vanderLaan2008} and to resonant x-ray scattering \cite{Krug2008}. In the notation used here, the
+difference between light polarized parallel and perpendicular to the spin is, up to rank $2$,
+$\tfrac{3}{2} s^{2E}$ for the spin along $[001]$ or $[100]$, and $\tfrac{3}{2} s^{2T_2}$ for the spin along
+$[111]$ or $[110]$ (with both polarizations in the $(001)$ plane for $[110]$). The pair $I_0$, $I_{45}$ of
+Ref.~\cite{Arenholz2007} and the pair $[001]$, $[111]$ of Ref.~\cite{Kunes2003} are therefore the two
+spectra $s^{2E}$ and $s^{2T_2}$. For a pure spin multiplet with $S=1$, such as Ni$^{2+}$ in an
+octahedron, the expansion of Eq.~(\ref{eq:expansion}) ends at $k=2$, and these two spectra describe the linear dichroism completely. The angular dependence of the linear
+dichroism has since become a probe of local distortions, for example of the Fe sites in Fe$_3$O$_4$ films
+\cite{Elnaggar2020}.
+
+\paragraph{Any point group and any rank.}
+Ref.~\cite{Haverkort2010PRB} wrote the dependence on the spin direction as the expansion on spherical
+harmonics of Eq.~(\ref{eq:expansion}), with the coefficients classified by the point group of the site.
+It contains the cases above, and in addition the ranks $k \ge 3$, whose odd members are circular
+dichroism not parallel to the spin. Leininger \textit{et al.}\ found for the Cu$^{2+}$ chains of
+NaCu$_2$O$_2$ that resonant magnetic scattering with the incoming polarization perpendicular to the
+CuO$_4$ plaquettes is about three orders of magnitude weaker than with the polarization in the scattering
+plane, in contrast to the spherical form, and explained it with the local $D_{4h}$ symmetry of this
+expansion \cite{Leininger2010}: the dipole operator, $T_{1u}$ in cubic symmetry, branches into $a_{2u}$ and
+$e_u$, and only $e_u$ reaches the $d_{x^2-y^2}$ hole. For $S=1/2$ the expansion ends at $k=1$, the
+magnetic term is $(\eps^{*}_{\mathrm{out}} \times \eps_{\mathrm{in}}) \cdot M \cdot \mhat$ with
+$M = \mathrm{diag}(a,a,b)$, and for a pure $d_{x^2-y^2}$ hole $a=0$: only the component of the spin
+perpendicular to the plaquette scatters. Ref.~\cite{Haverkort2010PRL} showed that the same spectra are the
+coefficients of the spin operators in the RIXS transition operator, so that single and double spin flips
+resonate like the spectra of rank $1$ and $2$. Nag \textit{et al.}\ observed this for NiO \cite{Nag2020}.
+The present note adds that for a pure spin multiplet the expansion ends at $k=2S$ and that all
+coefficients follow from one block response function.
+
+\paragraph{Power series in the magnetization.}
+In magneto-optics the permittivity tensor is written as a power series in the magnetization,
+$\varepsilon_{ij} = \varepsilon^{(0)}_{ij} + K_{ijk} M_k + G_{ijkl} M_k M_l + H_{ijklm} M_k M_l M_m + \dots$,
+with crystal tensors whose form follows from the point group \cite{Visnovsky1986}. Hamrlov\'{a}
+\textit{et al.}\ derived the four principal spectra of cubic crystals up to second order and calculated
+them \textit{ab initio} for Fe, Co and Ni, in the visible and at the $2p$ and $3p$ edges
+\cite{Hamrlova2016}. Third-order terms were described by Petukhov \textit{et al.}\ \cite{Petukhov1998}, and
+Silber \textit{et al.}\ worked out the third-order tensor of cubic crystals, with two parameters $H_{123}$ and
+$H_{125}$, and its threefold signature in the Kerr effect of Ni(111) \cite{Silber2026}. The power series
+is natural when the size of the magnetization varies. For a fixed size, $|\boldsymbol{M}| = 1$, it holds
+the same information as Eq.~(\ref{eq:cubic}), but a term of degree $n$ also contains the ranks $n-2$,
+$n-4$, \dots, which merge with the terms of lower degree: $G_{11}$ cannot be separated from
+$\varepsilon^{(0)}$ \cite{Hamrlova2016}. The expansion on spherical harmonics is orthogonal, and each of
+its coefficients can be measured on its own. Up to the factor that relates the permittivity to the
+conductivity, Table~\ref{tab:MO} translates one into the other.
+
+\begin{table}[h]
+\caption{The cubic spectra of Table~\ref{tab:cubic} and the magneto-optic tensors of
+Refs.~\cite{Hamrlova2016,Silber2026}, for $|\boldsymbol{M}|=1$, with $G_s = G_{11} - G_{12}$ and
+$\Delta H = H_{123} - 3 H_{125}$. The rank-$3$ part of $H$ is
+$\Delta H\, m_x^3 = \tfrac{2}{5} \Delta H\, E_{3T_1x}(\mhat) + \tfrac{3}{5} \Delta H\, m_x$; its rank-$1$ part
+adds to $K$.}
+\label{tab:MO}
+\begin{ruledtabular}
+\begin{tabular}{ll}
+this note & magneto-optic tensors \\
+\hline
+$s^{0A_1}$       & $\varepsilon^{(0)}$, together with the isotropic part of $G$ \\
+$s^{1T_1}$       & $K + \tfrac{3}{5}(H_{123} + 2H_{125})$ \\
+$\tfrac{3}{2} s^{2E}$   & $G_s$ \\
+$\tfrac{3}{2} s^{2T_2}$ & $2G_{44}$ \\
+$s^{3T_1}$       & $\tfrac{2}{5}\, \Delta H$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+The threefold dependence on the angle in the $(111)$ plane found in Ref.~\cite{Silber2026} is, in this
+language, the term $m_x m_y m_z\, s^{3T_1}$ of Sec.~\ref{sec:cubic}.
+
+\paragraph{Altermagnets.}
+The circular dichroism of compensated magnets has brought these higher terms back into focus. Hariki
+\textit{et al.}\ calculated and measured the circular dichroism of $\alpha$-MnTe, and showed that it
+comes from the $2p$ spin-orbit coupling together with the multipole part of the $2p$-$3d$ interaction,
+with a small contribution of the $3d$ spin-orbit coupling \cite{Hariki2024MnTe}; for MnF$_2$ they showed how
+it determines the N\'{e}el vector \cite{Hariki2024MnF2}. Kune\v{s} derived the general form of the
+dependence on the N\'{e}el vector for each spin point group, in the free valence spin approximation, which
+leaves out the $3d$ spin-orbit coupling and the multipole part of the $2p$-$3d$ interaction
+\cite{Kunes2025}. There the dichroism of one site is linear in its spin, through a $3\times3$ matrix
+$\Omega_A(\omega)$ fixed by the site symmetry. This matrix is the rank-$1$ part of
+Eq.~(\ref{eq:expansion}); for a cubic site $\Omega_A$ is $s^{1T_1}$ times the unit matrix, up to normalization. For the NiAs structure the
+rank-$1$ parts of the two sublattices cancel, and the dichroism of MnTe must come from the terms the
+approximation leaves out \cite{Kunes2025}. Schiff \textit{et al.}\ tabulated the allowed Hall vector and
+anisotropic magnetic dipole for all magnetic point groups and showed with Landau theory that the
+dichroism of an altermagnet is linear or cubic in the N\'{e}el vector; the cubic case, which includes
+MnTe, needs the $3d$ spin-orbit coupling or the multipole part of the $2p$-$3d$ interaction
+\cite{Schiff2026}. Mallon \textit{et al.}\ measured for $\alpha$-Fe$_2$O$_3$ a circular dichroism along the
+$c$ axis that varies as $\cos 3\varphi$ with the in-plane N\'{e}el vector and integrates to nearly zero over
+each edge, and described it with on-site Faraday tensors of first and third order in the moment
+\cite{Mallon2026}. The terms cubic in the moment are, in the language of this note, the rank-$3$ part of
+Eq.~(\ref{eq:expansion}). In the cubic approximation of this note the rank-$1$ term gives
+no dichroism along $[111]$ even for one site, and what remains is the rank $3$ and $5$ term of Sec.~\ref{sec:cubic}.
+
+\paragraph{Which interactions produce which ranks.}
+These results fit one symmetry argument. Let $R_v(\mhat)$ rotate the $3d$ spins only. Without $3d$
+spin-orbit coupling in the ground state, $\ket{\psi(\mhat)} = R_v \ket{\psi}$. If in addition the final-state
+Hamiltonian has no $3d$ spin-orbit coupling and no $2p$-$3d$ exchange, it commutes with $R_v$; the direct
+Coulomb terms $F^{0}$ and $F^{2}$ act on orbitals only and keep this symmetry. Then
+\begin{equation}
+\sigma_{ij}(\mhat) = \bra{\psi} (R_v^{\dagger} T_i^{\dagger} R_v)\, \Gf\, (R_v^{\dagger} T_j R_v) \ket{\psi},
+\end{equation}
+and $R_v$ acts on the spin of the one $3d$ electron that $T_j$ creates, not on the spin of the $2p$ hole.
+The dependence on $\mhat$ is that of $D^{1/2*} \otimes D^{1/2}$, which has ranks $0$ and $1$: $k \le 1$, for the
+linear dichroism as well. This is the free valence spin result \cite{Kunes2025}; in RIXS it is the absence
+of double spin flips that Nag \textit{et al.}\ found when they switched off the $2p$-$3d$ exchange and the
+$3d$ spin-orbit coupling of the intermediate state, with $F_{pd}$ alone not creating them
+\cite{Nag2020}. Each interaction that breaks the symmetry is an operator of rank at most $1$ in the $3d$
+spin, so at order $n$ in these interactions $k \le n+1$. To first order in the $2p$ exchange splitting the
+linear dichroism becomes anisotropic and the circular dichroism does not \cite{Kunes2003}. In
+Table~\ref{tab:cubic} the spectra fall by about an order of magnitude per rank.
+
+The integrals of the spectra over the edge are expectation values, in the ground state, of one-body
+operators of rank at most $1$ in the $3d$ spin, for any weighting of the two edges \cite{Thole1992,Carra1993,Thole1994}.
+Without $3d$ spin-orbit coupling in the ground state their dependence on $\mhat$ again has $k \le 1$, and
+the integral over both edges together has $k = 0$ only. The integrated weight of the linear dichroism
+therefore measures the spin-orbit coupling of the ground state, the induced orbital moment and the
+anisotropy of $\langle \boldsymbol{l} \cdot \boldsymbol{s} \rangle$ \cite{vanderLaan1999}, while the
+$2p$-$3d$ exchange gives the spectra their shape with zero integrated weight \cite{Kunes2003}, as in
+the circular dichroism of $\alpha$-Fe$_2$O$_3$ \cite{Mallon2026}. Both
+views are needed. In this note the $3d$ spin-orbit coupling is zero in the ground and in the final
+state: all spectra with $k \ge 2$ come from the $2p$-$3d$ exchange ($G^{1}$ and $G^{3}$), and all spectra
+with $k \ge 1$ integrate to zero over the whole $L_{2,3}$ edge. For Mn$^{2+}$, with its small orbital
+moment, this is also close to the real situation.
+
+\begin{thebibliography}{99}
+\bibitem{Haverkort2010PRB} M. W. Haverkort, N. Hollmann, I. P. Krug, and A. Tanaka,
+Phys. Rev. B \textbf{82}, 094403 (2010).
+\bibitem{Haverkort2010PRL} M. W. Haverkort, Phys. Rev. Lett. \textbf{105}, 167404 (2010).
+\bibitem{Tagliavini2026} M. Tagliavini, F. Wenzel, and M. W. Haverkort, Phys. Rev. B \textbf{113}, 195122
+(2026).
+\bibitem{Thole1985} B. T. Thole, G. van der Laan, and G. A. Sawatzky, Phys. Rev. Lett. \textbf{55}, 2086
+(1985).
+\bibitem{vanderLaan1986} G. van der Laan, B. T. Thole, G. A. Sawatzky, J. B. Goedkoop, J. C. Fuggle,
+J.-M. Esteva, R. Karnatak, J. P. Remeika, and H. A. Dabkowska, Phys. Rev. B \textbf{34}, 6529 (1986).
+\bibitem{Thole1994} B. T. Thole, G. van der Laan, and M. Fabrizio, Phys. Rev. B \textbf{50}, 11466 (1994).
+\bibitem{Thole1992} B. T. Thole, P. Carra, F. Sette, and G. van der Laan, Phys. Rev. Lett. \textbf{68},
+1943 (1992).
+\bibitem{Carra1993} P. Carra, B. T. Thole, M. Altarelli, and X. Wang, Phys. Rev. Lett. \textbf{70}, 694
+(1993).
+\bibitem{vanderLaan1998} G. van der Laan, Phys. Rev. B \textbf{57}, 112 (1998).
+\bibitem{vanderLaan1999} G. van der Laan, Phys. Rev. Lett. \textbf{82}, 640 (1999).
+\bibitem{Kunes2003} J. Kune\v{s} and P. M. Oppeneer, Phys. Rev. B \textbf{67}, 024431 (2003).
+\bibitem{Arenholz2006} E. Arenholz, G. van der Laan, R. V. Chopdekar, and Y. Suzuki, Phys. Rev. B
+\textbf{74}, 094407 (2006).
+\bibitem{Arenholz2007} E. Arenholz, G. van der Laan, R. V. Chopdekar, and Y. Suzuki, Phys. Rev. Lett.
+\textbf{98}, 197201 (2007).
+\bibitem{vanderLaan2008} G. van der Laan, E. Arenholz, A. Schmehl, and D. G. Schlom, Phys. Rev. Lett.
+\textbf{100}, 067403 (2008).
+\bibitem{Krug2008} I. P. Krug \textit{et al.}, Phys. Rev. B \textbf{78}, 064427 (2008).
+\bibitem{Elnaggar2020} H. Elnaggar, R.-P. Wang, M. Ghiasi, M. Ya\~{n}ez, M. U. Delgado-Jaime, M. H. Hamed,
+A. Juhin, S. S. Dhesi, and F. de Groot, Phys. Rev. Materials \textbf{4}, 024415 (2020).
+\bibitem{Leininger2010} Ph. Leininger, M. Rahlenbeck, M. Raichle, B. Bohnenbuck, A. Maljuk, C. T. Lin,
+B. Keimer, E. Weschke, E. Schierle, S. Seki, Y. Tokura, and J. W. Freeland, Phys. Rev. B \textbf{81},
+085111 (2010).
+\bibitem{Nag2020} A. Nag \textit{et al.}, Phys. Rev. Lett. \textbf{124}, 067202 (2020).
+\bibitem{Visnovsky1986} \v{S}. Vi\v{s}\v{n}ovsk\'{y}, Czech. J. Phys. B \textbf{36}, 1424 (1986).
+\bibitem{Hamrlova2016} J. Hamrlov\'{a}, D. Legut, M. Veis, J. Pi\v{s}tora, and J. Hamrle, J. Magn. Magn.
+Mater. \textbf{420}, 143 (2016).
+\bibitem{Petukhov1998} A. V. Petukhov, Th. Rasing, T. Katayama, N. Nakajima, and Y. Suzuki, J. Appl.
+Phys. \textbf{83}, 6742 (1998).
+\bibitem{Silber2026} R. Silber, M. Gaerner, K. Postava, J. Hamrle, and T. Kuschel, Phys. Rev. B
+\textbf{114}, 014418 (2026).
+\bibitem{Hariki2024MnTe} A. Hariki \textit{et al.}, Phys. Rev. Lett. \textbf{132}, 176701 (2024).
+\bibitem{Hariki2024MnF2} A. Hariki, T. Okauchi, Y. Takahashi, and J. Kune\v{s}, Phys. Rev. B
+\textbf{110}, L100402 (2024).
+\bibitem{Kunes2025} J. Kune\v{s}, Phys. Rev. B \textbf{112}, 184415 (2025).
+\bibitem{Schiff2026} H. Schiff \textit{et al.}, arXiv:2611.00622 (2026).
+\bibitem{Mallon2026} D. Mallon \textit{et al.}, arXiv:2605.00815 (2026).
+\end{thebibliography}
+
+\end{document}

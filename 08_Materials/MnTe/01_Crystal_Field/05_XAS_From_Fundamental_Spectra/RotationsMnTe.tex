@@ -1,0 +1,522 @@
+\documentclass[aps,prb,onecolumn,superscriptaddress,nofootinbib]{revtex4-2}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks,
+    citecolor=black,
+    filecolor=black,
+    linkcolor=black,
+    urlcolor=black}
+
+\newcommand{\mhat}{\hat{\boldsymbol{m}}}
+\newcommand{\nhat}{\hat{\boldsymbol{n}}}
+\newcommand{\ehat}{\hat{\boldsymbol{e}}}
+\newcommand{\eps}{\boldsymbol{\varepsilon}}
+
+\begin{document}
+
+\title{The x-ray absorption of MnTe from cubic fundamental spectra: rotating to the two Mn sites}
+
+\begin{abstract}
+The fundamental spectra of the conductivity tensor of Mn$^{2+}$ are calculated once, in the frame of
+one MnTe$_6$ octahedron, with $x$, $y$ and $z$ along the Mn-Te bonds \cite{Note04}. Hexagonal MnTe has two
+Mn sites whose octahedra are turned by $180^\circ$ about $c$ with respect to each other, and whose
+spins are opposite. This note gives the conductivity tensor in the frame of the octahedron up to rank
+$k=3$, Eq.~(8) of Ref.~\cite{Haverkort2010PRB}, and the terms of rank $4$ and $5$, the structure and the two octahedra, the rotation
+matrices that take each octahedron to the frame of the crystal and how they follow from two rotation
+angles, and the rotated tensor of each site, rank by rank. For a spin in the $ab$ plane the circular dichroism of the
+rank-1 spectrum cancels between the two sites, and the dichroism that remains points along $c$ and
+varies as $\sin 3\varphi$ with the direction of the spin. This is the basis of the script
+\texttt{05\_MnTe\_XAS\_From\_Fundamental\_Spectra.Quanty}.
+\end{abstract}
+
+\maketitle
+
+\section{The conductivity tensor in the frame of the octahedron}
+
+In the frame of the octahedron, with $x$, $y$ and $z$ along the Mn-Te bonds, the conductivity tensor
+up to rank $k=3$ in the direction of the spin is Eq.~(8) of Ref.~\cite{Haverkort2010PRB}, with
+$\sigma$ in place of $F$, since we calculate absorption:
+\begin{equation}
+\sigma = \begin{pmatrix}
+s_0 + (x^2-\tfrac13) s_{2e} &
+z s_1 + z(z^2-\tfrac35) s_3 + xy\, s_{2t} &
+-y s_1 - y(y^2-\tfrac35) s_3 + xz\, s_{2t} \\[4pt]
+-z s_1 - z(z^2-\tfrac35) s_3 + xy\, s_{2t} &
+s_0 + (y^2-\tfrac13) s_{2e} &
+x s_1 + x(x^2-\tfrac35) s_3 + yz\, s_{2t} \\[4pt]
+y s_1 + y(y^2-\tfrac35) s_3 + xz\, s_{2t} &
+-x s_1 - x(x^2-\tfrac35) s_3 + yz\, s_{2t} &
+s_0 + (z^2-\tfrac13) s_{2e}
+\end{pmatrix} .
+\label{eq:sigma8}
+\end{equation}
+Here $(x,y,z) = \mhat$ is the unit vector along the spin, in the frame of the octahedron, and the five
+fundamental spectra, functions of the photon energy $\omega$, are
+\begin{center}
+\begin{tabular}{lll}
+$s_0    = \sigma^{(0)}_{a_{1g}}$ & the isotropic spectrum, \\
+$s_1    = \sigma^{(1)}_{t_{1u}}$ & the circular dichroism parallel to the spin, \\
+$s_{2e} = \sigma^{(2)}_{e_g}$    & the linear dichroism for the spin along a Mn-Te bond ($C_4$ axis), \\
+$s_{2t} = \sigma^{(2)}_{t_{2g}}$ & the linear dichroism for the spin along a body diagonal ($C_3$ axis), \\
+$s_3    = \sigma^{(3)}_{t_{1u}}$ & the circular dichroism not parallel to the spin.
+\end{tabular}
+\end{center}
+
+\paragraph{Conventions.}
+Ref.~\cite{Haverkort2010PRB} uses the direction of the magnetic moment, which is opposite to the
+spin; the odd ranks $s_1$ and $s_3$ absorb that sign. The row index of $\sigma$ belongs to $\eps^*$
+and the column index to $\eps$: the absorption of light with polarization $\eps$ is
+\begin{equation}
+I(\eps) = -\mathrm{Im}\left[ \eps^{*} \cdot \sigma \cdot \eps \right],
+\label{eq:I}
+\end{equation}
+the convention of the option \texttt{Tensor} of \texttt{CreateSpectra} in Quanty.
+
+\paragraph{Relation to the cubic spectra of Ref.~\cite{Note04}.}
+There the tensor is written as $\sigma_{ij} = \sum_{k\Gamma} s^{k\Gamma} \sum_\gamma E_{k\Gamma\gamma}(\mhat)
+T^{\Gamma\gamma}_{ij}$, with cubic harmonics $E_{k\Gamma\gamma}$ normalized like the renormalized spherical
+harmonics. With that normalization,
+\begin{equation}
+s_0 = s^{0A_1}, \qquad s_1 = s^{1T_1}, \qquad s_{2e} = \tfrac32\, s^{2E}, \qquad
+s_{2t} = \tfrac32\, s^{2T_2}, \qquad s_3 = \tfrac52\, s^{3T_1}.
+\end{equation}
+The factor $\tfrac52$, for example, comes from $E_{3T_1z} = \tfrac12 z(5z^2-3) = \tfrac52\, z(z^2-\tfrac35)$.
+
+\paragraph{Ranks 4 and 5.}
+Eq.~(\ref{eq:sigma8}) stops at $k=3$. For a spin $S=5/2$ the expansion goes up to $k=2S=5$, with three
+spectra of rank $4$ and two of rank $5$ \cite{Note04}. In MnTe they are $10^{-3}$ and $10^{-4}$ of $s_0$.
+The full tensor is $\sigma = \sigma^{(\le 3)} + \sigma^{(4)} + \sigma^{(5)}$, with $\sigma^{(\le 3)}$ the
+matrix of Eq.~(\ref{eq:sigma8}),
+\begin{equation}
+\sigma^{(4)} = s_{4a} \left( x^4+y^4+z^4-\tfrac35 \right) \mathbf{1}
++ s_{4e} \begin{pmatrix} f(x) & 0 & 0 \\ 0 & f(y) & 0 \\ 0 & 0 & f(z) \end{pmatrix}
++ s_{4t} \begin{pmatrix}
+0 & xy(z^2-\tfrac17) & xz(y^2-\tfrac17) \\[2pt]
+xy(z^2-\tfrac17) & 0 & yz(x^2-\tfrac17) \\[2pt]
+xz(y^2-\tfrac17) & yz(x^2-\tfrac17) & 0
+\end{pmatrix},
+\label{eq:sigma4}
+\end{equation}
+with $f(x) = x^4 - \tfrac13(x^4+y^4+z^4) - \tfrac67(x^2-\tfrac13)$, and
+\begin{equation}
+\begin{split}
+\sigma^{(5)} = {} & s_{5a} \begin{pmatrix}
+0 & z(z^4-\tfrac{10}{9}z^2+\tfrac{5}{21}) & -y(y^4-\tfrac{10}{9}y^2+\tfrac{5}{21}) \\[4pt]
+-z(z^4-\tfrac{10}{9}z^2+\tfrac{5}{21}) & 0 & x(x^4-\tfrac{10}{9}x^2+\tfrac{5}{21}) \\[4pt]
+y(y^4-\tfrac{10}{9}y^2+\tfrac{5}{21}) & -x(x^4-\tfrac{10}{9}x^2+\tfrac{5}{21}) & 0
+\end{pmatrix} \\[4pt]
+& + s_{5b} \begin{pmatrix}
+0 & z(x^4-6x^2y^2+y^4) & -y(z^4-6z^2x^2+x^4) \\[4pt]
+-z(x^4-6x^2y^2+y^4) & 0 & x(y^4-6y^2z^2+z^4) \\[4pt]
+y(z^4-6z^2x^2+x^4) & -x(y^4-6y^2z^2+z^4) & 0
+\end{pmatrix} .
+\end{split}
+\label{eq:sigma5}
+\end{equation} The relation to the cubic spectra of Ref.~\cite{Note04} is
+\begin{equation}
+s_{4a} = \tfrac{5\sqrt{21}}{12}\, s^{4A_1}, \quad s_{4e} = -\tfrac{7\sqrt{15}}{4}\, s^{4E}, \quad
+s_{4t} = \tfrac{7\sqrt{15}}{4}\, s^{4T_2}, \quad s_{5a} = \tfrac{63}{8}\, s^{5T_{1a}}, \quad
+s_{5b} = \tfrac{3\sqrt{35}}{8}\, s^{5T_{1b}} .
+\end{equation}
+The factors follow from the normalization of the cubic harmonics of Quanty, for example
+\begin{equation*}
+E_{4A_1} = \tfrac{\sqrt{21}}{12}\left(5(x^4+y^4+z^4)-3\right), \qquad
+E_{5T_{1a}x} = \tfrac18\, x(63x^4-70x^2+15).
+\end{equation*}
+Eqs.~(\ref{eq:sigma4}) and (\ref{eq:sigma5}) agree with the cubic expansion of Ref.~\cite{Note04}, evaluated
+with \texttt{math.KubicHarmonicE}, to $10^{-15}$.
+
+\paragraph{The antisymmetric part.}
+The odd ranks form the antisymmetric part of $\sigma$, $\sigma^{\mathrm{anti}}_{ij} = \sum_\gamma
+V_\gamma\, \epsilon_{\gamma ij}$, so $V_z = \sigma^{\mathrm{anti}}_{xy}$, $V_x = \sigma^{\mathrm{anti}}_{yz}$ and
+$V_y = \sigma^{\mathrm{anti}}_{zx}$. From Eqs.~(\ref{eq:sigma8}) and (\ref{eq:sigma5}),
+\begin{equation}
+\boldsymbol{V} = s_1\, \mhat + s_3 \begin{pmatrix} x(x^2-\tfrac35) \\[2pt] y(y^2-\tfrac35) \\[2pt] z(z^2-\tfrac35)
+\end{pmatrix}
++ s_{5a} \begin{pmatrix} x(x^4-\tfrac{10}{9}x^2+\tfrac{5}{21}) \\[2pt]
+y(y^4-\tfrac{10}{9}y^2+\tfrac{5}{21}) \\[2pt] z(z^4-\tfrac{10}{9}z^2+\tfrac{5}{21}) \end{pmatrix}
++ s_{5b} \begin{pmatrix} x(y^4-6y^2z^2+z^4) \\[2pt] y(z^4-6z^2x^2+x^4) \\[2pt] z(x^4-6x^2y^2+y^4) \end{pmatrix} .
+\label{eq:V}
+\end{equation}
+For light along the unit vector $\ehat$, with $\eps_\pm = (\ehat_1 \pm \mathrm{i}\,\ehat_2)/\sqrt2$ and
+$(\ehat_1, \ehat_2, \ehat)$ right handed, the circular dichroism is \cite{Note04}
+\begin{equation}
+I(\eps_+) - I(\eps_-) = -2\, \mathrm{Re}\left[ \ehat \cdot \boldsymbol{V} \right] .
+\label{eq:CD}
+\end{equation}
+
+\section{The crystal structure and the two Mn sites}
+
+\begin{figure}[t]
+\includegraphics[width=\textwidth]{MnTe6_Octahedra.pdf}
+\caption{The two MnTe$_6$ octahedra of hexagonal MnTe. (a) In perspective, drawn apart; the
+octahedra share the face at $z=c/4$. (b) Seen along $c$ from above, with the hexagonal axes $a$ and
+$b$. Filled Te lie above the Mn, open Te below. The arrows are the positive local axes $x$ (red), $y$
+(green) and $z$ (blue) of each site, along the Mn-Te bonds. Drawn with
+\texttt{05a\_MnTe6\_Octahedra\_Picture.Quanty}.}
+\label{fig:octahedra}
+\end{figure}
+
+We take the frame of the cif file \texttt{HexagonalMnTe.cif}, space group $P6_3/mmc$, with
+$a = 4.1502$~\AA, $c = 6.7193$~\AA\ and $\gamma = 120^\circ$. The global axes are $x$ along $a$, $z$ along
+$c$, and $y = z \times x$, so that
+\begin{equation}
+\boldsymbol{a} = (a, 0, 0), \qquad \boldsymbol{b} = (-\tfrac12 a, \tfrac{\sqrt3}{2} a, 0), \qquad
+\boldsymbol{c} = (0, 0, c).
+\end{equation}
+Mn sits at $(0,0,0)$ and $(0,0,\tfrac12)$, Te at $(\tfrac13,\tfrac23,\tfrac14)$ and
+$(\tfrac23,\tfrac13,\tfrac34)$, in units of $\boldsymbol{a}$, $\boldsymbol{b}$, $\boldsymbol{c}$. We call
+the Mn at $z = c/2$ site A and the Mn at $z=0$ site B, as in the script \texttt{02\_MnTe\_XAS\_Tensor}.
+Each Mn has six Te neighbors at $2.926$~\AA, three at $z+c/4$ and three at $z-c/4$.
+Table~\ref{tab:Te} lists them with the local axis each bond defines, and Fig.~\ref{fig:octahedra} shows
+them.
+
+\begin{table}[h]
+\caption{The Te neighbors of the two Mn sites, relative to the Mn, in \AA, with
+$r\sqrt3/2 = 2.075$, $r/2 = 1.198$, $r = a/\sqrt3 = 2.396$ and $c/4 = 1.680$. The other three Te of each
+site are minus these.}
+\label{tab:Te}
+\begin{ruledtabular}
+\begin{tabular}{lrrrlrrr}
+site A & $x$ & $y$ & $z$ & site B & $x$ & $y$ & $z$ \\
+\hline
+$+x_A$ & $ 2.075$ & $ 1.198$ & $1.680$ & $+x_B$ & $-2.075$ & $-1.198$ & $1.680$ \\
+$+y_A$ & $-2.075$ & $ 1.198$ & $1.680$ & $+y_B$ & $ 2.075$ & $-1.198$ & $1.680$ \\
+$+z_A$ & $ 0.000$ & $-2.396$ & $1.680$ & $+z_B$ & $ 0.000$ & $ 2.396$ & $1.680$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+The two octahedra share the face at $z=c/4$: the Te at $-x_A$, $-y_A$ and $-z_A$ are the Te at $+x_B$,
+$+y_B$ and $+z_B$. For both sites the three Te above the Mn are the positive local axes, so the local
+$[111]$ direction is $+c$.
+
+The Mn-Te bonds make an angle of $54.97^\circ$ with $c$. In a perfect octahedron the angle between a bond
+(the cubic $[001]$) and the three-fold axis (the cubic $[111]$) is $\arccos(1/\sqrt3) = 54.74^\circ$. We
+leave this small trigonal distortion out, as in the scripts \texttt{02} and \texttt{04}: both octahedra
+are perfect, with their $[111]$ axis along $c$.
+
+\section{The rotation matrices}
+
+\paragraph{Definition.}
+For each site, $R$ is the matrix whose columns are the local $x$, $y$ and $z$ axes in global
+coordinates. A vector transforms as
+\begin{equation}
+\boldsymbol{v}_{\mathrm{global}} = R\, \boldsymbol{v}_{\mathrm{local}}, \qquad
+\boldsymbol{v}_{\mathrm{local}} = R^{T} \boldsymbol{v}_{\mathrm{global}} .
+\end{equation}
+For the perfect octahedra
+\begin{equation}
+R_A = \begin{pmatrix}
+\tfrac{1}{\sqrt2} & -\tfrac{1}{\sqrt2} & 0 \\[2pt]
+\tfrac{1}{\sqrt6} &  \tfrac{1}{\sqrt6} & -\tfrac{2}{\sqrt6} \\[2pt]
+\tfrac{1}{\sqrt3} &  \tfrac{1}{\sqrt3} &  \tfrac{1}{\sqrt3}
+\end{pmatrix}, \qquad
+R_B = \begin{pmatrix}
+-\tfrac{1}{\sqrt2} &  \tfrac{1}{\sqrt2} & 0 \\[2pt]
+-\tfrac{1}{\sqrt6} & -\tfrac{1}{\sqrt6} & \tfrac{2}{\sqrt6} \\[2pt]
+ \tfrac{1}{\sqrt3} &  \tfrac{1}{\sqrt3} & \tfrac{1}{\sqrt3}
+\end{pmatrix} .
+\label{eq:R}
+\end{equation}
+The first column of $R_A$ is the bond $+x_A$ of Table~\ref{tab:Te} divided by its length, and so on. The
+third row says that $[111]/\sqrt3$ in the frame of either octahedron is the global $z$.
+
+\paragraph{Rotation angles.}
+We use active rotations, counterclockwise when seen from the tip of the axis,
+\begin{equation}
+R_z(\phi) = \begin{pmatrix} \cos\phi & -\sin\phi & 0 \\ \sin\phi & \cos\phi & 0 \\ 0 & 0 & 1 \end{pmatrix},
+\qquad
+R_x(\theta) = \begin{pmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{pmatrix}.
+\end{equation}
+Then
+\begin{equation}
+R_A = R_x(\beta)\, R_z(45^\circ), \qquad \beta = \arccos\tfrac{1}{\sqrt3} = 54.7356^\circ, \qquad
+R_B = R_z(180^\circ)\, R_A .
+\label{eq:angles}
+\end{equation}
+Read $R_A$ from right to left, acting on an octahedron that starts with its bonds along the global $x$,
+$y$ and $z$:
+\begin{enumerate}
+\item $R_z(45^\circ)$ turns the octahedron by $45^\circ$ about $z$. Its body diagonal $[111]/\sqrt3$ moves
+to $(0, \sqrt2, 1)/\sqrt3$, in the $yz$ plane at the angle $\beta$ from $z$.
+\item $R_x(\beta)$ tilts it by $\beta$ about $x$, which brings the body diagonal onto $z$.
+\end{enumerate}
+The local $x$ axis then points to $(1/\sqrt2, 1/\sqrt6, 1/\sqrt3)$: azimuth $30^\circ$ and elevation
+$90^\circ - \beta = 35.26^\circ$, the Te at $+x_A$. Site B is site A turned by $180^\circ$ about $c$. In
+the space group this is the operation $(x,y,z) \to (-x,-y,z+\tfrac12)$, a rotation by $180^\circ$ about $c$
+followed by half a lattice vector along $c$ (a $2_1$ screw axis). The octahedron has a three-fold axis
+along $c$, so $180^\circ$ is the same as $60^\circ$: the triangles of Te above and below the Mn are
+exchanged, as Fig.~\ref{fig:octahedra}(b) shows.
+
+\paragraph{Checks.}
+\begin{itemize}
+\item With these matrices the cubic crystal field of the wiki orientation \texttt{xyz},
+$V(\boldsymbol{r}) \propto x^4+y^4+z^4-\tfrac35 r^4$, becomes exactly the crystal field of
+\texttt{02\_MnTe\_XAS\_Tensor}: $V_A(\boldsymbol{r}) = V(R_A^T \boldsymbol{r})$ is the crystal field
+\texttt{AkmA} (orientation \texttt{0sqrt2-1z}) and $V_B(\boldsymbol{r}) = V(R_B^T \boldsymbol{r})$ the
+crystal field \texttt{AkmB} (orientation \texttt{0sqrt21z}), to $10^{-14}$. The names of these orientations
+give one Mn-Te bond in global coordinates: $(0,\sqrt2,-1)/\sqrt3$ is the bond $-z_A$, and
+$(0,\sqrt2,1)/\sqrt3$ the bond $+z_B$.
+\item The script \texttt{05a\_MnTe6\_Octahedra\_Picture.Quanty} builds the structure from the cif
+file and labels each Te by the component of $R^T \boldsymbol{u}$ that is $\pm 1$, with
+$\boldsymbol{u}$ the unit vector along the bond. It reproduces Table~\ref{tab:Te}.
+\item Both matrices have determinant $+1$: they are rotations, not reflections. This matters because
+the spin is an axial vector. Under a reflection $S$ the spin direction transforms as
+$\det(S)\, S\, \mhat$, so it would need an extra sign.
+\end{itemize}
+
+\section{Rotating the tensor}
+
+For a site $s$ with spin direction $\nhat_s$ in global coordinates, both the spin direction and the
+polarization indices are rotated:
+\begin{equation}
+\mhat_s = R_s^T\, \nhat_s, \qquad
+\sigma_s^{\mathrm{global}}(\nhat_s) = R_s\, \sigma(\mhat_s)\, R_s^T, \qquad
+\left(\sigma_s^{\mathrm{global}}\right)_{ij} = \sum_{ab} (R_s)_{ia} (R_s)_{jb}\, \sigma_{ab}(\mhat_s) .
+\label{eq:rotate}
+\end{equation}
+The first equation gives the $(x,y,z)$ of Eq.~(\ref{eq:sigma8}); the second takes the polarization back
+to the global frame. The absorption for a polarization $\eps$ in global coordinates is
+$-\mathrm{Im}[\eps^* \cdot \sigma_s^{\mathrm{global}} \cdot \eps]$, since
+$\eps^* \cdot R \sigma R^T \cdot \eps = (R^T\eps)^* \cdot \sigma \cdot (R^T \eps)$ for a real $R$. In
+the same way the vector of the antisymmetric part rotates as a vector, $\boldsymbol{V}_s^{\mathrm{global}}
+= R_s \boldsymbol{V}(\mhat_s)$, because $\det R_s = 1$.
+
+\paragraph{The tensors of the two sites in global coordinates.}
+Inserting the matrices of Eq.~(\ref{eq:R}) into Eq.~(\ref{eq:rotate}) gives the tensor of each site as
+a function of the spin direction in global coordinates, $\nhat = (X, Y, Z)$; capital letters are the
+global components, lower case letters the local ones of Eq.~(\ref{eq:sigma8}). Rank by rank,
+\begin{equation}
+\sigma_{A,B}^{\mathrm{global}}(\nhat) = s_0\, \mathbf{1} + \sigma^{(1)} + \sigma^{(2)} + \sigma^{(3)}
++ \sigma^{(4)} + \sigma^{(5)},
+\end{equation}
+where the upper signs are for site A and the lower signs for site B:
+\begin{equation}
+\sigma^{(1)} = s_1 \begin{pmatrix}
+0 & Z & -Y \\ -Z & 0 & X \\ Y & -X & 0
+\end{pmatrix},
+\label{eq:global1}
+\end{equation}
+\begin{equation}
+\begin{split}
+\sigma^{(2)} = {} & s_{2t} \begin{pmatrix}
+X^2-\tfrac13 & XY & XZ \\ XY & Y^2-\tfrac13 & YZ \\ XZ & YZ & Z^2-\tfrac13
+\end{pmatrix} \\
+& + \frac{s_{2e}-s_{2t}}{6} \begin{pmatrix}
+X^2-Y^2 \pm 2\sqrt2\, YZ & 2XY \pm 2\sqrt2\, XZ & 4XZ \pm 2\sqrt2\, XY \\[2pt]
+2XY \pm 2\sqrt2\, XZ & Y^2-X^2 \mp 2\sqrt2\, YZ & 4YZ \pm \sqrt2\, (X^2-Y^2) \\[2pt]
+4XZ \pm 2\sqrt2\, XY & 4YZ \pm \sqrt2\, (X^2-Y^2) & 0
+\end{pmatrix},
+\end{split}
+\label{eq:global2}
+\end{equation}
+\begin{equation}
+\sigma^{(3)} = s_3 \begin{pmatrix}
+0 & W_Z & -W_Y \\ -W_Z & 0 & W_X \\ W_Y & -W_X & 0
+\end{pmatrix}, \qquad
+\boldsymbol{W} = \boldsymbol{T}(\nhat) \pm \sqrt2\, \boldsymbol{U}(\nhat),
+\label{eq:global3}
+\end{equation}
+with
+\begin{equation}
+\boldsymbol{T} = \begin{pmatrix} \tfrac12 X(Z^2-\tfrac15) \\[2pt] \tfrac12 Y(Z^2-\tfrac15) \\[2pt]
+-\tfrac23 Z(Z^2-\tfrac35) \end{pmatrix}, \qquad
+\boldsymbol{U} = \begin{pmatrix} XYZ \\[2pt] \tfrac12 Z(X^2-Y^2) \\[2pt] \tfrac16 Y(3X^2-Y^2) \end{pmatrix}.
+\label{eq:TU}
+\end{equation}
+So $\boldsymbol{V}^{(3)} = s_3 \boldsymbol{W}$ is the global form of the rank-3 part of Eq.~(\ref{eq:V}).
+
+For ranks $4$ and $5$ we write the dependence on the direction in the plane with
+\begin{equation}
+C_m + \mathrm{i}\, S_m = (X+\mathrm{i}Y)^m = \sin^m\!\theta\; e^{\mathrm{i} m\varphi},
+\end{equation}
+for $\nhat = (\sin\theta\cos\varphi, \sin\theta\sin\varphi, \cos\theta)$, so $C_1 = X$, $S_1 = Y$,
+$C_2 = X^2-Y^2$, $S_2 = 2XY$, $C_3 = X^3-3XY^2$, $S_3 = 3X^2Y-Y^3$, and so on, and the dependence on $Z$
+with the Legendre polynomials $P_4(Z) = \tfrac18(35Z^4-30Z^2+3)$ and $P_5(Z) = \tfrac18(63Z^5-70Z^3+15Z)$.
+In this notation $\boldsymbol{U} = (\tfrac12 Z S_2, \tfrac12 Z C_2, \tfrac16 S_3)$. With
+$P = \tfrac{2}{63}(7Z^2-1)$ and $Q = \tfrac{2}{63} Z (3-7Z^2)$, the three spectra of rank $4$ give
+\begin{equation}
+\sigma^{(4)} = s_{4a} \left[ -\tfrac{4}{15} P_4(Z) \pm \tfrac{2\sqrt2}{3}\, Z S_3 \right] \mathbf{1}
++ s_{4e}\, M_e + s_{4t}\, M_t ,
+\label{eq:global4}
+\end{equation}
+\begin{equation}
+M_e = \begin{pmatrix}
+a \pm \tfrac{1}{\sqrt2} Q S_1 & b \pm \tfrac{1}{\sqrt2} Q C_1 & Q C_1 \pm \sqrt2\, b \\[2pt]
+b \pm \tfrac{1}{\sqrt2} Q C_1 & -a \mp \tfrac{1}{\sqrt2} Q S_1 & Q S_1 \pm \sqrt2\, a \\[2pt]
+Q C_1 \pm \sqrt2\, b & Q S_1 \pm \sqrt2\, a & 0
+\end{pmatrix}, \qquad
+\begin{aligned} a &= P C_2 - \tfrac{1}{36} C_4, \\ b &= P S_2 + \tfrac{1}{36} S_4, \end{aligned}
+\label{eq:global4e}
+\end{equation}
+\begin{equation}
+M_t = \begin{pmatrix}
+-\tfrac{4}{63}P_4 - a' \mp \sqrt2 \left(\tfrac54 Q S_1 + \tfrac{1}{18} Z S_3\right) &
+-b' \mp \tfrac{5\sqrt2}{4} Q C_1 & \tfrac54 Q C_1 \pm \tfrac{1}{\sqrt2} b' \\[4pt]
+-b' \mp \tfrac{5\sqrt2}{4} Q C_1 &
+-\tfrac{4}{63}P_4 + a' \pm \sqrt2 \left(\tfrac54 Q S_1 - \tfrac{1}{18} Z S_3\right) &
+\tfrac54 Q S_1 \pm \tfrac{1}{\sqrt2} a' \\[4pt]
+\tfrac54 Q C_1 \pm \tfrac{1}{\sqrt2} b' & \tfrac54 Q S_1 \pm \tfrac{1}{\sqrt2} a' &
+\tfrac{8}{63}P_4 \pm \tfrac{\sqrt2}{9} Z S_3
+\end{pmatrix},
+\label{eq:global4t}
+\end{equation}
+with $a' = \tfrac14 P C_2 + \tfrac{1}{18} C_4$ and $b' = \tfrac14 P S_2 - \tfrac{1}{18} S_4$. The rank-5 term is
+antisymmetric, of the form of Eq.~(\ref{eq:global3}), with the vector
+$s_{5a} \boldsymbol{W}^{(5a)} + s_{5b} \boldsymbol{W}^{(5b)}$, the global form of the rank-5 part of
+Eq.~(\ref{eq:V}), and, with
+$H = 1 - 14Z^2 + 21Z^4$,
+\begin{equation}
+\boldsymbol{W}^{(5a)} = \begin{pmatrix}
+-\tfrac{5}{126} H C_1 - \tfrac{1}{36} C_5 \\[2pt]
+-\tfrac{5}{126} H S_1 + \tfrac{1}{36} S_5 \\[2pt]
+-\tfrac{4}{189} P_5(Z)
+\end{pmatrix}
+\pm \frac{5\sqrt2}{36} \begin{pmatrix} Z S_4 \\[2pt] -Z C_4 \\[2pt] \tfrac13 (9Z^2-1) S_3 \end{pmatrix},
+\label{eq:global5a}
+\end{equation}
+\begin{equation}
+\boldsymbol{W}^{(5b)} = \begin{pmatrix}
+\tfrac{1}{18} H C_1 + \tfrac{7}{36} C_5 \\[2pt]
+\tfrac{1}{18} H S_1 - \tfrac{7}{36} S_5 \\[2pt]
+-\tfrac{4}{9} P_5(Z)
+\end{pmatrix}
+\pm \sqrt2 \begin{pmatrix}
+\tfrac49 Z(1-3Z^2) S_2 + \tfrac{13}{36} Z S_4 \\[2pt]
+\tfrac49 Z(1-3Z^2) C_2 - \tfrac{13}{36} Z C_4 \\[2pt]
+\tfrac{1}{36} (1-9Z^2) S_3
+\end{pmatrix}.
+\label{eq:global5b}
+\end{equation}
+A few remarks:
+\begin{itemize}
+\item Ranks $0$ and $1$ look the same in every frame, a scalar and a vector: Eq.~(\ref{eq:global1}) is
+the rank-1 part of Eq.~(\ref{eq:sigma8}) with $(x,y,z)$ replaced by $(X,Y,Z)$.
+\item The terms without $\pm$ are the same for both sites. They are invariant under a rotation $R$ by
+$60^\circ$ about $c$, $\sigma(R\nhat) = R\, \sigma(\nhat)\, R^T$. The terms with $\pm$ change sign from
+site A to site B, and under that rotation; they have only the three-fold symmetry of each octahedron
+about $c$. They are the trigonal part of the cubic crystal field, seen from the $[111]$ axis of the
+octahedron.
+\item Up to rank 3 the terms without $\pm$ even have the full rotational symmetry about $c$: they obey
+the relation above for any rotation $R$ about $c$. A term of rank $k$ combines $C_m$ or $S_m$ with
+$m \le k$ with a tensor that carries at most $m=2$ (symmetric) or $m=1$ (antisymmetric); six-fold
+symmetry allows only total $m = 0$ or $\pm 6$, and $\pm 6$ needs $k \ge 4$. The terms with $C_4$, $S_4$,
+$C_5$ and $S_5$ in Eqs.~(\ref{eq:global4e}) to (\ref{eq:global5b}) are of this kind.
+\item In a spherical atom $s_{2e} = s_{2t}$ and all spectra of rank $3$ to $5$ vanish. Only $s_0$, $s_1$
+and the first term of Eq.~(\ref{eq:global2}) remain, the same for both sites.
+\end{itemize}
+
+\section{Two sites with opposite spins}
+
+In the antiferromagnet site A has spin $\nhat$ and site B spin $-\nhat$. Per Mn the crystal has
+\begin{equation}
+\sigma = \tfrac12 \left[ \sigma_A^{\mathrm{global}}(\nhat) + \sigma_B^{\mathrm{global}}(-\nhat) \right],
+\label{eq:sum}
+\end{equation}
+the average that \texttt{02\_MnTe\_XAS\_Tensor} takes.
+
+\paragraph{The relation between the sites.}
+With $R_B = C_{2z} R_A$ and $C_{2z} = R_z(180^\circ) = \mathrm{diag}(-1,-1,1)$, Eq.~(\ref{eq:rotate})
+gives $\sigma_B^{\mathrm{global}}(\boldsymbol{m}) = C_{2z}\, \sigma_A^{\mathrm{global}}(C_{2z}^T \boldsymbol{m})\,
+C_{2z}$. For a spin in the $ab$ plane $C_{2z}^T(-\nhat) = \nhat$, so
+\begin{equation}
+\sigma_B^{\mathrm{global}}(-\nhat) = C_{2z}\, \sigma_A^{\mathrm{global}}(\nhat)\, C_{2z} .
+\end{equation}
+$C_{2z}$ changes the sign of the elements $xz$, $zx$, $yz$ and $zy$ and keeps the others. In the sum of
+Eq.~(\ref{eq:sum}) the elements $xz$, $zx$, $yz$ and $zy$ cancel, and $xx$, $yy$, $zz$, $xy$ and $yx$ are those
+of site A. For the vector of the antisymmetric part, $V_x$ and $V_y$ cancel and $V_z$ is that of site
+A. Hence:
+\begin{itemize}
+\item the circular dichroism of rank $1$, $s_1 \nhat$ in global coordinates, lies in the plane and
+cancels between the two sites;
+\item the circular dichroism that remains points along $c$ for every spin direction in the plane;
+for light at the angle $\alpha$ to $c$ it is proportional to $\cos\alpha$.
+\end{itemize}
+
+\paragraph{The dependence on the direction of the spin.}
+Write the spin in the plane as $\nhat = \cos\varphi\, \hat{\boldsymbol{a}} + \sin\varphi\, \hat{\boldsymbol{y}}$.
+With Eq.~(\ref{eq:R}) its direction in the frame of octahedron A is
+\begin{equation}
+x = \frac{\cos\varphi}{\sqrt2} + \frac{\sin\varphi}{\sqrt6}, \qquad
+y = -\frac{\cos\varphi}{\sqrt2} + \frac{\sin\varphi}{\sqrt6}, \qquad
+z = -\frac{2\sin\varphi}{\sqrt6},
+\end{equation}
+so $\varphi = 0$ is the cubic $[1\bar10]$ and $\varphi = 90^\circ$ the cubic $[11\bar2]$, and
+\begin{equation}
+xyz = \frac{\sin\varphi}{3\sqrt6}\left(3\cos^2\varphi - \sin^2\varphi\right) = \frac{\sin 3\varphi}{3\sqrt6} .
+\end{equation}
+Light along $c$ is $\ehat = [111]/\sqrt3$ in the frame of the octahedron. For a spin in the plane
+$x+y+z = 0$ and $x^2+y^2+z^2 = 1$, so $x^3+y^3+z^3 = 3xyz$, $x^5+y^5+z^5 = \tfrac52 xyz$ and
+$\sum x(y^4-6y^2z^2+z^4) = \tfrac12 xyz$, where the sum runs over the cyclic permutations. Eq.~(\ref{eq:V})
+gives
+\begin{equation}
+\ehat \cdot \boldsymbol{V} = \frac{1}{\sqrt3} \left[ s_1 (x+y+z) + s_3 \left( x^3+y^3+z^3 - \tfrac35 (x+y+z)
+\right) + \dots \right] = \sqrt3\, xyz \left[ s_3 - \tfrac{5}{18}\, s_{5a} + \tfrac16\, s_{5b} \right] .
+\end{equation}
+The two sites contribute the same, and with Eq.~(\ref{eq:CD}) the circular dichroism along $c$ per Mn is
+\begin{equation}
+\begin{split}
+I(\eps_+) - I(\eps_-) & = -\frac{\sqrt2}{3}\, \mathrm{Re}\left[ s_3 - \tfrac{5}{18}\, s_{5a} + \tfrac16\, s_{5b}
+\right] \sin 3\varphi \\
+& = -\frac{\sqrt2}{3}\, \mathrm{Re}\left[ \tfrac52\, s^{3T_1} - \tfrac{35}{16}\, s^{5T_{1a}}
++ \tfrac{\sqrt{35}}{16}\, s^{5T_{1b}} \right] \sin 3\varphi .
+\end{split}
+\label{eq:result}
+\end{equation}
+It vanishes for the spin along $a$ and along the directions at $60^\circ$ and $120^\circ$ from $a$, and is
+largest perpendicular to them. The script \texttt{02\_MnTe\_XAS\_Tensor} puts the spin of site A at
+$\varphi = 150^\circ$, opposite to its exchange field along $(\sqrt3/2, -1/2, 0)$, where $\sin 3\varphi = 1$.
+In MnTe the rank-3 term dominates the bracket.
+
+\paragraph{Any direction of the spin.}
+Eqs.~(\ref{eq:global1}) to (\ref{eq:global3}) give the sum of Eq.~(\ref{eq:sum}) for any spin direction.
+Site B has the spin $-\nhat$ and the lower signs. The terms that are odd in $\nhat$ and have no $\pm$
+cancel, and so do the terms that are even in $\nhat$ and have a $\pm$. Per Mn,
+\begin{equation}
+\begin{split}
+\sigma = {} & s_0\, \mathbf{1} + s_{2t} \begin{pmatrix}
+X^2-\tfrac13 & XY & XZ \\ XY & Y^2-\tfrac13 & YZ \\ XZ & YZ & Z^2-\tfrac13
+\end{pmatrix}
++ \frac{s_{2e}-s_{2t}}{6} \begin{pmatrix}
+X^2-Y^2 & 2XY & 4XZ \\ 2XY & Y^2-X^2 & 4YZ \\ 4XZ & 4YZ & 0
+\end{pmatrix} \\
+& + \sqrt2\, s_3 \begin{pmatrix}
+0 & U_Z & -U_Y \\ -U_Z & 0 & U_X \\ U_Y & -U_X & 0
+\end{pmatrix},
+\end{split}
+\label{eq:sumany}
+\end{equation}
+with $\boldsymbol{U}$ of Eq.~(\ref{eq:TU}), up to rank 3. The rank-1 term and the part of rank 3 with
+full rotational symmetry about $c$ cancel. Ranks $4$ and $5$ follow the same rule: of
+Eqs.~(\ref{eq:global4}) to (\ref{eq:global4t}) the terms without $\pm$ remain, and of
+Eqs.~(\ref{eq:global5a}) and (\ref{eq:global5b}) the terms with $\pm$. The circular dichroism that is left
+comes from the three-fold parts of the odd ranks alone,
+$I(\eps_+) - I(\eps_-) = -2\, \mathrm{Re}\left[ \ehat \cdot \boldsymbol{V} \right]$ with, per Mn,
+\begin{equation}
+\boldsymbol{V} = \sqrt2\, s_3\, \boldsymbol{U}
++ \frac{5\sqrt2}{36}\, s_{5a} \begin{pmatrix} Z S_4 \\[2pt] -Z C_4 \\[2pt] \tfrac13 (9Z^2-1) S_3 \end{pmatrix}
++ \sqrt2\, s_{5b} \begin{pmatrix}
+\tfrac49 Z(1-3Z^2) S_2 + \tfrac{13}{36} Z S_4 \\[2pt]
+\tfrac49 Z(1-3Z^2) C_2 - \tfrac{13}{36} Z C_4 \\[2pt]
+\tfrac{1}{36} (1-9Z^2) S_3
+\end{pmatrix}.
+\label{eq:CDany}
+\end{equation}
+For a spin in the plane, $Z = 0$ and $S_3 = \sin 3\varphi$, only $V_Z$ remains and this is
+Eq.~(\ref{eq:result}). For a spin out of the plane $V_X$ and $V_Y$ do not vanish, and the dichroism has
+a component in the plane as well; it vanishes for the spin along $c$.
+
+\begin{thebibliography}{99}
+\bibitem{Note04} \textit{Fundamental spectra of the conductivity tensor from one calculation on the
+ground-state multiplet}, \texttt{FundamentalSpectra.pdf} in \texttt{04\_Fundamental\_Spectra}.
+\bibitem{Haverkort2010PRB} M. W. Haverkort, N. Hollmann, I. P. Krug, and A. Tanaka,
+Phys. Rev. B \textbf{82}, 094403 (2010).
+\end{thebibliography}
+
+\end{document}
