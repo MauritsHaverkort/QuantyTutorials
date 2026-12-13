@@ -133,8 +133,8 @@ HCore = OppUpd + Oppldots2p
 
 -- Calculate the spectra
 
-XASSpectraA, GA = CreateSpectra(HamiltonianA + HCore, {TXASx,TXASy, TXASz}, psiA, {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",2}, {"Tensor",true}})
-XASSpectraB, GB = CreateSpectra(HamiltonianB + HCore, {TXASx,TXASy, TXASz}, psiB, {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",2}, {"Tensor",true}})
+XASSpectraA, GA = CreateSpectra(HamiltonianSpherial + tenDq * OppCFA + HCore, {TXASx,TXASy, TXASz}, psiA, {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",2}, {"Tensor",true}})
+XASSpectraB, GB = CreateSpectra(HamiltonianSpherial + tenDq * OppCFB + HCore, {TXASx,TXASy, TXASz}, psiB, {{"Emin",-10}, {"Emax",20}, {"NE",3000}, {"Gamma",2}, {"Tensor",true}})
 
 G = (GA+GB)/2
 XASSpectra = (XASSpectraA + XASSpectraB)/2
