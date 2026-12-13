@@ -1,0 +1,133 @@
+Verbosity(0)
+
+-- This example calculates the x-ray absorption, and in particular the circular dichroism (XMCD),
+-- of hexagonal MnTe from the cubic fundamental spectra of 04_Fundamental_Spectra. The fundamental
+-- spectra are calculated once, in the frame of one MnTe6 octahedron. Here we rotate them to the
+-- frame of the crystal for the two Mn sites, give the two sites opposite spins, and add them.
+-- RotationsMnTe.pdf in this folder explains the steps below with the formulas.
+--
+-- 1. The conductivity tensor in the frame of the octahedron
+--
+-- In the frame of the octahedron, with x, y and z along the Mn-Te bonds, the conductivity tensor
+-- up to rank k = 3 is Eq. (8) of https://journals.aps.org/prb/abstract/10.1103/PhysRevB.82.094403
+-- with sigma instead of F, as we calculate absorption:
+--
+--          | s0 + (x^2-1/3) s2e              z s1 + z(z^2-3/5) s3 + xy s2t   -y s1 - y(y^2-3/5) s3 + xz s2t |
+-- sigma =  | -z s1 - z(z^2-3/5) s3 + xy s2t  s0 + (y^2-1/3) s2e               x s1 + x(x^2-3/5) s3 + yz s2t |
+--          |  y s1 + y(y^2-3/5) s3 + xz s2t  -x s1 - x(x^2-3/5) s3 + yz s2t  s0 + (z^2-1/3) s2e             |
+--
+-- with the five fundamental spectra (functions of the photon energy omega)
+--   s0  = sigma^(0)_a1g   isotropic spectrum
+--   s1  = sigma^(1)_t1u   circular dichroism parallel to the spin
+--   s2e = sigma^(2)_eg    linear dichroism for the spin along a Mn-Te bond (C4 axis)
+--   s2t = sigma^(2)_t2g   linear dichroism for the spin along a body diagonal (C3 axis)
+--   s3  = sigma^(3)_t1u   circular dichroism not parallel to the spin
+-- Conventions:
+--   (x,y,z) is the unit vector along the spin, in the frame of the octahedron. PRB 82 uses the
+--   direction of the magnetic moment, which is opposite to the spin; the odd ranks s1 and s3
+--   absorb that sign.
+--   The row index of sigma belongs to eps^*, the column index to eps, and the absorption of light
+--   with polarization eps is I(eps) = -Im[ eps^* . sigma . eps ]. This is the convention of the
+--   option Tensor of CreateSpectra.
+-- In the notation of FundamentalSpectra.pdf (Eq. 15) in 04_Fundamental_Spectra,
+--   s0 = s^{0A1},  s1 = s^{1T1},  s2e = (3/2) s^{2E},  s2t = (3/2) s^{2T2},  s3 = (5/2) s^{3T1}.
+-- The matrix stops at k = 3. The spectra of rank 4 and 5 are 1e-3 and 1e-4 of s0 in MnTe
+-- (Table II of FundamentalSpectra.pdf); we add them later.
+--
+-- 2. The crystal structure and the two Mn sites
+--
+-- We take the global frame of the cif file HexagonalMnTe.cif (space group P6_3/mmc):
+--   a = 4.1502 A, c = 6.7193 A, gamma = 120 degrees,
+--   x along a, z along c, y = z cross x,
+--   a = (a, 0, 0),  b = (-a/2, sqrt(3)/2 a, 0),  c = (0, 0, c).
+-- Mn sits at (0,0,0) and (0,0,1/2), Te at (1/3,2/3,1/4) and (2/3,1/3,3/4), in units of a, b, c.
+-- We call the Mn at z = c/2 site A and the Mn at z = 0 site B, as in 02_XAS_Tensor.
+-- Each Mn has six Te neighbors at 2.926 A, three at z + c/4 and three at z - c/4. In Angstrom,
+-- relative to the Mn, with the local axis each bond defines:
+--
+--   site A (Mn at z = c/2)                 site B (Mn at z = 0)
+--   +x_A  ( 2.075,  1.198,  1.680)         +x_B  (-2.075, -1.198,  1.680)
+--   +y_A  (-2.075,  1.198,  1.680)         +y_B  ( 2.075, -1.198,  1.680)
+--   +z_A  ( 0.000, -2.396,  1.680)         +z_B  ( 0.000,  2.396,  1.680)
+--   -x_A, -y_A, -z_A: minus the above      -x_B, -y_B, -z_B: minus the above
+--
+-- The two octahedra share the face at z = c/4: the Te at -x_A, -y_A and -z_A are the Te at +x_B,
+-- +y_B and +z_B. The picture MnTe6_Octahedra.svg in this folder shows both octahedra, (a) in
+-- perspective and (b) seen along c from above, with the positive local axes as arrows. The script
+-- 05a_MnTe6_Octahedra_Picture.Quanty draws it, from the cif file and the matrices R_A and R_B below.
+--
+-- The Mn-Te bonds make an angle of 54.97 degrees with c. In a perfect octahedron the angle
+-- between a bond (cubic [001]) and the three-fold axis (cubic [111]) is arccos(1/sqrt(3)) =
+-- 54.74 degrees. The small trigonal distortion is left out here, as in 02_XAS_Tensor and
+-- 04_Fundamental_Spectra: both sites are perfect octahedra, with their [111] axis along c.
+--
+-- 3. The rotation matrices
+--
+-- For each site we define the rotation matrix R whose columns are the local x, y and z axes in
+-- global coordinates. A vector v then transforms as
+--   v_global = R v_local,     v_local = R^T v_global.
+-- For the perfect octahedra
+--
+--         |  1/sqrt(2)  -1/sqrt(2)   0          |          | -1/sqrt(2)   1/sqrt(2)   0          |
+--   R_A = |  1/sqrt(6)   1/sqrt(6)  -2/sqrt(6)  |    R_B = | -1/sqrt(6)  -1/sqrt(6)   2/sqrt(6)  |
+--         |  1/sqrt(3)   1/sqrt(3)   1/sqrt(3)  |          |  1/sqrt(3)   1/sqrt(3)   1/sqrt(3)  |
+--
+-- The third row says that local [111]/sqrt(3) is global z for both sites.
+--
+-- The rotation angles. We use active rotations, counterclockwise when seen from the tip of the
+-- axis,
+--           | cos(p)  -sin(p)  0 |            | 1    0        0      |
+--   Rz(p) = | sin(p)   cos(p)  0 |    Rx(t) = | 0  cos(t)  -sin(t)  |
+--           |   0        0     1 |            | 0  sin(t)   cos(t)  |
+-- Then
+--   R_A = Rx(beta) Rz(45 degrees),         beta = arccos(1/sqrt(3)) = 54.7356 degrees,
+--   R_B = Rz(180 degrees) R_A.
+-- Read R_A from right to left, acting on an octahedron that starts with its bonds along the
+-- global x, y and z:
+--   Rz(45):   turns the octahedron by 45 degrees about z. Its body diagonal [111] moves to
+--             (0, sqrt(2), 1)/sqrt(3), in the yz plane at the angle beta from z.
+--   Rx(beta): tilts it by beta about x, which brings [111] onto z.
+-- The local x axis then points to (1/sqrt(2), 1/sqrt(6), 1/sqrt(3)), the Te at +x_A: azimuth 30
+-- degrees, elevation 35.26 degrees. Site B is site A turned by 180 degrees about c: the operation
+-- (x,y,z) -> (-x,-y,z+1/2) of the space group, a rotation by 180 degrees about c followed by half
+-- a translation along c (a 2_1 screw axis). The octahedron has a three-fold axis along c, so 180
+-- degrees is the same as 60 degrees: the up and down triangles of Te are exchanged.
+--
+-- Two checks on these matrices:
+--   - With them the cubic crystal field of orientation_xyz becomes exactly the crystal field of
+--     02_XAS_Tensor, AkmA (orientation 0sqrt2-1z) for site A and AkmB (orientation 0sqrt21z) for
+--     site B. The names of these wiki orientations give one Mn-Te bond in global coordinates:
+--     (0, sqrt(2), -1)/sqrt(3) is the bond -z_A, and (0, sqrt(2), 1)/sqrt(3) is the bond +z_B.
+--   - Both matrices have determinant +1: they are rotations, not reflections. This matters,
+--     because the spin is an axial vector. Under a reflection the spin direction would need an
+--     extra sign, det(R).
+--
+-- 4. Rotating the tensor
+--
+-- For a site s with spin direction n_s in global coordinates, rotate both the spin direction
+-- and the polarization indices:
+--   (x, y, z)          = R_s^T n_s                             spin direction in the local frame
+--   sigma_s^global     = R_s  sigma^local(x,y,z)  R_s^T        polarization back to the global frame
+-- that is, sigma_s^global_ij = sum_ab (R_s)_ia (R_s)_jb sigma^local_ab. The absorption for a
+-- global polarization eps is then I(eps) = -Im[ eps^* . sigma_s^global . eps ].
+--
+-- 5. Two sites with opposite spins
+--
+-- In the antiferromagnet site A has spin n and site B spin -n. Per Mn the crystal has
+--   sigma = ( sigma_A^global(n) + sigma_B^global(-n) ) / 2 ,
+-- the average that 02_XAS_Tensor takes. The circular dichroism for light along the unit
+-- vector e is I(eps_+) - I(eps_-) = -2 Re[ e . V ], with V_z = sigma_xy, V_x = sigma_yz,
+-- V_y = sigma_zx of the antisymmetric part of sigma (FundamentalSpectra.pdf, Sec. IV).
+--
+-- What to expect for a spin in the ab plane. Then Rz(180) n = -n, so
+--   sigma_B^global(-n) = C2z sigma_A^global(n) C2z,   C2z = Rz(180) = diag(-1,-1,1).
+-- The elements xz, zx, yz and zy cancel in the sum, and xx, yy, zz, xy and yx add. Hence
+--   - the rank-1 circular dichroism, s1 times the spin, cancels between the two sites;
+--   - the circular dichroism that remains points along c for every spin direction in the plane,
+--     and comes from s3 (and from rank 5, which we add later);
+--   - with n = cos(phi) a + sin(phi) y, the local spin direction of site A has
+--     x y z = sin(3 phi)/(3 sqrt(6)), and the dichroism along c is
+--     I(eps_+) - I(eps_-) = -2 Re[ sqrt(3) x y z s3 ] = -Re[ s3 ] sin(3 phi) sqrt(2)/3 .
+--     It vanishes for the spin along a, and along the directions at 60 and 120 degrees from a,
+--     and is largest perpendicular to them.
+-- 02_XAS_Tensor puts the spin of site A at phi = 150 degrees, where sin(3 phi) = 1.

@@ -1,0 +1,274 @@
+Verbosity(0)
+
+-- This script draws the two MnTe6 octahedra of hexagonal MnTe, MnTe6_Octahedra.svg, and prints
+-- the Te neighbors of each Mn with the local axis each Mn-Te bond defines. It builds the
+-- structure from the cif file HexagonalMnTe.cif and uses the rotation matrices R_A and R_B of
+-- 05_MnTe_XAS_From_Fundamental_Spectra.Quanty, so the picture is also a check of them.
+-- RotationsMnTe.pdf in this folder explains the rotations.
+
+-- The lattice of the cif file: a = b = 4.1502 A, c = 6.7193 A, gamma = 120 degrees.
+-- Global frame: x along a, z along c, y = z cross x.
+a = 4.1502
+c = 6.7193
+LatA = {a, 0, 0}
+LatB = {-a/2, sqrt(3)/2*a, 0}
+LatC = {0, 0, c}
+function Cartesian(f)
+  return {f[1]*LatA[1]+f[2]*LatB[1]+f[3]*LatC[1],
+          f[1]*LatA[2]+f[2]*LatB[2]+f[3]*LatC[2],
+          f[1]*LatA[3]+f[2]*LatB[3]+f[3]*LatC[3]}
+end
+-- Mn at (0,0,0) (site B) and (0,0,1/2) (site A); Te at (1/3,2/3,1/4) and (2/3,1/3,3/4)
+MnB = Cartesian({0, 0, 0})
+MnA = Cartesian({0, 0, 1/2})
+TeList = {}
+for _, f in ipairs({{1/3,2/3,1/4}, {2/3,1/3,3/4}}) do
+  for i = -1, 1 do for j = -1, 1 do for k = -1, 1 do
+    TeList[#TeList+1] = Cartesian({f[1]+i, f[2]+j, f[3]+k})
+  end end end
+end
+
+-- Rotations: active, counterclockwise seen from the tip of the axis
+function Rz(p) return {{math.cos(p),-math.sin(p),0},{math.sin(p),math.cos(p),0},{0,0,1}} end
+function Rx(t) return {{1,0,0},{0,math.cos(t),-math.sin(t)},{0,math.sin(t),math.cos(t)}} end
+function MatMul(M, N)
+  local P = {}
+  for i = 1, 3 do
+    P[i] = {}
+    for j = 1, 3 do P[i][j] = M[i][1]*N[1][j] + M[i][2]*N[2][j] + M[i][3]*N[3][j] end
+  end
+  return P
+end
+function TransposeTimes(M, v) -- M^T v
+  return {M[1][1]*v[1]+M[2][1]*v[2]+M[3][1]*v[3],
+          M[1][2]*v[1]+M[2][2]*v[2]+M[3][2]*v[3],
+          M[1][3]*v[1]+M[2][3]*v[2]+M[3][3]*v[3]}
+end
+beta = math.acos(1/sqrt(3))
+RA = MatMul(Rx(beta), Rz(Pi/4))
+RB = MatMul(Rz(Pi), RA)
+
+-- The six Te around a Mn, each with the local axis of its bond: the component of R^T u that is
+-- close to +1 or -1, with u the unit vector from the Mn to the Te.
+function Neighbors(Mn, R)
+  local list = {}
+  for _, Te in ipairs(TeList) do
+    local d = {Te[1]-Mn[1], Te[2]-Mn[2], Te[3]-Mn[3]}
+    local r = sqrt(d[1]^2 + d[2]^2 + d[3]^2)
+    if r < 3.2 then
+      local loc = TransposeTimes(R, {d[1]/r, d[2]/r, d[3]/r})
+      local label = ""
+      for i, axis in ipairs({"x","y","z"}) do
+        if loc[i] >  0.99 then label = "+"..axis end
+        if loc[i] < -0.99 then label = "-"..axis end
+      end
+      if label == "" then error("a Mn-Te bond is not along a local axis") end
+      list[#list+1] = {d = d, r = r, label = label}
+    end
+  end
+  return list
+end
+TeA = Neighbors(MnA, RA)
+TeB = Neighbors(MnB, RB)
+for _, site in ipairs({{"A", TeA}, {"B", TeB}}) do
+  print("Site "..site[1]..": Te relative to the Mn (Angstrom) and its local axis")
+  for _, t in ipairs(site[2]) do
+    print(string.format("  %2s_%s  (%7.3f, %7.3f, %7.3f)   |d| = %5.3f", t.label, site[1],
+                        t.d[1], t.d[2], t.d[3], t.r))
+  end
+end
+
+-------------------------------------------------------------------------------------------------
+-- The picture. We draw on a canvas of 250 x 140 mm and give positions in units of 1/4 mm, with
+-- y down, as on a page: (0,0) is the top left corner, (1000,560) the bottom right.
+-- Graphics positions are fractions of the canvas with y up, and widths, sizes and radii are
+-- fractions of sqrt(width height) of the canvas; Fx, Fy and Fs convert.
+-------------------------------------------------------------------------------------------------
+W, H = 1000, 560
+CanvasOpts = {{"Canvas.Size.X", 250}, {"Canvas.Size.Y", 140}}
+function Fx(x) return x/W end
+function Fy(y) return 1 - y/H end
+function Fs(s) return s/sqrt(W*H) end
+
+ColX, ColY, ColZ = 0xC62828, 0x2E7D32, 0x1565C0
+AxisColor = {x = ColX, y = ColY, z = ColZ}
+ColMnA, ColMnB, ColTe, ColTeEdge = 0x6A1B9A, 0x00838F, 0xD4A017, 0x5D4400
+ColEdge, ColAxisLine, ColText, ColNote = 0x9E9E9E, 0xD6D6D6, 0x000000, 0x444444
+Font = "Helvetica"
+
+-- The graphics is built in layers, drawn in this order: lines, Te atoms, arrows, Mn atoms, texts.
+-- (Within one graphics Quanty draws all lines before all circles, hence the layers.)
+GEdges  = Graphics.New(CanvasOpts)
+GTe     = Graphics.New(CanvasOpts)
+GArrows = Graphics.New(CanvasOpts)
+GMn     = Graphics.New(CanvasOpts)
+GText   = Graphics.New(CanvasOpts)
+
+function Line(G, x1, y1, x2, y2, color, width)
+  G.Add({{Fx(x1),Fy(y1)}, {Fx(x2),Fy(y2)}}, {{"Color", color}, {"Line Width", Fs(width)}})
+end
+function Circle(G, x, y, r, fill, edge, width)
+  G.Add({"Arc", {Fx(x),Fy(y)}, Fs(r)}, {{"Color", edge}, {"Fill Color", fill}, {"Close", true},
+                                        {"Line Width", Fs(width)}})
+end
+function Arrow(G, x1, y1, x2, y2, color)
+  local dx, dy = x2-x1, y2-y1
+  local l = sqrt(dx^2 + dy^2)
+  dx, dy = dx/l, dy/l
+  Line(G, x1, y1, x2-8*dx, y2-8*dy, color, 3.2)
+  G.Add({{Fx(x2),Fy(y2)}, {Fx(x2-11*dx+5*dy),Fy(y2-11*dy-5*dx)}, {Fx(x2-11*dx-5*dy),Fy(y2-11*dy+5*dx)}},
+        {{"Color", color}, {"Fill Color", color}, {"Close", true}, {"Line Width", Fs(1)}})
+end
+-- Texts. A text is a string, or a list of pieces {main, subscript}, written one after the other;
+-- Text returns the x where it ends. To place the pieces we estimate the width of a string from
+-- approximate widths of the Helvetica characters, in units of the font size.
+CharWidth = {[" "]=0.28, ["-"]=0.33, ["+"]=0.58, ["="]=0.58, ["("]=0.33, [")"]=0.33, ["/"]=0.28,
+             [","]=0.28, ["."]=0.28, [":"]=0.28, [";"]=0.28, ["["]=0.28, ["]"]=0.28, ["i"]=0.22,
+             ["l"]=0.22, ["j"]=0.22, ["t"]=0.28, ["f"]=0.28, ["r"]=0.33, ["m"]=0.83, ["w"]=0.72,
+             ["M"]=0.83, ["W"]=0.94}
+function TextWidth(str, size)
+  local w = 0
+  for ch in str:gmatch(".") do
+    if CharWidth[ch] then w = w + CharWidth[ch]
+    elseif ch:match("%u") then w = w + 0.67
+    elseif ch:match("%d") then w = w + 0.56
+    else w = w + 0.50 end
+  end
+  return w*size
+end
+function Text(x, y, pieces, size, align, color, sub)
+  if type(pieces) == "string" then pieces = {{pieces, sub}} end
+  local subsize = 0.72*size
+  local width = 0
+  for _, piece in ipairs(pieces) do
+    width = width + TextWidth(piece[1], size) + (piece[2] and TextWidth(piece[2], subsize) or 0)
+  end
+  local x0 = x
+  if align == "r" then x0 = x - width elseif align == "c" then x0 = x - width/2 end
+  local opts = {{"Alignment", "l"}, {"Color", color}, {"Font", Font}}
+  for _, piece in ipairs(pieces) do
+    -- SVG drops leading spaces, so we move the start instead
+    local lead, rest = piece[1]:match("^( *)(.*)$")
+    x0 = x0 + TextWidth(lead, size)
+    GText.Add(rest, Fx(x0), Fy(y), {{"Size", Fs(size)}, table.unpack(opts)})
+    x0 = x0 + TextWidth(rest, size)
+    if piece[2] then
+      GText.Add(piece[2], Fx(x0), Fy(y+0.3*size), {{"Size", Fs(subsize)}, table.unpack(opts)})
+      x0 = x0 + TextWidth(piece[2], subsize)
+    end
+  end
+  return x0
+end
+
+-- (a) Perspective view. We look from the azimuth al and the elevation el; R3 and U3 are the
+-- directions of the screen right and up in global coordinates, V3 the direction to the viewer.
+al, el = -50*Pi/180, 30*Pi/180
+R3 = {-math.sin(al), math.cos(al), 0}
+U3 = {-math.sin(el)*math.cos(al), -math.sin(el)*math.sin(al), math.cos(el)}
+V3 = {math.cos(el)*math.cos(al), math.cos(el)*math.sin(al), math.sin(el)}
+Scale3D = 38
+function Dot(u, v) return u[1]*v[1] + u[2]*v[2] + u[3]*v[3] end
+function Project(p, ox, oy) return ox + Scale3D*Dot(p, R3), oy - Scale3D*Dot(p, U3) end
+
+Text(20, 30, {{"(a) The two MnTe", "6"}, {" octahedra of hexagonal MnTe"}}, 18, "l", ColText)
+
+function Octahedron3D(Te, ox, oy, colMn, site, title)
+  -- edges: Te pairs closer than 4.3 A (the octahedron edges are 4.13 and 4.15 A)
+  for i = 1, #Te do
+    for j = i+1, #Te do
+      local d = {Te[i].d[1]-Te[j].d[1], Te[i].d[2]-Te[j].d[2], Te[i].d[3]-Te[j].d[3]}
+      if sqrt(Dot(d, d)) < 4.3 then
+        local x1, y1 = Project(Te[i].d, ox, oy)
+        local x2, y2 = Project(Te[j].d, ox, oy)
+        Line(GEdges, x1, y1, x2, y2, ColEdge, 1.2)
+      end
+    end
+  end
+  local x1, y1 = Project({0,0,-1.5*c/4}, ox, oy)
+  local x2, y2 = Project({0,0, 1.5*c/4}, ox, oy)
+  Line(GEdges, x1, y1, x2, y2, ColAxisLine, 1)
+  -- Te: filled above the Mn, open below
+  for _, t in ipairs(Te) do
+    local x, y = Project(t.d, ox, oy)
+    if t.d[3] > 0 then Circle(GTe, x, y, 12, ColTe, ColTeEdge, 1)
+    else Circle(GTe, x, y, 12, 0xFFFFFF, ColTeEdge, 2.5) end
+    if x >= ox then Text(x+18, y-10, t.label, 13, "l", ColText, site)
+    else Text(x-18, y-10, t.label, 13, "r", ColText, site) end
+  end
+  -- Mn and the positive local axes, as arrows along 72 % of the bonds
+  local x0, y0 = Project({0,0,0}, ox, oy)
+  for _, t in ipairs(Te) do
+    if t.label:sub(1,1) == "+" then
+      local xe, ye = Project({0.72*t.d[1], 0.72*t.d[2], 0.72*t.d[3]}, ox, oy)
+      Arrow(GArrows, x0, y0, xe, ye, AxisColor[t.label:sub(2,2)])
+    end
+  end
+  Circle(GMn, x0, y0, 10, colMn, 0x000000, 1)
+  Text(ox, oy-150, title, 15, "c", colMn)
+end
+Octahedron3D(TeA, 135, 235, ColMnA, "A", "Site A (Mn at z = c/2)")
+Octahedron3D(TeB, 400, 235, ColMnB, "B", "Site B (Mn at z = 0)")
+
+-- global axes of panel (a)
+gx, gy = 60, 470
+for _, ax in ipairs({{{1,0,0}, "x = a"}, {{0,1,0}, "y"}, {{0,0,1}, "z = c"}}) do
+  local x2, y2 = gx + 42*Dot(ax[1], R3), gy - 42*Dot(ax[1], U3)
+  Arrow(GArrows, gx, gy, x2, y2, 0x222222)
+  if ax[1][3] == 1 then Text(x2+5, y2-5, ax[2], 13, "l", ColText)
+  else Text(x2+5, y2+12, ax[2], 13, "l", ColText) end
+end
+Text(150, 430, "The octahedra share the face at z = c/4:", 12, "l", ColNote)
+Text(150, 447, {{"-x", "A"}, {" = +x", "B"}, {",  -y", "A"}, {" = +y", "B"}, {",  -z", "A"}, {" = +z", "B"},
+                {"  are the same three Te."}}, 12, "l", ColNote)
+Text(150, 464, "Arrows: positive local axes x (red), y (green), z (blue),", 12, "l", ColNote)
+Text(150, 481, "along the Mn-Te bonds; local [111] is along +c for both.", 12, "l", ColNote)
+
+-- (b) Seen along c from above: x to the right, y up.
+Text(560, 30, "(b) Seen along c, from above", 18, "l", ColText)
+function TopView(Te, cx, cy, colMn, site, title)
+  local s = 40
+  Text(cx, cy-150, title, 15, "c", colMn)
+  -- the hexagon of the six projected Te
+  local ring = {}
+  for _, t in ipairs(Te) do ring[#ring+1] = t end
+  table.sort(ring, function(p, q) return math.atan2(p.d[2], p.d[1]) < math.atan2(q.d[2], q.d[1]) end)
+  for i = 1, #ring do
+    local p, q = ring[i], ring[i % #ring + 1]
+    Line(GEdges, cx+s*p.d[1], cy-s*p.d[2], cx+s*q.d[1], cy-s*q.d[2], ColAxisLine, 1)
+  end
+  for _, t in ipairs(Te) do
+    local x, y = cx + s*t.d[1], cy - s*t.d[2]
+    if t.d[3] > 0 then
+      Circle(GTe, x, y, 12, ColTe, ColTeEdge, 1)
+      Arrow(GArrows, cx, cy, cx + 0.78*s*t.d[1], cy - 0.78*s*t.d[2], AxisColor[t.label:sub(2,2)])
+    else
+      Circle(GTe, x, y, 12, 0xFFFFFF, ColTeEdge, 2.5)
+    end
+    local rr = sqrt(t.d[1]^2 + t.d[2]^2)
+    Text(cx + (s*rr+24)*t.d[1]/rr, cy - (s*rr+24)*t.d[2]/rr + 4, t.label, 12, "c", ColText, site)
+  end
+  Circle(GMn, cx, cy, 9, colMn, 0x000000, 1)
+end
+TopView(TeA, 650, 240, ColMnA, "A", "Site A")
+TopView(TeB, 880, 240, ColMnB, "B", "Site B")
+
+-- legend and the hexagonal axes a and b
+Circle(GTe, 580, 420, 10, ColTe, ColTeEdge, 1)
+Text(598, 425, "Te above the Mn (z + c/4)", 13, "l", ColText)
+Circle(GTe, 580, 448, 10, 0xFFFFFF, ColTeEdge, 2.5)
+Text(598, 453, "Te below the Mn (z - c/4)", 13, "l", ColText)
+bx, by = 830, 445
+for _, ax in ipairs({{{1,0}, "a"}, {{-1/2, sqrt(3)/2}, "b"}}) do
+  Arrow(GArrows, bx, by, bx + 50*ax[1][1], by - 50*ax[1][2], 0x222222)
+  Text(bx + 56*ax[1][1] + (ax[1][1] > 0 and 2 or -12), by - 56*ax[1][2] + 4, ax[2], 13, "l", ColText)
+end
+Text(560, 500, "Site B is site A turned by 180 degrees about c,", 12, "l", ColNote)
+Text(560, 516, "the same as 60 degrees for the octahedron (C3 about c).", 12, "l", ColNote)
+Text(560, 532, "a = 4.1502 A, c = 6.7193 A, Mn-Te = 2.926 A, bond to c: 54.97 deg.", 12, "l", ColNote)
+
+-- Combine the layers and write the file
+Picture = GEdges + GTe + GArrows + GMn + GText
+file = io.open(ScriptDirectory.."MnTe6_Octahedra.svg", "w")
+file:write(Graphics.ToSVG(Picture,{{"RelativeSize",true}}))
+file:close()
+print("written MnTe6_Octahedra.svg")
