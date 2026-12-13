@@ -1,0 +1,612 @@
+-- 06_Common.Quanty: the Hamiltonian, the time evolution on Lanczos chains, and the drawing of the
+-- animations, used by 06a, 06b and 06c with dofile(ScriptDirectory.."06_Common.Quanty").
+--
+-- The method. We solve the time-dependent Schroedinger equation
+--   I hbar d|psi>/dt = (H - E(t).d) |psi>,
+-- with H the Hamiltonian of the Mn2+ ion, d = T + T^dag the dipole operator and E(t) the electric
+-- field of the light, switched on smoothly at t = 0. The field contains both e^(-I omega t) and
+-- e^(I omega t): no rotating-wave approximation is made. We stay in linear response, so the only
+-- state with configuration 2p6 3d5 is the ground state |g>, and the field moves a small amplitude
+-- into the states with configuration 2p5 3d6. These are not calculated one by one. The field
+-- creates T_x|g>, T_y|g> and T_z|g>, and H moves them through the Krylov space spanned by T|g>,
+-- H T|g>, H^2 T|g>, ... On the block-Lanczos basis of this space H is block tridiagonal, a chain
+-- of blocks of 3 x 3, and the field couples |g> to the first block only. CreateSpectra with the
+-- option Tensor calculates this chain.
+--
+-- On the chain: |psi> = |g> + sum_n c_n |n>, and
+--   I hbar dc/dt = H c - B0 E(t) on the first block,
+--   d = 2 Re <g|T^dag|psi> = 2 Re[ B0^dag c_1 ],
+-- with B0 the first coupling block of the chain, T|g> = |1> B0. The core hole decays (Auger
+-- decay), which we include as an imaginary energy -I Gamma/2 of the states with a core hole.
+--
+-- Everything is calculated in the local frame of the octahedron, with x, y and z along the Mn-Te
+-- bonds. For an octahedron turned by the rotation R the spin and the field are turned to the
+-- local frame with R^T, and the dipole back with R.
+
+Verbosity(0)
+
+-- We define the basis with 6 p-spin-orbitals and 10 d-spin-orbitals
+NF=16
+NB=0
+IndexDn_2p={0,2,4}
+IndexUp_2p={1,3,5}
+IndexDn_3d={6,8,10,12,14}
+IndexUp_3d={7,9,11,13,15}
+Opp3d = AngularMomentumOperators(NF,IndexUp_3d,IndexDn_3d)
+
+-- The crystal field: Oh with x, y and z along the Mn-Te bonds
+-- https://www.quanty.org/physics_chemistry/point_groups/oh/orientation_xyz
+Eeg  = 0.5 * 3/5
+Et2g =-0.5 * 2/5
+AkmOh = {{0, 0, (2/5)*(Eeg) + (3/5)*(Et2g)} ,
+         {4, 0, (21/10)*(Eeg + (-1)*(Et2g))} ,
+         {4,-4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} ,
+         {4, 4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} }
+OppCF = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, AkmOh)
+
+-- The parameters, as in 02_XAS_Tensor and 04_Fundamental_Spectra
+U       =  0.000
+F2dd    = 10.315
+F4dd    =  6.413
+F0dd    = U+(F2dd+F4dd)*2/63
+tenDq   = 0.5
+zeta_2p =  6.846
+Upd     =  0.000
+F2pd    =  6.320
+G1pd    =  4.603
+G3pd    =  2.617
+F0pd    = Upd + G1pd*1/15 + G3pd*3/70
+
+H0 = F0dd*Opp3d.SlaterF[0] + F2dd*Opp3d.SlaterF[2] + F4dd*Opp3d.SlaterF[4] + tenDq * OppCF
+
+-- The dipole operators for x, y and z polarized light
+Akm = {{1,-1,sqrt(1/2)},{1, 1,-sqrt(1/2)}}
+TXASx = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+Akm = {{1,-1,sqrt(1/2)*I},{1, 1,sqrt(1/2)*I}}
+TXASy = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+Akm = {{1,0,1}}
+TXASz = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, IndexUp_2p, IndexDn_2p, Akm)
+
+-- The core-valence interaction. The final-state Hamiltonian is H0 + HCore.
+Oppldots2p = zeta_2p * NewOperator("ldots",NF, IndexUp_2p, IndexDn_2p)
+OppUpd = NewOperator("U", NF, IndexUp_2p, IndexDn_2p, IndexUp_3d, IndexDn_3d, {F0pd,F2pd}, {G1pd,G3pd})
+HCore = OppUpd + Oppldots2p
+Hf = H0 + HCore
+
+-- The parameters of the time-dependent picture:
+-- Gamma, the Lorentzian full width at half maximum of the spectra (eV), as the option Gamma of
+-- CreateSpectra. 0.4 eV is about the lifetime broadening of the Mn 2p3/2 core hole. The core
+-- hole decays as exp(-Gamma t / hbar), and the induced dipole builds up within
+-- hbar/(Gamma/2) = 3.3 fs.
+-- EL3Experiment, the energy of the main L3 peak of Mn2+ in MnTe in experiment (eV); the
+-- calculated spectra are shifted so that their L3 maximum is there. The light then has its real
+-- frequency, about 640 eV / hbar, which matters as the field is not taken in the rotating-wave
+-- approximation.
+-- NTri, the number of blocks of the Lanczos chain. 100 blocks (300 states) are converged for the
+-- 25 fs we look at: 150 blocks give the same dipole, 60 blocks differ by 2E-3.
+-- NFine, the number of time steps per period of the light while the field is switched on.
+Gamma         = 0.4
+EL3Experiment = 639.6
+hbar          = 0.6582119569     -- eV fs
+NTri          = 100
+NFine         = 64
+Emin, Emax, NE = -10, 20, 3000
+SpectraOptions = {{"Emin",Emin}, {"Emax",Emax}, {"NE",NE}, {"Gamma",Gamma}, {"Tensor",true}}
+StartRestrictions = {NF, NB, {"000000 1111111111",5,5},{"111111 0000000000",6,6}}
+
+
+
+------------------------------- Vectors and rotations -------------------------------------------
+
+-- Rotations: active, counterclockwise seen from the tip of the axis
+function Rz(p) return {{math.cos(p),-math.sin(p),0},{math.sin(p),math.cos(p),0},{0,0,1}} end
+function Rx(p) return {{1,0,0},{0,math.cos(p),-math.sin(p)},{0,math.sin(p),math.cos(p)}} end
+function MatMul(M, N)
+  local P = {}
+  for i = 1, 3 do
+    P[i] = {}
+    for j = 1, 3 do P[i][j] = M[i][1]*N[1][j] + M[i][2]*N[2][j] + M[i][3]*N[3][j] end
+  end
+  return P
+end
+-- R v and R^T v; v may be complex
+function Rot(R, v)  return {R[1][1]*v[1]+R[1][2]*v[2]+R[1][3]*v[3], R[2][1]*v[1]+R[2][2]*v[2]+R[2][3]*v[3], R[3][1]*v[1]+R[3][2]*v[2]+R[3][3]*v[3]} end
+function RotT(R, v) return {R[1][1]*v[1]+R[2][1]*v[2]+R[3][1]*v[3], R[1][2]*v[1]+R[2][2]*v[2]+R[3][2]*v[3], R[1][3]*v[1]+R[2][3]*v[2]+R[3][3]*v[3]} end
+Identity3 = {{1,0,0},{0,1,0},{0,0,1}}
+function Dot(u, v)   return u[1]*v[1] + u[2]*v[2] + u[3]*v[3] end
+function Cross(u, v) return {u[2]*v[3]-u[3]*v[2], u[3]*v[1]-u[1]*v[3], u[1]*v[2]-u[2]*v[1]} end
+function Re3(v) return {Complex.Re(v[1]), Complex.Re(v[2]), Complex.Re(v[3])} end
+function Im3(v) return {Complex.Im(v[1]), Complex.Im(v[2]), Complex.Im(v[3])} end
+function Abs(z) return sqrt(Complex.Re(z)^2 + Complex.Im(z)^2) end
+function Conj(z) return Complex.Re(z) - I*Complex.Im(z) end
+
+
+
+------------------------------- The ion: ground state, spectra and chain -----------------------
+
+-- An ion with its spin along the unit vector m (local frame). Without 3d spin-orbit coupling the
+-- ground state of Mn2+ is the six-fold degenerate multiplet with S = 5/2; a small field along -m
+-- selects the state with the spin along m. It changes nothing else, as H0 commutes with the spin.
+-- The conductivity tensor is calculated in full (dense), the chain with the Lanczos method: the
+-- option DenseBorder 0 makes CreateSpectra use it also for this small Hilbert space. Its
+-- energies are relative to the ground state. With TensorOnly true the chain is not calculated.
+function MakeIon(m, TensorOnly)
+  local ion = {m = m}
+  ion.psi = Eigensystem(H0 - 0.001*(m[1]*Opp3d.Sx + m[2]*Opp3d.Sy + m[3]*Opp3d.Sz), StartRestrictions, 1)
+  ion.S = {Complex.Re(ion.psi*Opp3d.Sx*ion.psi), Complex.Re(ion.psi*Opp3d.Sy*ion.psi), Complex.Re(ion.psi*Opp3d.Sz*ion.psi)}
+  ion.Tensor = Spectra.ToTable((CreateSpectra(Hf, {TXASx, TXASy, TXASz}, ion.psi, SpectraOptions)))
+  if TensorOnly then return ion end
+  local opts = {{"Emin",Emin}, {"Emax",Emax}, {"NE",NE}, {"Gamma",Gamma}, {"Tensor",true}, {"DenseBorder",0}, {"NTri",NTri}}
+  local _, G = CreateSpectra(Hf, {TXASx, TXASy, TXASz}, ion.psi, opts)
+  ion.A, ion.B = G[1], G[2]
+  return ion
+end
+
+-- the energy of point n of the spectra (relative to the ground state) and G(omega) as 3 x 3
+function EnergyPoint(ion, n) return Complex.Re(ion.Tensor[1][n][1]) end
+function GMatrix(ion, n)
+  local G = {}
+  for i = 1, 3 do
+    G[i] = {}
+    for j = 1, 3 do G[i][j] = ion.Tensor[3*(i-1)+j][n][2] end
+  end
+  return G
+end
+-- G(omega) in the lab frame for an octahedron turned by R: R G R^T
+function GMatrixLab(ion, n, R)
+  local G, GL = GMatrix(ion, n), {}
+  for i = 1, 3 do
+    GL[i] = {}
+    for j = 1, 3 do
+      local s = 0
+      for k = 1, 3 do for l = 1, 3 do s = s + R[i][k]*G[k][l]*R[j][l] end end
+      GL[i][j] = s
+    end
+  end
+  return GL
+end
+function MatVec3(G, v) return {G[1][1]*v[1]+G[1][2]*v[2]+G[1][3]*v[3], G[2][1]*v[1]+G[2][2]*v[2]+G[2][3]*v[3], G[3][1]*v[1]+G[3][2]*v[2]+G[3][3]*v[3]} end
+-- the absorption -Im[eps^* G eps] for a polarization eps (complex 3-vector)
+function AbsorptionG(G, eps)
+  local v = MatVec3(G, eps)
+  return -Complex.Im(Conj(eps[1])*v[1] + Conj(eps[2])*v[2] + Conj(eps[3])*v[3])
+end
+-- circular polarizations for light along the unit vector k: eps+- = (e1 +- I e2)/sqrt(2), with
+-- e1, e2, k right handed. sigma+ turns counterclockwise seen from the tip of k.
+function Circular(e1, e2)
+  return {sqrt(1/2)*(e1[1]+I*e2[1]), sqrt(1/2)*(e1[2]+I*e2[2]), sqrt(1/2)*(e1[3]+I*e2[3])},
+         {sqrt(1/2)*(e1[1]-I*e2[1]), sqrt(1/2)*(e1[2]-I*e2[2]), sqrt(1/2)*(e1[3]-I*e2[3])}
+end
+
+-- The energy shift: the maximum of the isotropic spectrum, the main L3 peak, goes to
+-- EL3Experiment. The isotropic spectrum depends a little on the direction of the spin with respect
+-- to the octahedron (the rank-4 term of Eq. 4 of RotationsMnTe.pdf has a part proportional to the
+-- unit matrix), so all scripts take the shift for the spin along z.
+function FindEShift(ion)
+  local nPeak, IPeak = 1, 0
+  for n = 1, NE+1 do
+    local G = GMatrix(ion, n)
+    local Iiso = -Complex.Im(G[1][1] + G[2][2] + G[3][3])/3
+    if Iiso > IPeak then nPeak, IPeak = n, Iiso end
+  end
+  return EL3Experiment - EnergyPoint(ion, nPeak), nPeak
+end
+
+-- The chain as a matrix: the diagonal blocks A[n+1] shifted by EShift - I Gamma/2, the blocks
+-- B[n+1] coupling block n and n+1, and B0 = B[1]. A[1] is an offset, which is 0. Both A and B
+-- blocks are Hermitian.
+function ChainMatrix(ion)
+  local A, B = ion.A, ion.B
+  local N = #A - 1
+  local H = {}
+  for i = 1, 3*N do
+    H[i] = {}
+    for j = 1, 3*N do H[i][j] = 0 end
+  end
+  for n = 1, N do
+    for i = 1, 3 do
+      for j = 1, 3 do
+        H[3*(n-1)+i][3*(n-1)+j] = A[n+1][i][j]
+        if n < N then
+          H[3*n+i][3*(n-1)+j] = B[n+1][i][j]
+          H[3*(n-1)+j][3*n+i] = Conj(B[n+1][i][j])
+        end
+      end
+      H[3*(n-1)+i][3*(n-1)+i] = H[3*(n-1)+i][3*(n-1)+i] + EShift - I*Gamma/2
+    end
+  end
+  ion.N  = 3*N
+  ion.H  = Matrix.ToUserdata(H)
+  ion.B0 = B[1]
+end
+
+-- a vector of the chain with the 3-vector v on the first block
+function FirstBlock(ion, v)
+  local c = {}
+  for i = 1, ion.N do c[i] = {0} end
+  for i = 1, 3 do c[i][1] = v[i] end
+  return Matrix.ToUserdata(c)
+end
+function B0Times(ion, v)
+  local B0 = ion.B0
+  return {B0[1][1]*v[1]+B0[1][2]*v[2]+B0[1][3]*v[3], B0[2][1]*v[1]+B0[2][2]*v[2]+B0[2][3]*v[3], B0[3][1]*v[1]+B0[3][2]*v[2]+B0[3][3]*v[3]}
+end
+
+
+
+------------------------------- The time evolution ----------------------------------------------
+
+-- A drive: the ion in the field
+--   E(t) = f(t) Re[ eps exp(-I omega t) ],   E0 = 1,
+-- (eps complex, in the local frame), switched on with f(t) = sin^2(pi t / (2 tau)) during the
+-- first tau = 4 periods, so that the field and its derivative do not jump. In linear response the
+-- dipole is proportional to E0.
+--
+-- Two ways to step in time. While the field is switched on, and when we want to see the dipole
+-- within one period, we use steps dt of 1/NFine of a period:
+--   c(t+dt) = U(dt) c(t) + (I dt/hbar) U(dt/2) [B0 E(t+dt/2) on the first block],
+-- with U(t) = exp(-I H t/hbar). Once the envelope is constant the field is the sum of
+-- exp(-I omega t) eps/2 and exp(+I omega t) eps^*/2, and one period T can be integrated exactly:
+--   c(t+T) = U(T) c(t) + exp(-+I omega t) (H -+ omega)^(-1) (U(T) - 1) s-+,
+-- with s- = -B0 eps/2 and s+ = -B0 eps^*/2 on the first block.
+function MakeDrive(ion, eps, omega)
+  local drv = {ion = ion, eps = eps, omega = omega}
+  drv.Period = 2*math.pi*hbar/omega
+  drv.dt     = drv.Period/NFine
+  drv.NRamp  = 4*NFine
+  local H, One = ion.H, Matrix.Identity(ion.N)
+  drv.Udt = Matrix.Exp((-I*drv.dt/hbar) * H)
+  local Uh = Matrix.Exp((-I*drv.dt/(2*hbar)) * H)
+  drv.P   = {Uh * FirstBlock(ion, B0Times(ion, {1,0,0})), Uh * FirstBlock(ion, B0Times(ion, {0,1,0})), Uh * FirstBlock(ion, B0Times(ion, {0,0,1}))}
+  drv.UT  = Matrix.Exp((-I*drv.Period/hbar) * H)
+  local be = B0Times(ion, eps)
+  local sMinus = FirstBlock(ion, {-be[1]/2, -be[2]/2, -be[3]/2})
+  local bc = B0Times(ion, {Conj(eps[1]), Conj(eps[2]), Conj(eps[3])})
+  local sPlus  = FirstBlock(ion, {-bc[1]/2, -bc[2]/2, -bc[3]/2})
+  drv.wMinus = Matrix.Inverse(H - omega*One) * ((drv.UT - One) * sMinus)
+  drv.wPlus  = Matrix.Inverse(H + omega*One) * ((drv.UT - One) * sPlus)
+  drv.c = FirstBlock(ion, {0,0,0})
+  drv.k = 0      -- the time is k dt
+  return drv
+end
+
+function Envelope(drv, t)
+  local tau = drv.NRamp*drv.dt
+  if t < tau then return math.sin(math.pi*t/(2*tau))^2 end
+  return 1
+end
+-- the field (local frame, real 3-vector) at time t (fs)
+function FieldAt(drv, t)
+  local f, ph = Envelope(drv, t), drv.omega*t/hbar
+  local e, c, s = drv.eps, math.cos(ph), math.sin(ph)
+  -- Re[eps (cos - I sin)] = Re(eps) cos + Im(eps) sin
+  return {f*(Complex.Re(e[1])*c + Complex.Im(e[1])*s), f*(Complex.Re(e[2])*c + Complex.Im(e[2])*s), f*(Complex.Re(e[3])*c + Complex.Im(e[3])*s)}
+end
+function FineStep(drv)
+  local E = FieldAt(drv, (drv.k + 0.5)*drv.dt)
+  local src = E[1]*drv.P[1] + E[2]*drv.P[2] + E[3]*drv.P[3]
+  drv.c = drv.Udt * drv.c + (I*drv.dt/hbar) * src
+  drv.k = drv.k + 1
+end
+function PeriodStep(drv)
+  local ph = drv.omega*drv.k*drv.dt/hbar
+  local em = math.cos(ph) - I*math.sin(ph)
+  drv.c = drv.UT * drv.c + em * drv.wMinus + Conj(em) * drv.wPlus
+  drv.k = drv.k + NFine
+end
+-- advance by n fine steps, with whole periods in one step where the envelope is constant
+function Advance(drv, n)
+  local target = drv.k + n
+  while drv.k < target do
+    if drv.k >= drv.NRamp and target - drv.k >= NFine then PeriodStep(drv) else FineStep(drv) end
+  end
+end
+function Time(drv) return drv.k*drv.dt end
+-- the dipole (local frame): d_j = 2 Re sum_l conj(B0_lj) c_l
+function Dipole(drv)
+  local B0, c, d = drv.ion.B0, drv.c, {}
+  for j = 1, 3 do
+    d[j] = 2*Complex.Re(Conj(B0[1][j])*c[1][1] + Conj(B0[2][j])*c[2][1] + Conj(B0[3][j])*c[3][1])
+  end
+  return d
+end
+-- the dipole during the next period, at NPoints times, without changing the state
+function Trajectory(drv, NPoints)
+  local c0, k0 = drv.c, drv.k
+  local list = {}
+  for p = 1, NPoints do
+    list[p] = Dipole(drv)
+    Advance(drv, NFine/NPoints)
+  end
+  drv.c, drv.k = c0, k0
+  return list
+end
+
+-- The steady state from the conductivity tensor: d(t) = Re[D exp(-I omega t)], D = -G(omega) eps.
+-- Check: run a drive to 25 fs and compare. Two small differences remain: the transient left after
+-- 25 fs, exp(-Gamma t/(2 hbar)) = 5E-4 of the dipole, and the part of the field that rotates as
+-- exp(+I omega t), which G(omega) does not contain: it is off resonance by 2 omega = 1280 eV and
+-- adds about 4E-4 to the dipole, in phase with the field.
+function SteadyDipole(ion, n, eps)
+  local v = MatVec3(GMatrix(ion, n), eps)
+  return {-v[1], -v[2], -v[3]}
+end
+function CheckSteadyState(ion, n, eps, omega, name)
+  local drv = MakeDrive(ion, eps, omega)
+  Advance(drv, NFine*math.floor(25/drv.Period + 0.5))
+  local D, d = SteadyDipole(ion, n, eps), Dipole(drv)
+  local ph = omega*Time(drv)/hbar
+  local dev, size = 0, 0
+  for i = 1, 3 do
+    local ds = Complex.Re(D[i])*math.cos(ph) + Complex.Im(D[i])*math.sin(ph)
+    dev, size = dev + (d[i]-ds)^2, size + Complex.Re(D[i])^2 + Complex.Im(D[i])^2
+  end
+  print(string.format("%s: after 25 fs |d - d(steady state)| / |D| = %.1e", name, sqrt(dev/size)))
+end
+
+-- The stroboscopic frames of an animation. The light oscillates 1.5E17 times per second, so we
+-- show the dipole stroboscopically: frame f is at t = f (NPeriodsPerFrame + 1/32) periods. Over 32
+-- frames the light seems to make one slow oscillation and the dipole one slow turn, in the
+-- direction it really turns. Each frame also holds the true path of the dipole during the next
+-- period. Returns a list of {t, d, path}, local frame.
+function Frames(drv, NFrames, NPeriodsPerFrame)
+  local list = {}
+  for f = 1, NFrames do
+    list[f] = {t = Time(drv), d = Dipole(drv), path = Trajectory(drv, 32)}
+    Advance(drv, NPeriodsPerFrame*NFine + NFine/32)
+  end
+  return list
+end
+
+
+
+------------------------------- Drawing ---------------------------------------------------------
+
+-- We draw on a canvas of W x H units of 1/4 mm, with y down, as on a page: (0,0) is the top left
+-- corner. Graphics positions are fractions of the canvas with y up, and widths, sizes and radii
+-- are fractions of sqrt(width height) of the canvas; Fx, Fy and Fs convert.
+function SetCanvas(w, h)
+  W, H = w, h
+  CanvasOpts = {{"Canvas.Size.X", W/4}, {"Canvas.Size.Y", H/4}}
+end
+function Fx(x) return x/W end
+function Fy(y) return 1 - y/H end
+function Fs(s) return s/sqrt(W*H) end
+Font = "Helvetica"
+ColE, ColD, ColS, ColTe, ColTeEdge, ColMn, ColEdge, ColGrid, ColNote =
+  0x777777, 0xC62828, 0x6A1B9A, 0xD4A017, 0x5D4400, 0x37474F, 0xB0B0B0, 0xDDDDDD, 0x444444
+
+function Line(G, x1, y1, x2, y2, color, width)
+  G.Add({{Fx(x1),Fy(y1)}, {Fx(x2),Fy(y2)}}, {{"Color", color}, {"Line Width", Fs(width)}})
+end
+function Path(G, pts, color, width, close)
+  local list = {}
+  for i, p in ipairs(pts) do list[i] = {Fx(p[1]), Fy(p[2])} end
+  if close then list[#list+1] = list[1] end
+  G.Add(list, {{"Color", color}, {"Line Width", Fs(width)}})
+end
+function Circle(G, x, y, r, fill, edge, width)
+  G.Add({"Arc", {Fx(x),Fy(y)}, Fs(r)}, {{"Color", edge}, {"Fill Color", fill}, {"Close", true}, {"Line Width", Fs(width)}})
+end
+function Arrow(G, x1, y1, x2, y2, color, width)
+  local dx, dy = x2-x1, y2-y1
+  local l = sqrt(dx^2 + dy^2)
+  if l < 1 then return end
+  dx, dy = dx/l, dy/l
+  local h = math.min(14, 0.5*l)
+  Line(G, x1, y1, x2-0.7*h*dx, y2-0.7*h*dy, color, width)
+  G.Add({{Fx(x2),Fy(y2)}, {Fx(x2-h*dx+0.45*h*dy),Fy(y2-h*dy-0.45*h*dx)}, {Fx(x2-h*dx-0.45*h*dy),Fy(y2-h*dy+0.45*h*dx)}},
+        {{"Color", color}, {"Fill Color", color}, {"Close", true}, {"Line Width", Fs(1)}})
+end
+function Text(G, x, y, str, size, align, color)
+  G.Add(str, Fx(x), Fy(y), {{"Size", Fs(size)}, {"Alignment", align or "l"}, {"Color", color or 0x000000}, {"Font", Font}})
+end
+
+-- The perspective view: seen from azimuth 30 degrees and elevation 25 degrees, so that x points
+-- to the front left, y to the right and z up. RV, UV are the screen right and up.
+ViewAz, ViewEl = 30*math.pi/180, 25*math.pi/180
+RV = {-math.sin(ViewAz), math.cos(ViewAz), 0}
+UV = {-math.sin(ViewEl)*math.cos(ViewAz), -math.sin(ViewEl)*math.sin(ViewAz), math.cos(ViewEl)}
+function Project(p, ox, oy, s) return ox + s*Dot(p, RV), oy - s*Dot(p, UV) end
+
+-- A column of the animation: a perspective view of the octahedron with the spin, the field and
+-- the dipole, and two flat views: the x-y plane seen from +z and the x-z plane seen from -y, both
+-- with x to the right. The field is along x. In the flat views the component perpendicular to x
+-- is magnified by Factor[1] (y) and Factor[2] (z) when it is small, as written in the label.
+-- col = {x0 = left edge, title = {lines}, R = rotation of the octahedron or nil, spin = lab unit
+--        vector or nil, Factor = {fy, fz}}
+-- The lengths: a Mn-Te bond is Bond units, a dipole of size DRef is 0.9 Bond in the perspective
+-- view and fills the flat views.
+Bond, DRef, ColWidth = 115, 1.5, 480
+function ColumnStatic(GL, col)
+  local x0 = col.x0
+  local ox, oy = x0 + ColWidth/2, 250
+  for i, line in ipairs(col.title) do Text(GL.Text, ox, 40 + 22*(i-1), line, 17, "c", 0x000000) end
+  if col.R then
+    -- the octahedron: Te at R (+-e_i) Bond, edges between Te that are not opposite
+    local Te = {}
+    for i = 1, 3 do
+      for _, sgn in ipairs({1, -1}) do
+        local e = {0, 0, 0}
+        e[i] = sgn
+        Te[#Te+1] = Rot(col.R, e)
+      end
+    end
+    for a = 1, 6 do
+      for b = a+1, 6 do
+        if Dot(Te[a], Te[b]) > -0.5 then
+          local x1, y1 = Project(Te[a], ox, oy, Bond)
+          local x2, y2 = Project(Te[b], ox, oy, Bond)
+          Line(GL.Edges, x1, y1, x2, y2, ColEdge, 1.2)
+        end
+      end
+    end
+    for _, t in ipairs(Te) do
+      local x, y = Project(t, ox, oy, Bond)
+      Circle(GL.Atoms, x, y, 11, ColTe, ColTeEdge, 1)
+    end
+    Circle(GL.Atoms, ox, oy, 8, ColMn, 0x000000, 1)
+  end
+  -- the lab axes
+  local ax, ay = x0 + 40, oy + 120
+  for _, a in ipairs({{{1,0,0}, "x"}, {{0,1,0}, "y"}, {{0,0,1}, "z"}}) do
+    local x2, y2 = Project(a[1], ax, ay, 32)
+    Arrow(GL.Arrows, ax, ay, x2, y2, 0x222222, 2)
+    Text(GL.Text, x2 + 8*Dot(a[1], RV) + 2, y2 - 8*Dot(a[1], UV) + 5, a[2], 13, "c", 0x222222)
+  end
+  -- the spin
+  if col.spin then
+    local x2, y2 = Project(col.spin, ox, oy, 0.75*Bond)
+    Arrow(GL.Arrows, ox, oy, x2, y2, ColS, 5)
+    Text(GL.Text, x2 + 12, y2 - 6, "S", 16, "l", ColS)
+  end
+  -- the flat views
+  for p, view in ipairs({{"x-y plane, seen from +z", "y"}, {"x-z plane, seen from -y", "z"}}) do
+    local cx, cy, half = x0 + 120 + 240*(p-1), 545, 95
+    Path(GL.Edges, {{cx-half,cy-half},{cx+half,cy-half},{cx+half,cy+half},{cx-half,cy+half}}, ColEdge, 1, true)
+    Line(GL.Edges, cx-half, cy, cx+half, cy, ColGrid, 1)
+    Line(GL.Edges, cx, cy-half, cx, cy+half, ColGrid, 1)
+    Text(GL.Text, cx, cy-half-12, view[1], 13, "c", ColNote)
+    Text(GL.Text, cx+half-4, cy+14, "x", 13, "r", ColNote)
+    local f = col.Factor[p]
+    Text(GL.Text, cx+6, cy-half+16, f == 1 and view[2] or string.format("%s x %g", view[2], f), 13, "l", ColNote)
+  end
+end
+-- the moving parts of a column at one frame: E and d (lab frame), the path of d (lab frame)
+function ColumnFrame(G, col, E, d, path)
+  local x0 = col.x0
+  local ox, oy = x0 + ColWidth/2, 250
+  local sD = 0.9*Bond/DRef
+  local pts = {}
+  for i, p in ipairs(path) do pts[i] = {Project(p, ox, oy, sD)} end
+  Path(G, pts, ColD, 1.2, true)
+  local x2, y2 = Project(E, ox, oy, 0.8*Bond)
+  Arrow(G, ox, oy, x2, y2, ColE, 4)
+  x2, y2 = Project(d, ox, oy, sD)
+  Arrow(G, ox, oy, x2, y2, ColD, 4)
+  for p = 1, 2 do
+    local cx, cy, half = x0 + 120 + 240*(p-1), 545, 95
+    local s, f = half/DRef, col.Factor[p]
+    local pts2 = {}
+    for i, q in ipairs(path) do pts2[i] = {cx + s*q[1], cy - s*f*q[p+1]} end
+    Path(G, pts2, ColD, 1.2, true)
+    Arrow(G, cx, cy, cx + s*E[1]*0.8*DRef, cy, ColE, 3)
+    Arrow(G, cx, cy, cx + s*d[1], cy - s*f*d[p+1], ColD, 3)
+  end
+end
+
+-- the magnification of a component that is small compared to the x component: the largest of
+-- 1, 2, 5, 10, 20, ... with ratio * factor <= 1/2, from the steady state dipole D (lab frame)
+function Magnification(D, i)
+  local r = Abs(D[i]) / Abs(D[1])
+  if r < 1E-8 then return 1 end
+  local f, best = 1, 1
+  for e = 0, 4 do
+    for _, m in ipairs({1, 2, 5}) do
+      f = m*10^e
+      if r*f <= 0.5 then best = f end
+    end
+  end
+  return best
+end
+
+-- Write an animation: one SVG file with the static picture and the frames, of which the browser
+-- shows one at a time with a CSS animation. Static and frames are graphics on the same canvas.
+-- The picture fills the browser window but keeps its shape (preserveAspectRatio "meet" instead of
+-- the "none" that ToSVG writes).
+function WriteAnimation(name, Static, FrameGraphics, SecondsPerFrame)
+  local head, body = Graphics.ToSVG(Static, {{"RelativeSize",true}}):match("^(.-<svg[^>]*>)(.*)</svg>%s*$")
+  head = head:gsub('preserveAspectRatio="none"', 'preserveAspectRatio="xMidYMid meet"')
+  local N = #FrameGraphics
+  local out = {head}
+  out[#out+1] = string.format("<style>.f{visibility:hidden;animation:show %.2fs step-end infinite}"..
+                              "@keyframes show{0%%{visibility:visible}%.4f%%{visibility:hidden}100%%{visibility:hidden}}</style>\n",
+                              N*SecondsPerFrame, 100/N)
+  out[#out+1] = body
+  for f, G in ipairs(FrameGraphics) do
+    local inner = Graphics.ToSVG(G, {{"RelativeSize",true}}):match("^.-<svg[^>]*>(.*)</svg>%s*$")
+    out[#out+1] = string.format('<g class="f" style="animation-delay:%.2fs">\n', (f-1)*SecondsPerFrame)
+    out[#out+1] = inner
+    out[#out+1] = "</g>\n"
+  end
+  out[#out+1] = "</svg>\n"
+  local file = assert(io.open(ScriptDirectory..name, "w"))
+  file:write(table.concat(out))
+  file:close()
+end
+
+-- Build an animation of the columns. Each column has a list of frames (lab frame) from Frames;
+-- E is the field in the lab frame at time t. All columns have the same times.
+function Animate(name, columns, Field, notes)
+  SetCanvas(ColWidth*#columns, 690 + 20*#notes)
+  local GL = {Edges = Graphics.New(CanvasOpts), Atoms = Graphics.New(CanvasOpts), Arrows = Graphics.New(CanvasOpts), Text = Graphics.New(CanvasOpts)}
+  for _, col in ipairs(columns) do ColumnStatic(GL, col) end
+  for i, line in ipairs(notes) do Text(GL.Text, 20, 680 + 20*(i-1), line, 13, "l", ColNote) end
+  local Static = GL.Edges + GL.Atoms + GL.Arrows + GL.Text
+  local FrameGraphics = {}
+  for f = 1, #columns[1].frames do
+    local G = Graphics.New(CanvasOpts)
+    local t = columns[1].frames[f].t
+    local E = Field(t)
+    for _, col in ipairs(columns) do
+      local fr = col.frames[f]
+      ColumnFrame(G, col, E, fr.d, fr.path)
+    end
+    Text(G, W - 20, 680, string.format("t = %5.2f fs", t), 15, "r", 0x000000)
+    FrameGraphics[f] = G
+  end
+  WriteAnimation(name, Static, FrameGraphics, 0.1)
+end
+
+-- frames (local frame) turned to the lab frame with R, and the average of two lists of frames
+function FramesToLab(list, R)
+  local out = {}
+  for f, fr in ipairs(list) do
+    local path = {}
+    for i, p in ipairs(fr.path) do path[i] = Rot(R, p) end
+    out[f] = {t = fr.t, d = Rot(R, fr.d), path = path}
+  end
+  return out
+end
+function AverageFrames(a, b)
+  local out = {}
+  for f = 1, #a do
+    local path = {}
+    for i = 1, #a[f].path do
+      local p, q = a[f].path[i], b[f].path[i]
+      path[i] = {(p[1]+q[1])/2, (p[2]+q[2])/2, (p[3]+q[3])/2}
+    end
+    local p, q = a[f].d, b[f].d
+    out[f] = {t = a[f].t, d = {(p[1]+q[1])/2, (p[2]+q[2])/2, (p[3]+q[3])/2}, path = path}
+  end
+  return out
+end
+
+-- The rotation of the dipole: during one period d(t) = Re(D) cos(omega t) + Im(D) sin(omega t)
+-- goes around an ellipse in the plane of Re(D) and Im(D). The vector Re(D) x Im(D) is
+-- perpendicular to that plane, points along the axis about which d turns counterclockwise, and
+-- its size is the area of the ellipse divided by pi.
+function RotationVector(D) return Cross(Re3(D), Im3(D)) end
+
+-- the plot helpers of the static figures
+function SavePlot(pl, name)
+  local file = assert(io.open(ScriptDirectory..name, "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+end
+XLM, XRM, YLM, YRM = 0.12, 0.03, 0.12, 0.03
+function Legend(pl, entries)
+  for i, entry in ipairs(entries) do
+    local x, y = 1-XRM-0.03, 1-YRM-0.05*i
+    pl.Add({{x-0.06,y},{x,y}}, {{"Color",entry[2]},{"Line Width",0.004}})
+    pl.Add(entry[1], x-0.07, y-0.01, {{"Size",0.03},{"Alignment","r"}})
+  end
+end
+function Style(color, width) return {{"LineWidth",width or 0.004},{"LineColor",color}} end
+function Frame(x0, x1, dx, y0, y1, dy, xlabel, ylabel, yformat)
+  return {{"Xmin",x0},{"Xmax",x1},{"FirstXTick",x0},{"dXTick",dx},{"NMinorXTick",4},
+          {"Ymin",y0},{"Ymax",y1},{"FirstYTick",y0},{"dYTick",dy},{"NMinorYTick",0},
+          {"XLMargin",XLM},{"XRMargin",XRM},{"YLMargin",YLM},{"YRMargin",YRM},
+          {"YAxis",x0-1},{"XFormat","%g"},{"YFormat",yformat or "%.1f"},
+          {"XLabel",xlabel},{"YLabel",ylabel}}
+end

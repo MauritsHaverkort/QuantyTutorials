@@ -1,0 +1,220 @@
+-- What happens in time when x-rays are absorbed by Mn2+? The oscillating electric field of the
+-- light induces an oscillating dipole moment on the Mn ion. The absorbed power is the work the
+-- field does on this dipole: it is largest when the induced dipole lags the field by a quarter
+-- period. In a magnet the induced dipole does not simply follow the field: it turns, in a
+-- direction set by the spin. This turning is the XMCD.
+--
+-- This first script uses one MnTe6 octahedron in cubic (Oh) symmetry, with x, y and z along the
+-- Mn-Te bonds, so z is a four-fold (C4) axis, and the spin along z. There is no 3d spin-orbit
+-- coupling and no exchange field in the final state, as in 04_Fundamental_Spectra.
+--
+-- 1. The spectra for circularly polarized light along z, sigma+ and sigma-, and the photon energy
+--    where the XMCD is largest.
+-- 2. The dipole induced by sigma+ and sigma- light after it is switched on: it starts at zero,
+--    grows linearly, and reaches the steady state within a few fs.
+-- 3. An animation for light polarized along x. The dipole oscillates along x, but also along y:
+--    it turns in the x-y plane, the way the spin can absorb. With the spin along -z it turns the
+--    other way. In a classical picture this is a Lorentz force on the electron: the field moves
+--    it along x and the force pushes it along y. Here the force comes from the Pauli principle
+--    (the spin-up 3d shell is full, so the excited electron has spin down) and the spin-orbit
+--    coupling of the 2p core hole, which turns this spin selection into a preference for one
+--    direction of orbital motion.
+--
+-- 06_Common.Quanty holds the Hamiltonian, the time evolution on Lanczos chains and the drawing;
+-- it explains the method.
+
+dofile(ScriptDirectory.."06_Common.Quanty")
+
+
+
+------------------------------- Step 1: the spectra and the photon energy ------------------------
+
+IonUp = MakeIon({0, 0, 1})
+print(string.format("Ground state, spin up: <S> = (%.4f, %.4f, %.4f)", IonUp.S[1], IonUp.S[2], IonUp.S[3]))
+EShift, nPeak = FindEShift(IonUp)
+ChainMatrix(IonUp)
+
+-- light along z: sigma+ raises m by one, sigma- lowers it, as in 02_XAS_Tensor
+EpsPlus, EpsMinus = Circular({1,0,0}, {0,1,0})
+EGrid, IPlus, IMinus = {}, {}, {}
+for n = 1, NE+1 do
+  local G = GMatrix(IonUp, n)
+  EGrid[n], IPlus[n], IMinus[n] = EnergyPoint(IonUp, n) + EShift, AbsorptionG(G, EpsPlus), AbsorptionG(G, EpsMinus)
+end
+nXMCD, XMCDMax = 1, 0
+for n = 1, #EGrid do
+  if math.abs(IPlus[n] - IMinus[n]) > XMCDMax then nXMCD, XMCDMax = n, math.abs(IPlus[n] - IMinus[n]) end
+end
+omega = EGrid[nXMCD]
+print(string.format("Energy shift %.3f eV. Largest XMCD at %.2f eV: I+ = %.4f, I- = %.4f, (I+ - I-)/(I+ + I-) = %.3f",
+                    EShift, omega, IPlus[nXMCD], IMinus[nXMCD], (IPlus[nXMCD]-IMinus[nXMCD])/(IPlus[nXMCD]+IMinus[nXMCD])))
+
+
+
+---------------------- Step 2: the induced dipole after the field is switch-on -------------------
+
+-- Run(eps, NPeriodFine, TEnd): the dipole after every fine step for the first NPeriodFine periods,
+-- and after every period until TEnd (fs). With each dipole the absorption rate
+-- A = 2 d.Re[I eps exp(-I omega t)], the power the ion takes from the field (in units of omega E0);
+-- in the steady state A is the absorption of the spectra. The field a quarter period earlier is
+-- Re[I eps exp(-I omega t)], of length 1/sqrt(2), so A/sqrt(2) = d_lag is the component of the
+-- dipole along the field a quarter period earlier.
+function DLag(drv, d)
+  local ph = omega*Time(drv)/hbar
+  local z = I*(math.cos(ph) - I*math.sin(ph))
+  local s = 0
+  for i = 1, 3 do s = s + d[i]*Complex.Re(drv.eps[i]*z) end
+  return 2*s
+end
+function Run(eps, NPeriodFine, TEnd)
+  local drv = MakeDrive(IonUp, eps, omega)
+  local function Record(list)
+    local d = Dipole(drv)
+    list[#list+1] = {Time(drv), d[1], d[2], DLag(drv, d)}
+  end
+  local Fine, Coarse = {}, {}
+  Record(Fine) Record(Coarse)
+  for k = 1, NPeriodFine*NFine do
+    Advance(drv, 1)
+    Record(Fine)
+    if k % NFine == 0 then Record(Coarse) end
+  end
+  while Time(drv) < TEnd - drv.Period/2 do
+    Advance(drv, NFine)
+    Record(Coarse)
+  end
+  return Fine, Coarse, drv
+end
+NPeriodFine, TEnd = 20, 25
+TimeStart("sigma+ and sigma-")
+FinePlus,  CoarsePlus  = Run(EpsPlus,  NPeriodFine, TEnd)
+FineMinus, CoarseMinus = Run(EpsMinus, NPeriodFine, TEnd)
+TimeEnd("sigma+ and sigma-")
+
+-- Check 1: steps of one period agree with fine steps. Fine steps for the switch-on only (4
+-- periods), then steps of one period, compared after 20 periods.
+for _, entry in ipairs({{"sigma+", EpsPlus, FinePlus}, {"sigma-", EpsMinus, FineMinus}}) do
+  local drv = MakeDrive(IonUp, entry[2], omega)
+  Advance(drv, NPeriodFine*NFine)
+  local d, ref = Dipole(drv), entry[3][#entry[3]]
+  print(string.format("Check 1, %s: d after 20 periods with fine steps (%.8f, %.8f), with steps of one period (%.8f, %.8f)",
+                      entry[1], ref[2], ref[3], d[1], d[2]))
+end
+-- Check 2: the steady state agrees with the conductivity tensor
+CheckSteadyState(IonUp, nXMCD, EpsPlus,  omega, "Check 2, sigma+")
+CheckSteadyState(IonUp, nXMCD, EpsMinus, omega, "Check 2, sigma-")
+print(string.format("Absorption rate A after 25 fs: %.5f (sigma+), %.5f (sigma-); absorption %.5f, %.5f",
+                    CoarsePlus[#CoarsePlus][4], CoarseMinus[#CoarseMinus][4], IPlus[nXMCD], IMinus[nXMCD]))
+
+
+
+------------------------------- Step 3: linear polarization, spin up and spin down -------------
+
+-- The field along x is the sum of sigma+ and sigma-. The steady-state dipole D = -G(omega) x has
+-- a y component as large as 0.7 of its x component, 90 degrees out of phase: the dipole goes
+-- around an ellipse in the x-y plane. RotationVector gives the axis about which it turns
+-- counterclockwise.
+IonDown = MakeIon({0, 0, -1})
+ChainMatrix(IonDown)
+Ex = {1, 0, 0}
+for _, entry in ipairs({{"spin up", IonUp}, {"spin down", IonDown}}) do
+  local D = SteadyDipole(entry[2], nXMCD, Ex)
+  local g = RotationVector(D)
+  print(string.format("%-9s: D = (%.4f%+.4fi, %.4f%+.4fi, %.4f%+.4fi), Re D x Im D = (%.4f, %.4f, %.4f)", entry[1],
+                      Complex.Re(D[1]), Complex.Im(D[1]), Complex.Re(D[2]), Complex.Im(D[2]), Complex.Re(D[3]), Complex.Im(D[3]), g[1], g[2], g[3]))
+end
+CheckSteadyState(IonDown, nXMCD, Ex, omega, "Check 3, spin down, field along x")
+
+TimeStart("Animation")
+NFrames, NPeriodsPerFrame = 120, 15
+Columns = {}
+for c, entry in ipairs({{"spin along +z", IonUp, {0,0,1}}, {"spin along -z", IonDown, {0,0,-1}}}) do
+  local drv = MakeDrive(entry[2], Ex, omega)
+  local D = SteadyDipole(entry[2], nXMCD, Ex)
+  Columns[c] = {x0 = ColWidth*(c-1), title = {entry[1], "light polarized along x"}, R = Identity3, spin = entry[3],
+                Factor = {Magnification(D, 2), Magnification(D, 3)},
+                frames = FramesToLab(Frames(drv, NFrames, NPeriodsPerFrame), Identity3)}
+  FieldDrive = drv
+end
+Animate("06a_Animation_Spin_Up_Down.svg", Columns,
+        function(t) return FieldAt(FieldDrive, t) end,
+        {string.format("Grey: the electric field along x; red: the induced dipole and its path during one period. Photon energy %.2f eV.", omega),
+         string.format("Stroboscopic: the frames are %d 1/32 periods (%.0f as) apart, so the light seems to oscillate slowly.", NPeriodsPerFrame, 1000*(NPeriodsPerFrame + 1/32)*FieldDrive.Period)})
+TimeEnd("Animation")
+
+
+
+------------------------------- Step 4: plots ---------------------------------------------------
+
+-- Figure 1: sigma+, sigma- and the XMCD on the experimental energy scale, with a line at the
+-- photon energy of the time-dependent calculation.
+Plus, Minus, XMCD = {}, {}, {}
+YTop, YBottom = 0, 0
+for n, E in ipairs(EGrid) do
+  if E >= 632 and E <= 662 then
+    Plus[#Plus+1]   = {E, IPlus[n]}
+    Minus[#Minus+1] = {E, IMinus[n]}
+    XMCD[#XMCD+1]   = {E, IPlus[n] - IMinus[n]}
+    YTop    = math.max(YTop, IPlus[n], IMinus[n])
+    YBottom = math.min(YBottom, IPlus[n] - IMinus[n])
+  end
+end
+YTop, YBottom = math.ceil(2.4*YTop)/2, math.floor(2.2*YBottom)/2
+pl = Graphics.Plot({Plus, Minus, XMCD}, {{"plotRe",true},{"plotIm",false},
+                   {"LineStyle",{Style(0xCC0000), Style(0x0000CC), Style(0x000000)}},
+                   {"Frame",Frame(632, 662, 5, YBottom, YTop, 0.5, "photon energy (eV)", "absorption (arb. units)")}})
+xPage = XLM + (omega - 632)/30 * (1-XLM-XRM)
+pl.Add({{xPage, YLM}, {xPage, 1-YRM}}, {{"Color",0x999999},{"Line Width",0.002}})
+Legend(pl, {{"σ+", 0xCC0000}, {"σ-", 0x0000CC}, {"XMCD σ+ - σ-", 0x000000}})
+pl.Add(string.format("spin along z (C4), light along z, Γ = %.1f eV (FWHM)", Gamma), XLM+0.02, 1-YRM-0.05, {{"Size",0.025},{"Alignment","l"}})
+SavePlot(pl, "06a_XAS_XMCD.svg")
+
+-- Figure 2: the first 20 periods after the light is switched on. The x components of the field
+-- (scaled) and of the induced dipole for sigma+ and sigma-. The dipole starts at zero and its
+-- amplitude grows linearly in time. In these first attoseconds the dipole is almost the same for
+-- both helicities: the spin has not had the time to act.
+ExPlot, DxPlus, DxMinus = {}, {}, {}
+DMax = 0
+for k, entry in ipairs(FinePlus) do DMax = math.max(DMax, math.abs(entry[2]), math.abs(FineMinus[k][2])) end
+for k, entry in ipairs(FinePlus) do
+  local t = entry[1]
+  local f, ph = (t < 4*FieldDrive.Period) and math.sin(math.pi*t/(8*FieldDrive.Period))^2 or 1, omega*t/hbar
+  ExPlot[k]  = {1000*t, f*math.cos(ph)*DMax}
+  DxPlus[k]  = {1000*t, entry[2]}
+  DxMinus[k] = {1000*t, FineMinus[k][2]}
+end
+DTop = math.ceil(40*DMax)/20
+pl = Graphics.Plot({ExPlot, DxPlus, DxMinus}, {{"plotRe",true},{"plotIm",false},{"PlotPoints",2000},
+                   {"LineStyle",{Style(0x999999, 0.003), Style(0xCC0000, 0.003), Style(0x0000CC, 0.003)}},
+                   {"Frame",Frame(0, 130, 20, -DTop, DTop, 0.05, "time after switching on the light (as)", "x component", "%.2f")}})
+Legend(pl, {{"field E_x (scaled)", 0x999999}, {"dipole d_x, σ+", 0xCC0000}, {"dipole d_x, σ-", 0x0000CC}})
+SavePlot(pl, "06a_Dipole_Switch_On.svg")
+
+-- Figure 3: during 25 fs, the size of the dipole, |d|, and its component a quarter period behind
+-- the field, d_lag = A/sqrt(2), which gives the power the ion takes from the field. |d| is the same
+-- for the whole period, as d turns with the field. d_lag goes to the absorption of the spectra at
+-- the photon energy divided by sqrt(2) (thin lines). For sigma- the light is in resonance and
+-- the dipole lags the field by almost exactly a quarter period: the two curves coincide.
+LagPlus, LagMinus, SizePlus, SizeMinus = {}, {}, {}, {}
+ATop = 0
+for k, entry in ipairs(CoarsePlus) do
+  local m = CoarseMinus[k]
+  LagPlus[k]   = {entry[1], entry[4]/sqrt(2)}
+  LagMinus[k]  = {m[1], m[4]/sqrt(2)}
+  SizePlus[k]  = {entry[1], sqrt(entry[2]^2 + entry[3]^2)}
+  SizeMinus[k] = {m[1], sqrt(m[2]^2 + m[3]^2)}
+  ATop = math.max(ATop, LagPlus[k][2], LagMinus[k][2], SizePlus[k][2], SizeMinus[k][2])
+end
+ATop = math.ceil(2.8*ATop)/2
+pl = Graphics.Plot({{{0, IPlus[nXMCD]/sqrt(2)}, {TEnd, IPlus[nXMCD]/sqrt(2)}}, {{0, IMinus[nXMCD]/sqrt(2)}, {TEnd, IMinus[nXMCD]/sqrt(2)}},
+                    SizePlus, SizeMinus, LagPlus, LagMinus},
+                   {{"plotRe",true},{"plotIm",false},
+                    {"LineStyle",{Style(0xCC0000, 0.001), Style(0x0000CC, 0.001),
+                                  Style(0xFF9999, 0.006), Style(0x9999FF, 0.006),
+                                  Style(0xCC0000), Style(0x0000CC)}},
+                    {"Frame",Frame(0, TEnd, 5, 0, ATop, 0.5, "time after switching on the light (fs)", "dipole (E0 = 1)")}})
+Legend(pl, {{"d_lag, σ+", 0xCC0000}, {"d_lag, σ-", 0x0000CC}, {"|d|, σ+", 0xFF9999}, {"|d|, σ-", 0x9999FF}})
+pl.Add(string.format("photon energy %.2f eV", omega), 1-XRM-0.03, YLM+0.04, {{"Size",0.025},{"Alignment","r"}})
+SavePlot(pl, "06a_Dipole_Build_Up.svg")
+
+TimePrint()

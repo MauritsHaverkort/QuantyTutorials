@@ -1,0 +1,116 @@
+-- The spin along y and the light polarized along x: the induced dipole turns in the x-z plane,
+-- perpendicular to the spin, as in 06a. Now we turn the octahedron about x by an angle alpha.
+-- The spin stays along y and the field along x, but in the frame of the octahedron the spin
+-- turns in its local y-z plane, away from the four-fold axis.
+--
+-- In a sphere (rank 1 of the conductivity tensor, Eq. 1 of RotationsMnTe.pdf in
+-- 05_XAS_From_Fundamental_Spectra) the dipole would keep turning in the plane perpendicular to the
+-- spin. The octahedron adds a force that depends on the direction of the motion with respect to
+-- the Mn-Te bonds: the terms of rank 3 and 5 of the tensor, s3, s5a and s5b. They turn the axis
+-- of the rotation away from the spin, within the y-z plane, so the dipole also turns in the x-y
+-- plane: XMCD for light along z, perpendicular to the spin. For the spin m = (0, cos alpha,
+-- -sin alpha) in the local frame the component of the rank-3 and rank-5 vectors perpendicular to
+-- m is proportional to sin(4 alpha): it vanishes with the spin along a four-fold axis (alpha = 0,
+-- 90 degrees) or a two-fold axis (alpha = 45 degrees) of the octahedron, and is largest at 22.5
+-- degrees.
+--
+-- 1. The XMCD for light along z and along y as a function of alpha, and a check that the XMCD
+--    along z is proportional to sin(4 alpha).
+-- 2. An animation for alpha = 0 and 22.5 degrees.
+--
+-- 06_Common.Quanty holds the Hamiltonian, the time evolution on Lanczos chains and the drawing;
+-- it explains the method.
+
+dofile(ScriptDirectory.."06_Common.Quanty")
+
+SpinLab = {0, 1, 0}
+Ex = {1, 0, 0}
+-- light along z: e1 = x, e2 = y; light along y: e1 = z, e2 = x
+EpsZPlus, EpsZMinus = Circular({1,0,0}, {0,1,0})
+EpsYPlus, EpsYMinus = Circular({0,0,1}, {1,0,0})
+
+
+
+------------------------------- Step 1: the photon energy and the XMCD as a function of alpha ---
+
+-- alpha = 0: the photon energy where the XMCD along the spin (light along y) is largest. By
+-- symmetry it is the energy of 06a.
+Ion0 = MakeIon(RotT(Rx(0), SpinLab))
+EShift = FindEShift(MakeIon({0, 0, 1}, true))
+nXMCD, XMCDMax = 1, 0
+for n = 1, NE+1 do
+  local G = GMatrix(Ion0, n)
+  local x = AbsorptionG(G, EpsYPlus) - AbsorptionG(G, EpsYMinus)
+  if math.abs(x) > XMCDMax then nXMCD, XMCDMax = n, math.abs(x) end
+end
+omega = EnergyPoint(Ion0, nXMCD) + EShift
+print(string.format("Energy shift %.3f eV, photon energy %.2f eV", EShift, omega))
+
+-- XMCD along z and along y at the photon energy, for alpha from 0 to 90 degrees
+Scan = {}
+print(" alpha   XMCD along y   XMCD along z   XMCD along z / sin(4 alpha)")
+for a = 0, 90, 5 do
+  local R = Rx(a*math.pi/180)
+  local ion = MakeIon(RotT(R, SpinLab), true)
+  local G = GMatrixLab(ion, nXMCD, R)
+  local xy = AbsorptionG(G, EpsYPlus) - AbsorptionG(G, EpsYMinus)
+  local xz = AbsorptionG(G, EpsZPlus) - AbsorptionG(G, EpsZMinus)
+  local s4 = math.sin(4*a*math.pi/180)
+  Scan[#Scan+1] = {a, xy, xz}
+  if math.abs(s4) > 0.1 then
+    print(string.format("%5.1f   %12.6f   %12.6f   %12.6f", a, xy, xz, xz/s4))
+  else
+    print(string.format("%5.1f   %12.6f   %12.6f", a, xy, xz))
+  end
+end
+
+
+
+------------------------------- Step 2: the animation -------------------------------------------
+
+TimeStart("Animation")
+NFrames, NPeriodsPerFrame = 120, 15
+Columns = {}
+for c, a in ipairs({0, 22.5}) do
+  local R = Rx(a*math.pi/180)
+  local ion = MakeIon(RotT(R, SpinLab))
+  ChainMatrix(ion)
+  local drv = MakeDrive(ion, RotT(R, Ex), omega)
+  local D = Rot(R, SteadyDipole(ion, nXMCD, RotT(R, Ex)))
+  local g = RotationVector(D)
+  print(string.format("alpha = %4.1f: D = (%.4f%+.4fi, %.4f%+.4fi, %.4f%+.4fi), Re D x Im D = (%.4f, %.4f, %.4f)", a,
+                      Complex.Re(D[1]), Complex.Im(D[1]), Complex.Re(D[2]), Complex.Im(D[2]), Complex.Re(D[3]), Complex.Im(D[3]), g[1], g[2], g[3]))
+  CheckSteadyState(ion, nXMCD, RotT(R, Ex), omega, string.format("Check, alpha = %4.1f", a))
+  Columns[c] = {x0 = ColWidth*(c-1), title = {"spin along y, light polarized along x", string.format("octahedron turned by %g degrees about x", a)},
+                R = R, spin = SpinLab, Factor = {Magnification(D, 2), Magnification(D, 3)},
+                frames = FramesToLab(Frames(drv, NFrames, NPeriodsPerFrame), R)}
+  FieldDrive, FieldR = drv, R
+end
+Animate("06b_Animation_Rotated_About_x.svg", Columns,
+        function(t) return Rot(FieldR, FieldAt(FieldDrive, t)) end,
+        {string.format("Grey: the electric field along x; red: the induced dipole and its path during one period. Photon energy %.2f eV.", omega),
+         string.format("Stroboscopic: the frames are %d 1/32 periods (%.0f as) apart, so the light seems to oscillate slowly.", NPeriodsPerFrame, 1000*(NPeriodsPerFrame + 1/32)*FieldDrive.Period)})
+TimeEnd("Animation")
+
+
+
+------------------------------- Step 3: plot ----------------------------------------------------
+
+-- The XMCD for light along y (along the spin) and along z (perpendicular to the spin) as a
+-- function of the angle by which the octahedron is turned about x. The XMCD along z is drawn 20
+-- times larger.
+PY, PZ = {}, {}
+YTop, YBottom = 0, 0
+for i, s in ipairs(Scan) do
+  PY[i], PZ[i] = {s[1], s[2]}, {s[1], 20*s[3]}
+  YTop, YBottom = math.max(YTop, s[2], 20*s[3]), math.min(YBottom, s[2], 20*s[3])
+end
+YTop, YBottom = math.ceil(2.4*YTop)/2, math.floor(2.4*YBottom)/2
+pl = Graphics.Plot({{{0,0},{90,0}}, PY, PZ}, {{"plotRe",true},{"plotIm",false},
+                   {"LineStyle",{Style(0x999999, 0.001), Style(0x0000CC), Style(0xCC0000)}},
+                   {"Frame",Frame(0, 90, 15, YBottom, YTop, 0.5, "angle of the octahedron about x (degrees)", "XMCD σ+ - σ- (arb. units)")}})
+Legend(pl, {{"light along y (along the spin)", 0x0000CC}, {"light along z, x 20", 0xCC0000}})
+pl.Add(string.format("spin along y, photon energy %.2f eV", omega), XLM+0.02, YLM+0.04, {{"Size",0.025},{"Alignment","l"}})
+SavePlot(pl, "06b_XMCD_vs_Angle.svg")
+
+TimePrint()
