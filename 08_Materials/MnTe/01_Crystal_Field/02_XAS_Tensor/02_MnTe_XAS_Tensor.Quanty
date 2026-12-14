@@ -1,38 +1,12 @@
 Verbosity(0)
 
--- This example calculates the ground-state of the Mn ions in hexagonal MnTe.
--- In hexagonal MnTe all Mn ions are crystolographically the same. Just not by
--- a simple translation, but by a translation + mirror inversion x,y,z -> -x,-y,z+1/2
--- You can find the crystal structure in the cif file HexagonalMnTe.cif in the
--- folder on MnTe.
--- We will here work in global coordinates and do two seperte calculations
--- We follow the coordinate definition of the cif file. 
--- In lattice units of 4.1502 Angstrom we have
--- a = {1,         0,        0}
--- b = {sqrt(1/4), sqrt(3/4),0}
---
--- For the botom layer we find a Mn atom at {0,0,0}
--- it has 3 O-atoms at z=-1/4 c and x/y relative coordinates
--- { 0,         -1}
--- { sqrt(3/4), sqrt(1/4)}
--- {-sqrt(3/4), sqrt(1/4)}
--- it has 3 O-atoms at z=+1/4 c and x/y relative coordinates
--- { 0,         +1}
--- {-sqrt(3/4),-sqrt(1/4)}
--- { sqrt(3/4),-sqrt(1/4)}
---
--- For the middle layer we find a Mn atom at {0,0,1/2}
--- it has 3 O-atoms at z=+1/4 c and x/y relative coordinates
--- { 0,         +1}
--- {-sqrt(3/4),-sqrt(1/4)}
--- { sqrt(3/4),-sqrt(1/4)}
--- it has 3 O-atoms at z=+3/4 c and x/y relative coordinates
--- { 0,         -1}
--- { sqrt(3/4), sqrt(1/4)}
--- {-sqrt(3/4), sqrt(1/4)}
+-- This example calculates the XAS of MnTe. We use the same settings as we did for the
+-- ground-state (see example 01). We have two sites related by a translation and rotation
+-- (or translation and mirror symmetry) and do two calculations
+-- We work in global coordinates, defined in example 01.
 --
 
--- We define the basis with 10 d-spin-orbitals
+-- We define the basis with 10 d-spin-orbitals and 6 p-spin-orbitals
 NF=16
 NB=0
 IndexDn_2p={0,2,4}
@@ -49,8 +23,8 @@ Opp3d = AngularMomentumOperators(NF,IndexUp_3d,IndexDn_3d)
 -- We define the same Cubic Hamiltonian for the two sites, but mirrored
 -- Both Mn atoms will be represented in Oh point-group
 -- https://www.quanty.org/physics_chemistry/point_groups/oh
-Eeg  = 0.5 * 3/5
-Et2g =-0.5 * 2/5
+Eeg  = 3/5
+Et2g =-2/5
 -- albeit with different orientations
 -- for the middle layer we take the settings
 -- 0 sqrt(2) -1
@@ -76,12 +50,13 @@ U       =  0.000
 F2dd    = 10.315 
 F4dd    =  6.413
 zeta_3d =  0.040 * 0 -- we can set the 3d spin-orbit coupling to zero to find the origin 
-                     -- of the non-zero xy element in the conductivety tensor
+                     -- of the non-zero xy element in the conductivity tensor
 F0dd    = U+(F2dd+F4dd)*2/63
-tenDq   = 0.5
--- The magnetic moment orders in the a+b direction with a low temperature exchange field
--- of the order of 15 meV in the a-b direction with a+b // {sqrt(3/4),-sqrt(1/4), 0}
+tenDq   = 0.25
+-- The magnetic moment orders in the a-b direction with a low temperature exchange field
+-- of the order of 15 meV in the a-b direction with a-b // {sqrt(3/4),-sqrt(1/4), 0}
 -- https://journals.aps.org/prb/abstract/10.1103/PhysRevB.73.104403
+-- https://journals.aps.org/prb/abstract/10.1103/PhysRevB.96.214418
 Hex     = 0.015
 -- parameters for the core states
 zeta_2p =  6.846
@@ -96,7 +71,7 @@ HamiltonianSpherial = F0dd*Opp3d.SlaterF[0] + F2dd*Opp3d.SlaterF[2] + F4dd*Opp3d
 HamiltonianA =  HamiltonianSpherial + tenDq * OppCFA + Hex * (sqrt(3/4) * Opp3d.Sx - sqrt(1/4) * Opp3d.Sy)
 HamiltonianB =  HamiltonianSpherial + tenDq * OppCFB - Hex * (sqrt(3/4) * Opp3d.Sx - sqrt(1/4) * Opp3d.Sy)
  
--- we now can create the lowest Npsi eigenstates:
+-- we now can create the ground-state:
 Npsi=1;
 StartRestrictions = {NF, NB, {"000000 1111111111",5,5},{"111111 0000000000",6,6}};
 psiA = Eigensystem(HamiltonianA , StartRestrictions, Npsi);
@@ -104,7 +79,7 @@ psiB = Eigensystem(HamiltonianB , StartRestrictions, Npsi);
 
 -- In order to get some information on these eigenstates it is good to plot expectation values
 -- We first define a list of all the operators we would like to calculate the expectation value of
-Options = {{"colWidth",10},{"printSigma",true},{"sortByEnergy",true},{"zero",1E-9}}
+Options = {{"colWidth",10},{"printSigma",true},{"sortByEnergy",true},{"zero",1E-13}}
 oppList={Opp3d.Ssqr, Opp3d.Lsqr, Opp3d.Jsqr, Opp3d.Sx, Opp3d.Lx, Opp3d.Sy, Opp3d.Ly, Opp3d.Sz, Opp3d.Lz, Opp3d.ldots};
 
 print("Atom A")
@@ -150,6 +125,26 @@ io.put(ScriptDirectory.."XAS_Tensor_Data", "XASSpectraB")
 
 -- We plot the conductivity tensor with Graphics.Plot, the plotting function of Quanty, and save
 -- the plots as .svg files, which can be opened in any web browser.
+
+pl = Graphics.Plot(XASSpectraA,{{"Nrow",3},{"Ncolumn",3},{"Frame",{{"Xmin",-10},{"Xmax",20},{"dXTick",5},{"Ymin",-0.4},{"Ymax",0.2},{"dYTick",0.1},{"YFormat","%.1f"}}}})
+  file = assert(io.open(ScriptDirectory.."FastPlot_SigmaTensor_SiteA.svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+pl = Graphics.Plot(XASSpectraB,{{"Nrow",3},{"Ncolumn",3},{"Frame",{{"Xmin",-10},{"Xmax",20},{"dXTick",5},{"Ymin",-0.4},{"Ymax",0.2},{"dYTick",0.1},{"YFormat","%.1f"}}}})
+  file = assert(io.open(ScriptDirectory.."FastPlot_SigmaTensor_SiteB.svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+pl = Graphics.Plot(XASSpectra ,{{"Nrow",3},{"Ncolumn",3},{"Frame",{{"Xmin",-10},{"Xmax",20},{"dXTick",5},{"Ymin",-0.4},{"Ymax",0.2},{"dYTick",0.1},{"YFormat","%.1f"}}}})
+  file = assert(io.open(ScriptDirectory.."FastPlot_SigmaTensor_Average.svg", "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+
+
+-- The plot functions allow to add text, labels, colours, ....
+-- I like the plot functions for quick checks, for production ready plots it is not the most
+-- friendly plotting tool (it's fast though). Below we make nicer plots. You can skip this
+-- part if you use the exported data and your own plotting program.
+
 -- A Spectra object for the conductivity tensor contains its 9 elements xx, xy, xz, yx, ..., zz.
 -- Graphics.Plot with Nrow and Ncolumn draws them in a grid of figures, filled row by row from
 -- the top left. With plotRe and plotIm both true every figure shows the real part with the
@@ -200,6 +195,10 @@ PlotSigmaTensor(XASSpectraA, ScriptDirectory.."SigmaTensor_SiteA.svg", "Site A")
 PlotSigmaTensor(XASSpectraB, ScriptDirectory.."SigmaTensor_SiteB.svg", "Site B")
 PlotSigmaTensor(XASSpectra,  ScriptDirectory.."SigmaTensor_Average.svg", "Average of site A and B")
 
+
+
+-- With the conductivity tensor calculated we can generate the absorption spectra 
+-- measured for all possible light polarizations.
 
 
 -- The spectrum for light with polarization vector epsilon is
