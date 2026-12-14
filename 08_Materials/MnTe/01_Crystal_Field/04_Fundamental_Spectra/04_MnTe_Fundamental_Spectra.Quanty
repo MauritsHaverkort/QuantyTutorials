@@ -5,8 +5,10 @@ Verbosity(0)
 -- The fundamental spectra define the absorption independent of the magnetisation direction
 -- (see https://journals.aps.org/prb/abstract/10.1103/PhysRevB.82.094403)
 -- We expand the conductivity tensor in an angle dependent part (theta, phi) of the local 
--- magnetic orientation and fundamental energy dependent spectra. (sigma^{(k,m)}).
+-- magnetic orientation and fundamental energy dependent spectra. (sigma^{(k,m)}(omega)).
 -- We then write the angle dependent function in terms of spherical Harmonics Y_{k,m}(theta,phi)
+-- such that the total conductivity tensor as a function of magnetisation direction becomes
+--  sigma(omega,theta,phi) = sum_{k,m} sigma^{(k,m)}(omega) Y_{k,m}(theta,phi)
 -- In order to calculate the fundamental spectra with Quanty we use the method described in
 -- the pdf FundamentalSpectra.pdf in this folder; equation numbers below refer to it.
 --
@@ -14,7 +16,7 @@ Verbosity(0)
 -- multiplet |S,M_z> with S=5/2, and M_z in [-5/2,...,5/2] the spin projection quantised 
 -- in the z direction. We can obtain |S S_m> from the six |S M_z> states by rotating in
 -- spin space. This is done with the WignerD matrices. The state |S M_z> can be obtained as
--- C (S_+)^(S+M_z) |S -S>, with C a normalisation. Then the conductivity tensor
+-- N (S_+)^(S+M_z) |S -S>, with N a normalisation. Then the conductivity tensor
 -- for every spin direction follows from one block response function with the 18 x 18 elements
 --   G_{iM,jM'} = <S,M| T_i^dag 1/(omega + E0 - H_f + I Gamma) T_j |S,M'>        (Eq. 5)
 -- with i,j = x,y,z the polarization and M,M' = -5/2 ... 5/2. The fundamental spectra
@@ -45,8 +47,8 @@ Opp3d = AngularMomentumOperators(NF,IndexUp_3d,IndexDn_3d)
 -- The crystal field: Oh with x, y and z along the Mn-Te bonds
 -- https://www.quanty.org/physics_chemistry/point_groups/oh/orientation_xyz
 -- It is the crystal field of site A in 02_XAS_Tensor, in a frame in which z is along cubic [111].
-Eeg  = 0.5 * 3/5
-Et2g =-0.5 * 2/5
+Eeg  = 3/5
+Et2g =-2/5
 AkmOh = {{0, 0, (2/5)*(Eeg) + (3/5)*(Et2g)} ,
          {4, 0, (21/10)*(Eeg + (-1)*(Et2g))} ,
          {4,-4, (3/2)*((sqrt(7/10))*(Eeg + (-1)*(Et2g)))} ,
@@ -59,7 +61,7 @@ U       =  0.000
 F2dd    = 10.315
 F4dd    =  6.413
 F0dd    = U+(F2dd+F4dd)*2/63
-tenDq   = 0.5
+tenDq   = 0.25
 zeta_2p =  6.846
 Upd     =  0.000
 F2pd    =  6.320
@@ -158,7 +160,7 @@ function FundamentalWeights(k, q, i, j)
 end
 
 -- A[k][q] is a Spectra object with the 9 tensor elements xx, xy, xz, yx, ..., zz of A^{kq}.
--- The coefficients of Y_km instead of Y*_kq, as in Phys. Rev. B 82, 094403 (2010), are
+-- The coefficients of Y_km, as in Phys. Rev. B 82, 094403 (2010), are
 -- F^{km}_ij = (-1)^m A^{k,-m}_ij (Eq. 10).
 W = {}
 A = {}

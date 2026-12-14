@@ -1,0 +1,169 @@
+-- This script downfolds the solution of the DFT calculation of 0_RunMnTeFPLO.Quanty to a basis
+-- of Wannier functions, here the Mn 3d and Te 5p orbitals. It writes the file =.wandef for FPLO
+-- and runs FPLO.
+--
+-- For another material only the settings below need to change: the shells to include and the
+-- energy window. The script finds the sites of each element in the output of FPLO and makes one
+-- Wannier function for every orbital of every listed shell on every site of that element.
+-- The Wannier functions are ordered by site, as FPLO numbers the sites. On a site they are
+-- ordered by shell, first s, then p, then d (and f), and within a shell from m = -l to m = +l.
+-- The orbitals are the real orbitals of FPLO:
+--   s : s
+--   p : py, pz, px                       (m = -1, 0, 1)
+--   d : dxy, dyz, dz2, dxz, dx2-y2       (m = -2, -1, 0, 1, 2)
+--   f : named by m, f-3, ..., f+3        (m = -3,-2, -1, 0, 1, 2, 3)
+--
+-- The settings use the keywords of the =.wandef file of FPLO:
+--   ham_cutoff        the largest distance (in Bohr radii) between two Wannier functions for which
+--                     the hopping is kept
+--   emin, emax        the energy window (eV, relative to the Fermi energy) of the bands from which
+--                     the Wannier functions are made
+--   delower, deupper  the width of the Gaussian tail below emin and above emax that makes the edges
+--                     of the energy window smooth; 0 is a sharp edge
+-- The density of states of 0a_PlotFPLOBandsAndDOS.Quanty shows which bands are in the window.
+
+-- The name of the program and version
+FPLO  = "fplo22.00-62-x86_64"
+FEdit = "fedit22.00-62-x86_64"
+
+directoryname = "DFT"
+
+ham_cutoff = 20
+
+-- the shells, as {element, shell}; the element as FPLO names it
+Shells = { {"Mn", "3d"},
+           {"Te", "5p"} }
+
+emin    = -6.0
+emax    =  1.5
+delower =  0.0
+deupper =  1.0
+
+------------------------------------------------------------------------------------------------
+
+-- The sites of the unit cell, from the table of all atoms in out.scf:
+--   No.  Element WPS CPA-Block    X    Y    Z
+--     1   Mn     1      1        0.0  0.0  0.0
+-- Returns the element of each site, Sites[site] = element.
+function ReadSites(filename)
+  local Sites = {}
+  local intable = false
+  for line in io.lines(filename) do
+    if string.match(line, "^No%.%s+Element%s+WPS") then
+      intable = true
+    elseif intable then
+      local site, element = string.match(line, "^%s*(%d+)%s+(%a+)")
+      if site == nil then break end
+      Sites[tonumber(site)] = element
+    end
+  end
+  return Sites
+end
+
+-- the names of the real orbitals, from m = -l to m = +l
+OrbitalNames = { s = {"s"},
+                 p = {"py", "pz", "px"},
+                 d = {"dxy", "dyz", "dz2", "dxz", "dx2-y2"} }
+LOfShell = { s = 0, p = 1, d = 2, f = 3 }
+
+-- one Wannier function, made of the orbital orb (for example 3d-2) on site
+function WanDefEntry(name, site, orb)
+  return "wandef\non\n"..
+         "  name "..name.."\n"..
+         "  emin "..emin.."\n"..
+         "  emax "..emax.."\n"..
+         "  delower "..delower.."\n"..
+         "  deupper "..deupper.."\n"..
+         "  contrib\n"..
+         "    site "..site.."\n"..
+         "    difvec 0 0 0\n"..
+         "    xaxis 1 0 0\n"..
+         "    zaxis 0 0 1\n"..
+         "    orb "..orb.."\n"..
+         "    fac    1\n"
+end
+
+-- The wandef entries of all orbitals of the listed shells on all sites. The name of a Wannier
+-- function is the element, the number of the atom among the atoms of that element, the shell
+-- and the orbital, for example Te_2 5px. Quanty reads names of at most 15 characters.
+function WanDefEntries(Sites, Shells)
+  local Entries = {}
+  local NAtomsOfElement = {}
+  for site, element in ipairs(Sites) do
+    NAtomsOfElement[element] = (NAtomsOfElement[element] or 0) + 1
+    -- the shells of this element, in the order s, p, d, f, and for the same l by n
+    local SiteShells = {}
+    for _, shell in ipairs(Shells) do
+      if shell[1] == element then SiteShells[#SiteShells+1] = shell[2] end
+    end
+    table.sort(SiteShells, function(a, b)
+      local la, lb = LOfShell[string.sub(a, -1)], LOfShell[string.sub(b, -1)]
+      if la ~= lb then return la < lb end
+      return tonumber(string.sub(a, 1, -2)) < tonumber(string.sub(b, 1, -2))
+    end)
+    for _, shell in ipairs(SiteShells) do
+      local lname = string.sub(shell, -1)
+      local l = LOfShell[lname]
+      for m = -l, l do
+        local orbname = lname..string.format("%+d", m)
+        if OrbitalNames[lname] ~= nil then orbname = OrbitalNames[lname][m+l+1] end
+        local name = element.."_"..NAtomsOfElement[element].." "..string.sub(shell, 1, -2)..orbname
+        Entries[#Entries+1] = WanDefEntry(name, site, shell..string.format("%+d", m))
+      end
+    end
+  end
+  return table.concat(Entries)
+end
+
+Sites = ReadSites(directoryname.."/out.scf")
+print("The sites of the unit cell:")
+for site, element in ipairs(Sites) do print("  site "..site..": "..element) end
+
+-- define the =.wandef file to calculate the Wannier functions
+WanDef=[[doit
+
+keeprunning off
+
+---- real space grid for pictures of WFs ---------------------
+
+WF_grid_basis conv
+WF_grid_directions
+2 0 0
+0 2 0
+0 0 2
+WF_grid_subdivision  1 1 1
+
+-------------------------------------------------
+ham_cutoff ]]..ham_cutoff..[[
+
+-- the thresholds need to be 0, otherwise the result is symmetry braking
+-- the z^2 orbital has different values for the same hopping from the x^2-y^2 orbital
+-- cutting them by value leads to a different behaviour of the z^2 from the x^2-y^2 orbital
+-- and by hybridization the pz will be different from the px/py or the dxy from the dxz/dyz
+WF_ham_threshold 0
+WF_coeff_threshold 0
+WF_write_coeff_stats on
+ham_write_t_stats on
+
+----- ham export grid --------
+
+k_grid_basis prim
+k_grid_directions
+1 0 0
+0 1 0
+0 0 1
+k_grid_subdivision  1 1 1
+k_grid_incl_periodic_points off
+
+-------- Wannier functions --------------
+
+]]..WanDefEntries(Sites, Shells)
+
+-- write to file
+file = io.open(directoryname.."/=.wandef", "w")
+file:write(WanDef)
+file:close()
+-- run FPLO
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.wandef")
+-- rerun FPLO, needed for Wannier functions.
+os.execute("cd "..directoryname.."; "..FPLO.." 2>>+log 1 | tee out.wan")

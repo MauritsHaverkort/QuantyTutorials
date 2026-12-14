@@ -82,13 +82,13 @@ for c, a in ipairs({0, 22.5}) do
                       Complex.Re(D[1]), Complex.Im(D[1]), Complex.Re(D[2]), Complex.Im(D[2]), Complex.Re(D[3]), Complex.Im(D[3]), g[1], g[2], g[3]))
   CheckSteadyState(ion, nXMCD, RotT(R, Ex), omega, string.format("Check, alpha = %4.1f", a))
   Columns[c] = {x0 = ColWidth*(c-1), title = {"spin along y, light polarized along x", string.format("octahedron turned by %g degrees about x", a)},
-                R = R, spin = SpinLab, Factor = {Magnification(D, 2), Magnification(D, 3)},
+                R = R, spin = SpinLab, SpinInFlatViews = true, Factor = {Magnification(D, 2), Magnification(D, 3)},
                 frames = FramesToLab(Frames(drv, NFrames, NPeriodsPerFrame), R)}
   FieldDrive, FieldR = drv, R
 end
 Animate("06b_Animation_Rotated_About_x.svg", Columns,
         function(t) return Rot(FieldR, FieldAt(FieldDrive, t)) end,
-        {string.format("Grey: the electric field along x; red: the induced dipole and its path during one period. Photon energy %.2f eV.", omega),
+        {string.format("Grey: the electric field along x; red: the induced dipole and its path during one period; purple: the spin. Photon energy %.2f eV.", omega),
          string.format("Stroboscopic: the frames are %d 1/32 periods (%.0f as) apart, so the light seems to oscillate slowly.", NPeriodsPerFrame, 1000*(NPeriodsPerFrame + 1/32)*FieldDrive.Period)})
 TimeEnd("Animation")
 

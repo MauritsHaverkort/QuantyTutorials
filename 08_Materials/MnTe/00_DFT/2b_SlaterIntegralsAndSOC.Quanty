@@ -1,0 +1,346 @@
+-- The atomic parameters of Mn in MnTe from the radial functions and the potential of FPLO: the
+-- Slater integrals of the Coulomb interaction between Mn 2p and Mn 3d and within Mn 3d, and the
+-- spin-orbit coupling constants of Mn 2p and Mn 3d. These are the values a crystal field or
+-- impurity calculation starts from 
+--
+-- The Slater integrals are those of the bare Coulomb interaction between the radial functions of
+-- the crystal. The multipole integrals (F2, F4, G1, G3) are screened little in a solid.
+-- The monopole integrals (F0) are screened
+-- strongly: the Hubbard U values Udd and Upd that replace them are fit parameters, and the F0
+-- values below are printed only for completeness.
+--
+-- The script also gives the ionic crystal field 10Dq of Mn 3d and the hybridisation of Mn 3d with
+-- one valence and one conduction site (for the a1 and e orbitals of the three-fold symmetry
+-- around c), from the local Green's function G0 of Mn A
+-- that 2_MnTe_G0.Quanty writes to the folder G0Data. Mn B gives the same numbers. G0MnA is in
+-- the frame of the cif file, with z along c; eg and t2g are defined in the cubic frame of the
+-- octahedron of Mn A, into which this script turns G0 first.
+--
+-- The results are printed; nothing is written to disk.
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+DFTPath = ScriptDirectory.."DFT/"
+G0Path  = ScriptDirectory.."G0Data/"
+
+-- The radial functions of FPLO (sort 1 is Mn in MnTe; FPLO writes them with PLOT_BASIS, see
+-- 0_RunMnTeFPLO.Quanty): Mn 2p is a core state (+fcor), Mn 3d a valence state (+fval). The
+-- spherical potential of the Mn site (+vatom) gives the spin-orbit coupling.
+BasisFunctionFile2p = "+fcor.001.1"
+BasisFunctionFile3d = "+fval.001.1"
+PotentialFile       = "+vatom.001"
+
+-- The energy (eV, relative to the chemical potential) between the bonding states, mostly Te 5p,
+-- and the antibonding states, mostly Mn 3d. In this calculation without magnetism the chemical
+-- potential lies inside the Mn 3d band; the density of states of Mn 3d has its minimum between
+-- the two at about -1.3 eV.
+EBonding = -1.3
+
+Ha = EnergyUnits.Ha.value
+-- ~ 13.6
+SpeedOfLight = PhysicalConstants.cAU.value
+-- ~ 137
+
+-- ---------------------------------------------------------------------------
+--  The Slater integrals
+-- ---------------------------------------------------------------------------
+
+-- The radial functions of FPLO are P(r) = r R(r), with int P^2 dr = 1. GetSlaterIntegrals returns
+-- a table with an entry for each combination of shells, such as "2p 3d 2p 3d" (direct, F^k) and
+-- "2p 3d 3d 2p" (exchange, G^k); each entry is indexed by k, in Hartree.
+R2p = ReadFPLOBasisFunctions({"2p"}, DFTPath..BasisFunctionFile2p)
+R3d = ReadFPLOBasisFunctions({"3d"}, DFTPath..BasisFunctionFile3d)
+SlaterIntegrals = GetSlaterIntegrals({"2p","3d"}, {R2p[1], R3d[1]})
+
+-- Mn 2p - Mn 3d
+F0pd = SlaterIntegrals["2p 3d 2p 3d"][0] * Ha
+F2pd = SlaterIntegrals["2p 3d 2p 3d"][2] * Ha
+G1pd = SlaterIntegrals["2p 3d 3d 2p"][1] * Ha
+G3pd = SlaterIntegrals["2p 3d 3d 2p"][3] * Ha
+
+-- Mn 3d - Mn 3d
+F0dd = SlaterIntegrals["3d 3d 3d 3d"][0] * Ha
+F2dd = SlaterIntegrals["3d 3d 3d 3d"][2] * Ha
+F4dd = SlaterIntegrals["3d 3d 3d 3d"][4] * Ha
+
+-- ---------------------------------------------------------------------------
+--  The spin-orbit coupling
+-- ---------------------------------------------------------------------------
+
+-- zeta = 1/(2 c^2) int P(r)^2 (1/r) dV/dr dr (Hartree atomic units), with V(r) the spherical
+-- potential of the Mn site. FPLO writes r V(r) sqrt(4 Pi) on a logarithmic mesh; it goes to
+-- -Z sqrt(4 Pi) at r = 0. The integral is a sum over the mesh of the potential, with the
+-- derivative by central differences, divided by the norm of P on the same mesh.
+function ReadColumns(file)
+  local x, y = {}, {}
+  for line in io.lines(file) do
+    if string.sub(line, 1, 1) ~= "#" then
+      local a, b = string.match(line, "^%s*(%S+)%s+(%S+)")
+      if a ~= nil then x[#x+1] = tonumber(a); y[#y+1] = tonumber(b) end
+    end
+  end
+  return x, y
+end
+rV, fV = ReadColumns(DFTPath..PotentialFile)
+
+function SpinOrbitCoupling(P)
+  local zeta, norm = 0, 0
+  for k = 2, #rV - 1 do
+    local r = rV[k]
+    local g  = fV[k] / math.sqrt(4*Pi)
+    local dg = (fV[k+1] - fV[k-1]) / (rV[k+1] - rV[k-1]) / math.sqrt(4*Pi)
+    local dVdr = dg/r - g/(r*r)
+    local w = (rV[k+1] - rV[k-1]) / 2
+    local p = P(r)
+    zeta = zeta + w * p*p / r * dVdr
+    norm = norm + w * p*p
+  end
+  return zeta / norm / (2*SpeedOfLight^2) * Ha, norm
+end
+zeta2p, norm2p = SpinOrbitCoupling(R2p[1])
+zeta3d, norm3d = SpinOrbitCoupling(R3d[1])
+
+-- ---------------------------------------------------------------------------
+--  The ionic crystal field
+-- ---------------------------------------------------------------------------
+
+-- G0 of Mn A (G0MnA, from 2_MnTe_G0.Quanty) is in the frame of the cif file, with z along c.
+-- The cubic axes of the octahedron of Mn A are the columns of RA = Rx(beta) Rz(45 degrees), with
+-- cos(beta) = 1/sqrt(3), as in 01_Crystal_Field/05_XAS_From_Fundamental_Spectra: each points to
+-- one of the Te ions, and the local [111] is along c. (The octahedron is a little elongated
+-- along c, so these axes point at the Te ions to within 0.3 degrees.)
+--
+-- A real d orbital is a quadratic form, d(r) = r^T Q r, in the order of FPLO
+--   d_{xy} = sqrt(3) x y, d_{yz} = sqrt(3) y z, d_{3z^2-r^2} = (3 z^2 - r^2)/2,
+--   d_{xz} = sqrt(3) x z, d_{x^2-y^2} = sqrt(3)/2 (x^2 - y^2).
+-- The orbital i of the local frame is d_i(RA^T r), with the form RA Q_i RA^T. Its expansion in
+-- the orbitals of the cif file, M_ij = <RA Q_i RA^T, Q_j> / <Q_j, Q_j> (the sum of the products of
+-- the matrix elements; <Q_j, Q_j> = 3/2 for all five), gives G0 in the local frame, M G0 M^T.
+function Rx(p) return {{1,0,0},{0,math.cos(p),-math.sin(p)},{0,math.sin(p),math.cos(p)}} end
+function Rz(p) return {{math.cos(p),-math.sin(p),0},{math.sin(p),math.cos(p),0},{0,0,1}} end
+function MatMul(A, B)
+  local C = {}
+  for i = 1, 3 do
+    C[i] = {}
+    for j = 1, 3 do
+      C[i][j] = 0
+      for k = 1, 3 do C[i][j] = C[i][j] + A[i][k]*B[k][j] end
+    end
+  end
+  return C
+end
+function Transpose(A) return {{A[1][1],A[2][1],A[3][1]},{A[1][2],A[2][2],A[3][2]},{A[1][3],A[2][3],A[3][3]}} end
+QForms = {{{0,sqrt(3)/2,0},{sqrt(3)/2,0,0},{0,0,0}},
+          {{0,0,0},{0,0,sqrt(3)/2},{0,sqrt(3)/2,0}},
+          {{-1/2,0,0},{0,-1/2,0},{0,0,1}},
+          {{0,0,sqrt(3)/2},{0,0,0},{sqrt(3)/2,0,0}},
+          {{sqrt(3)/2,0,0},{0,-sqrt(3)/2,0},{0,0,0}}}
+function DRotation(R)
+  local M = {}
+  for i = 1, 5 do
+    local Qi = MatMul(MatMul(R, QForms[i]), Transpose(R))
+    M[i] = {}
+    for j = 1, 5 do
+      local p = 0
+      for a = 1, 3 do for b = 1, 3 do p = p + Qi[a][b]*QForms[j][a][b] end end
+      M[i][j] = p / (3/2)
+    end
+  end
+  return M
+end
+RA = MatMul(Rx(math.acos(1/sqrt(3))), Rz(Pi/4))
+io.get(G0Path, "G0MnA")
+io.get(G0Path, "MnAOrbitals")
+G0MnALocal = ResponseFunction.Rotate(G0MnA, Matrix.New(DRotation(RA)))
+
+-- G0 of Mn A in the local frame is a list of poles, G(w) = sum_n W_n / (w - e_n), with the
+-- energies e_n relative to the chemical potential. The density of states of a Mn 3d orbital,
+-- -Im G / Pi, is then a sum of delta functions with the weights W_n of that orbital. Over the
+-- antibonding (Mn 3d - Te 5p) states above EBonding, its weight int_EBonding^inf DOS(w) dw is the
+-- sum over the poles above EBonding of W_n, and its first moment int_EBonding^inf w DOS(w) dw the
+-- sum of e_n W_n. The centre of the antibonding states is the first moment divided by the
+-- weight, and the ionic 10Dq is the centre of eg minus that of t2g.
+--
+-- Each orbital has weight 1 in all; the part not above EBonding is in the bonding states. The
+-- centre does not depend much on where between the bonding and antibonding states EBonding lies;
+-- the first moment alone would, as eg and t2g have different weights above it.
+-- in a ListOfPoles table, [1] holds the offset matrix and then the energies of the poles, [2] the
+-- matrices of their weights
+G0MnTable = ResponseFunction.ToTable(G0MnALocal)
+PoleEnergies, PoleWeights = G0MnTable[1], G0MnTable[2]
+
+-- the weight above EBonding and the first moment of the density of states above EBonding, per
+-- orbital, averaged over the orbitals named in Names
+function AntibondingMoments(Names)
+  local M0, M1 = 0, 0
+  for _, name in ipairs(Names) do
+    local i
+    for k, orbital in ipairs(MnAOrbitals) do
+      if orbital == name then i = k end
+    end
+    for n = 1, #PoleWeights do
+      local e = PoleEnergies[n+1]
+      if e > EBonding then
+        local w = Complex.Re(PoleWeights[n][i][i])
+        M0 = M0 + w
+        M1 = M1 + e * w
+      end
+    end
+  end
+  return M0 / #Names, M1 / #Names
+end
+M0t2g, M1t2g = AntibondingMoments({"3d d_{xy}", "3d d_{yz}", "3d d_{xz}"})
+M0eg,  M1eg  = AntibondingMoments({"3d d_{3z^2-r^2}", "3d d_{x^2-y^2}"})
+tenDq = M1eg/M0eg - M1t2g/M0t2g
+
+-- ---------------------------------------------------------------------------
+--  The hybridisation, with one valence and one conduction site
+-- ---------------------------------------------------------------------------
+
+-- The octahedron of Mn A has a three-fold axis along c, the z axis of the frame of the cif file.
+-- In that frame the five 3d orbitals split into the a1 orbital d_{3z^2-r^2} and two pairs of e
+-- orbitals. G0 couples d_{xy} with d_{xz} and d_{x^2-y^2} with d_{yz}; {d_{xy}, d_{xz}} and
+-- {d_{x^2-y^2}, d_{yz}} are the two partners of e, which give the same Hamiltonian, so we take
+-- the first. In it, one combination of d_{xy} and d_{xz} comes from t2g and the other from eg of
+-- the cubic octahedron; the three-fold symmetry mixes them, so the e block is a 2 x 2 block and
+-- not two separate orbitals.
+--
+-- G0 of a block of N orbitals as an impurity with two chains, the double tri-diagonal form: the
+-- orbitals (on-site energies eps_d, an N x N matrix) couple with V_val to a chain of occupied
+-- states and with V_con to a chain of empty states. Cut after the first site of each chain
+-- (NTri = 1), it is the Hamiltonian of 3N orbitals, in blocks of N x N,
+--          d        L_val    L_con
+--   d      eps_d    V_val    V_con
+--   L_val  V_val^T  eps_val  0
+--   L_con  V_con^T  0        eps_con
+-- with L_val the occupied combinations of the other orbitals that the block hybridises with, and
+-- L_con the empty ones. In this calculation without magnetism the chemical potential lies inside
+-- the Mn 3d band, so L_val holds Te 5p and Mn 3d of the other Mn sites.
+--
+-- These numbers do not need the chains themselves: G0(w)^-1 = w - eps_d - Delta(w), and the
+-- first site of each chain is set by the moments of the hybridisation function Delta(w) =
+-- sum_n W_n / (w - e_n) over its half of the energies. Below the chemical potential (0),
+--   M0 = sum_{e_n < 0} W_n = V_val V_val^T,      M1 = sum_{e_n < 0} e_n W_n = V_val eps_val V_val^T,
+-- and the same above 0 for V_con and eps_con. V is fixed up to a rotation of the chain site, V U
+-- with U^T eps U; we take V = sqrt(M0), the symmetric positive square root, and then
+-- eps = V^-1 M1 V^-1. For one orbital these are the weight and the centre of -Im Delta / pi.
+-- EffectiveHamiltonian gives Heff(w) = eps_d + Delta(w) as a list of poles, with eps_d as its
+-- offset, so these are sums over its poles. (ChangeType(G0, "DoubleTri") gives the same, but
+-- through the Anderson form of all poles of G0, which takes minutes.) G0 is real in the real
+-- orbitals, as there is no spin-orbit coupling or magnetism.
+
+-- the symmetric positive square root and the inverse of a real symmetric 1 x 1 or 2 x 2 matrix.
+-- For 2 x 2, sqrt(M) = (M + sqrt(det M) 1) / sqrt(tr M + 2 sqrt(det M)).
+function SqrtSym(M)
+  if #M == 1 then return {{math.sqrt(M[1][1])}} end
+  local d = math.sqrt(M[1][1]*M[2][2] - M[1][2]*M[2][1])
+  local t = math.sqrt(M[1][1] + M[2][2] + 2*d)
+  return {{(M[1][1]+d)/t, M[1][2]/t}, {M[2][1]/t, (M[2][2]+d)/t}}
+end
+function Inverse(M)
+  if #M == 1 then return {{1/M[1][1]}} end
+  local det = M[1][1]*M[2][2] - M[1][2]*M[2][1]
+  return {{M[2][2]/det, -M[1][2]/det}, {-M[2][1]/det, M[1][1]/det}}
+end
+function Mul(A, B)
+  local C = {}
+  for i = 1, #A do
+    C[i] = {}
+    for j = 1, #B[1] do
+      C[i][j] = 0
+      for k = 1, #B do C[i][j] = C[i][j] + A[i][k]*B[k][j] end
+    end
+  end
+  return C
+end
+function Zero(N)
+  local Z = {}
+  for i = 1, N do Z[i] = {} for j = 1, N do Z[i][j] = 0 end end
+  return Z
+end
+
+-- the Hamiltonian of the block of the orbitals named in Names, a 3N x 3N matrix
+function OneSiteChains(Names)
+  local N = #Names
+  local Rows = {}
+  for a, name in ipairs(Names) do
+    Rows[a] = {}
+    for k, orbital in ipairs(MnAOrbitals) do Rows[a][k] = (orbital == name) and 1 or 0 end
+  end
+  -- EffectiveHamiltonian returns more than one value; the parentheses keep the first
+  local Heff = ResponseFunction.ToTable((ResponseFunction.EffectiveHamiltonian(ResponseFunction.Rotate(G0MnA, Matrix.New(Rows)))))
+  local epsd, Val0, Val1, Con0, Con1 = Zero(N), Zero(N), Zero(N), Zero(N), Zero(N)
+  for i = 1, N do for j = 1, N do epsd[i][j] = Complex.Re(Heff[1][1][i][j]) end end
+  for n = 1, #Heff[2] do
+    local e = Heff[1][n+1]
+    for i = 1, N do
+      for j = 1, N do
+        local w = Complex.Re(Heff[2][n][i][j])
+        if e < 0 then
+          Val0[i][j], Val1[i][j] = Val0[i][j] + w, Val1[i][j] + e * w
+        else
+          Con0[i][j], Con1[i][j] = Con0[i][j] + w, Con1[i][j] + e * w
+        end
+      end
+    end
+  end
+  local Vval, Vcon = SqrtSym(Val0), SqrtSym(Con0)
+  local epsval = Mul(Mul(Inverse(Vval), Val1), Inverse(Vval))
+  local epscon = Mul(Mul(Inverse(Vcon), Con1), Inverse(Vcon))
+  -- the 3N x 3N matrix from its blocks; V is symmetric, so V^T = V
+  local Blocks = {{epsd, Vval, Vcon}, {Vval, epsval, Zero(N)}, {Vcon, Zero(N), epscon}}
+  local H = {}
+  for bi = 1, 3 do
+    for i = 1, N do
+      local row = {}
+      for bj = 1, 3 do
+        for j = 1, N do row[#row+1] = Blocks[bi][bj][i][j] end
+      end
+      H[#H+1] = row
+    end
+  end
+  return H
+end
+HamiltonianA1 = OneSiteChains({"3d d_{3z^2-r^2}"})
+HamiltonianE  = OneSiteChains({"3d d_{xy}", "3d d_{xz}"})
+
+-- ---------------------------------------------------------------------------
+--  Output
+-- ---------------------------------------------------------------------------
+
+print("Mn in MnTe, from the radial functions and the potential of FPLO (eV)")
+print("")
+print("Mn 2p - Mn 3d Coulomb interaction")
+print(string.format("  F0pd   = %10.6f   (bare; replaced by Upd)", F0pd))
+print(string.format("  F2pd   = %10.6f", F2pd))
+print(string.format("  G1pd   = %10.6f", G1pd))
+print(string.format("  G3pd   = %10.6f", G3pd))
+print("Mn 3d - Mn 3d Coulomb interaction")
+print(string.format("  F0dd   = %10.6f   (bare; replaced by Udd)", F0dd))
+print(string.format("  F2dd   = %10.6f", F2dd))
+print(string.format("  F4dd   = %10.6f", F4dd))
+print("spin-orbit coupling")
+print(string.format("  zeta2p = %10.6f   (norm of P on the mesh of the potential %.5f)", zeta2p, norm2p))
+print(string.format("  zeta3d = %10.6f   (norm of P on the mesh of the potential %.5f)", zeta3d, norm3d))
+print(string.format("ionic crystal field, from the antibonding states of G0 of Mn A (above %g eV), in the cubic frame of its octahedron", EBonding))
+print(string.format("  t2g: weight %8.6f, first moment %10.6f, centre %10.6f", M0t2g, M1t2g, M1t2g/M0t2g))
+print(string.format("  eg:  weight %8.6f, first moment %10.6f, centre %10.6f", M0eg,  M1eg,  M1eg/M0eg))
+print(string.format("  tenDq  = %10.6f   (centre of eg minus centre of t2g)", tenDq))
+print("hybridisation, G0 of Mn A 3d with one valence and one conduction site (chemical potential 0),")
+print("in the frame of the cif file, z along c")
+function PrintMatrix(H, Labels)
+  local line = "          "
+  for _, l in ipairs(Labels) do line = line..string.format("%11s", l) end
+  print(line)
+  for i, row in ipairs(H) do
+    line = string.format("    %-6s", Labels[i])
+    for _, x in ipairs(row) do line = line..string.format(" %10.6f", x) end
+    print(line)
+  end
+end
+print("  the Hamiltonian of a1 (d = d_{3z^2-r^2}):")
+PrintMatrix(HamiltonianA1, {"d", "L_val", "L_con"})
+print("  the Hamiltonian of e (d1 = d_{xy}, d2 = d_{xz}), in 2 x 2 blocks:")
+PrintMatrix(HamiltonianE, {"d1", "d2", "L_val1", "L_val2", "L_con1", "L_con2"})

@@ -1,0 +1,20 @@
+# FPLO writes many files here (0_RunMnTeFPLO.Quanty and 1_RunMnTeFPLO_WF.Quanty).
+# Only the files the later scripts read are tracked:
+#   0a_PlotFPLOBandsAndDOS.Quanty     =.in, out.band, +points, +band, +dos.*
+#   1a_PlotFPLOWanBandsAndDOS.Quanty  =.in, +points, +band, +wanband, +wanbandtb, +wanldos.*
+#   2_MnTe_G0.Quanty                  out.wan
+#   2b_SlaterIntegralsAndSOC.Quanty   +fcor.001.1, +fval.001.1, +vatom.001 (Mn is sort 1)
+*
+!.gitignore
+!=.in
+!out.band
+!out.wan
+!+points
+!+band
+!+dos.*
+!+wanband
+!+wanbandtb
+!+wanldos.*
+!+fcor.001.1
+!+fval.001.1
+!+vatom.001

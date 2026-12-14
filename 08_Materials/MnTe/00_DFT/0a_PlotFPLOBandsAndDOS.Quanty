@@ -1,0 +1,316 @@
+-- This script plots the band structure and the density of states calculated by FPLO in the
+-- script 0_RunMnTeFPLO.Quanty. It reads everything from the files FPLO wrote in the folder DFT
+-- and works for any material: the path through the Brillouin zone, the atoms and their orbitals
+-- are all taken from these files.
+--
+-- The plot has a panel with the bands on the left, then a panel with the total density of states
+-- and one panel for each inequivalent atom with the density of states of that atom. All panels
+-- share the same energy axis, with the Fermi energy at 0. The densities of states are split into
+-- their s, p, d and f parts.
+--
+-- The energy range is given by Emin and Emax below, or on the command line:
+--   Quanty 0a_PlotFPLOBandsAndDOS.Quanty -10 6
+-- A third argument is the folder with the FPLO files (default the folder DFT next to this script).
+--
+-- The files used are (see the FPLO manual):
+--   =.in             the name of the compound
+--   out.band         the output of the band structure run, for the atoms in the unit cell
+--   +points          the names of the special k-points and their positions along the path
+--   +band            the k-points along the path and the band energies at each of them
+--   +dos.total       the total density of states, per unit cell
+--   +dos.total.lNNN  the part of it with angular momentum l = NNN-1
+--   +dos.sortNNN     the density of states of all atoms of sort NNN (equivalent atoms)
+--   +dos.sortNNN.nlMMM  the part of it of one shell, for example 3d
+-- FPLO gives all energies in eV relative to the Fermi energy.
+--
+-- The plot is written as an svg file to the folder Output next to this script.
+
+Emin, Emax = -6, 6
+DFTPath = ScriptDirectory.."DFT/"
+if args ~= nil then
+  if args[1] ~= nil then Emin = tonumber(args[1]) end
+  if args[2] ~= nil then Emax = tonumber(args[2]) end
+  if args[3] ~= nil then DFTPath = args[3].."/" end
+end
+-- the distance between the numbers on the energy axis
+dETick = 2
+if Emax - Emin <= 6 then dETick = 1 end
+if Emax - Emin > 20 then dETick = 5 end
+
+OutputPath = ScriptDirectory.."Output/"
+io.mkdir(OutputPath)
+
+-- the numbers in a line of text
+function ReadNumbers(line)
+  local v = {}
+  for w in string.gmatch(line, "%S+") do v[#v+1] = tonumber(w) end
+  return v
+end
+
+-- the name of the compound, from the line char[*] compound="MnTe"; of =.in
+Compound = "FPLO"
+for line in io.lines(DFTPath.."=.in") do
+  local name = string.match(line, "compound%s*=%s*\"(.-)\"")
+  if name ~= nil then Compound = name end
+end
+
+------------------------------------------------------------------------------------------------
+-- the atoms
+------------------------------------------------------------------------------------------------
+
+-- out.band has a table of all atoms in the unit cell:
+--   No.  Element WPS CPA-Block    X    Y    Z
+--     1   Mn     1      1        0.0  0.0  0.0
+-- WPS is the sort, the number of the inequivalent atom. Element[sort] is its element and
+-- NAtoms[sort] the number of equivalent atoms in the unit cell.
+Element, NAtoms = {}, {}
+local intable = false
+for line in io.lines(DFTPath.."out.band") do
+  if string.match(line, "^No%.%s+Element%s+WPS") then
+    intable = true
+  elseif intable then
+    local n, el, sort = string.match(line, "^%s*(%d+)%s+(%a+)%s+(%d+)")
+    if n == nil then break end
+    sort = tonumber(sort)
+    Element[sort] = el
+    NAtoms[sort]  = (NAtoms[sort] or 0) + 1
+  end
+end
+NSort = #Element
+print("Compound "..Compound.." with "..NSort.." inequivalent atoms:")
+for sort = 1, NSort do print(string.format("  sort %d: %s, %d in the unit cell", sort, Element[sort], NAtoms[sort])) end
+
+------------------------------------------------------------------------------------------------
+-- the band structure
+------------------------------------------------------------------------------------------------
+
+-- +points has for every special k-point a line # ' X ' with its name and two lines with its
+-- position along the path. A point "X|M" is the end of one piece of the path (X) and the start
+-- of the next (M); FPLO puts both at the same position. FPLO writes Greek letters as $~G (Gamma).
+Special = {}
+local name = nil
+for line in io.lines(DFTPath.."+points") do
+  local label = string.match(line, "^#%s*'%s*(.-)%s*'")
+  if label ~= nil then
+    name = label
+  elseif name ~= nil then
+    local x = ReadNumbers(line)[1]
+    for part in string.gmatch(name, "[^|]+") do
+      Special[#Special+1] = {string.gsub(part, "%$~", ""), x}
+    end
+    name = nil
+  end
+end
+
+-- +band has a header line, then for every k-point a line # kx ky kz (Cartesian, in units of
+-- 2 pi / a) and a line with the position along the path followed by the band energies.
+K, X, E = {}, {}, {}
+local k = nil
+for line in io.lines(DFTPath.."+band") do
+  local v = ReadNumbers(string.gsub(line, "#", ""))
+  if string.sub(line, 1, 1) == "#" then
+    k = v
+  elseif #v > 1 then
+    K[#K+1] = k
+    X[#X+1] = table.remove(v, 1)
+    E[#E+1] = v
+  end
+end
+NBands = #E[1]
+print("The band structure has "..#K.." k-points and "..NBands.." bands")
+
+-- The path for Graphics.PlotBands, {{name, k}, N, {name, k}, N, ...}, with N the number of
+-- k-points between two special points. The special points are the k-points whose position along
+-- the path is that of the next point of +points. At the end of a piece of the path, two k-points
+-- follow each other at the same position, with N = 0 between them; PlotBands draws a gap there.
+-- PlotBands writes the names with one letter, so Gamma is G.
+kpath = {}
+local s, N = 1, 0
+for n = 1, #K do
+  if s <= #Special and math.abs(X[n] - Special[s][2]) < 1E-5 then
+    if s > 1 then kpath[#kpath+1] = N end
+    kpath[#kpath+1] = {Special[s][1], K[n]}
+    s, N = s+1, 0
+  else
+    N = N+1
+  end
+end
+print("The path through the Brillouin zone:")
+print(kpath)
+
+------------------------------------------------------------------------------------------------
+-- the density of states
+------------------------------------------------------------------------------------------------
+
+-- A density of states file has a line # ... spin = 1 and then lines with an energy and the
+-- density of states at that energy. ReadDOS returns the lines with an energy between Emin and
+-- Emax as {{E, DOS}, ...}, each DOS divided by Divide.
+function ReadDOS(filename, Divide)
+  local DOS = {}
+  for line in io.lines(filename) do
+    if string.sub(line, 1, 1) ~= "#" then
+      local v = ReadNumbers(line)
+      if #v == 2 and v[1] >= Emin and v[1] <= Emax then DOS[#DOS+1] = {v[1], v[2]/Divide} end
+    end
+  end
+  return DOS
+end
+
+-- the sum of two densities of states on the same energies; A is nil for the first
+function AddDOS(A, B)
+  if A == nil then return B end
+  local C = {}
+  for i = 1, #A do C[i] = {A[i][1], A[i][2]+B[i][2]} end
+  return C
+end
+
+-- the first line of a file
+function FirstLine(filename)
+  local file = io.open(filename, "r")
+  if file == nil then return nil end
+  local line = file:read("*l")
+  file:close()
+  return line
+end
+
+-- the parts of angular momentum s, p, d, f and g, in this order and colour
+LNames  = {"s", "p", "d", "f", "g"}
+LColors = {0x0000A000, 0x000000FF, 0x00FF0000, 0x00C000C0, 0x00FF8000}
+
+-- Panels[i] is one panel: its title and its curves, each {name, DOS}. The first curve is the
+-- total, the others the parts of each l.
+Panels = {}
+
+-- the total density of states, per unit cell, and its parts +dos.total.lNNN with l = NNN-1
+Panel = {Title = "total", Curves = {{"total", ReadDOS(DFTPath.."+dos.total", 1)}}}
+for l = 0, #LNames-1 do
+  local filename = DFTPath..string.format("+dos.total.l%03d", l+1)
+  if FirstLine(filename) ~= nil then
+    Panel.Curves[#Panel.Curves+1] = {LNames[l+1], ReadDOS(filename, 1)}
+  end
+end
+Panels[1] = Panel
+
+-- one panel for each sort, per atom: FPLO sums over the NAtoms[sort] equivalent atoms. The parts
+-- of the shells, +dos.sortNNN.nlMMM, are added up per l; the first line of each file names its
+-- shell, for example # sort = 3  nl = 2p spin = 1.
+for sort = 1, NSort do
+  local filename = DFTPath..string.format("+dos.sort%03d", sort)
+  local Title = Element[sort]
+  if NAtoms[sort] > 1 then Title = Element[sort].." (per atom, "..NAtoms[sort].." in cell)" end
+  Panel = {Title = Title, Curves = {{"total", ReadDOS(filename, NAtoms[sort])}}}
+  local PerL = {}
+  local nl = 1
+  while true do
+    local header = FirstLine(filename..string.format(".nl%03d", nl))
+    if header == nil then break end
+    local shell = string.match(header, "nl%s*=%s*(%d+%a)")
+    local lname = string.sub(shell, -1)
+    PerL[lname] = AddDOS(PerL[lname], ReadDOS(filename..string.format(".nl%03d", nl), NAtoms[sort]))
+    nl = nl+1
+  end
+  for _, lname in ipairs(LNames) do
+    if PerL[lname] ~= nil then Panel.Curves[#Panel.Curves+1] = {lname, PerL[lname]} end
+  end
+  Panels[#Panels+1] = Panel
+end
+
+------------------------------------------------------------------------------------------------
+-- the plot
+------------------------------------------------------------------------------------------------
+
+-- All sizes are in mm. The page is H high, the bands panel WB wide and every density of states
+-- panel WD wide. Sizes of text and widths of lines in a Graphics object are fractions of
+-- sqrt(SizeX * SizeY) of that object, and margins fractions of its width or height; Size(mm, W)
+-- gives the fraction of a panel of width W. All panels have the same margins below and above,
+-- YLMargin and YRMargin, such that their energy axes line up.
+H, WB, WD = 110, 150, 42
+FontMM, LineMM = 3.5, 0.35
+YLMargin, YRMargin = 16/H, 10/H
+function Size(mm, W) return mm / sqrt(W*H) end
+FirstETick = math.ceil(Emin/dETick) * dETick
+
+-- the bands, as in tutorials 99_Plots/06_Band_Structures. XAxis 0 draws the Fermi energy.
+Bands = Graphics.PlotBands(kpath, Matrix.New(E),
+                           {{"NPixelX",900}, {"NPixelY",660}, {"LineWidth",Size(LineMM,WB)}, {"Color",0x00000000},
+                            {"Frame",{{"Ymin",Emin}, {"Ymax",Emax}, {"FirstYTick",FirstETick}, {"dYTick",dETick}, {"YFormat","%g"},
+                                      {"NMinorYTick",dETick-1}, {"XAxis",0}, {"YLabel","energy (eV)"}, {"FontSize",Size(FontMM,WB)},
+                                      {"XLMargin",16/WB}, {"XRMargin",2/WB}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}}}})
+Bands.SizeX, Bands.SizeY = WB, H
+Bands.Add(Compound, (16 + 0.5*(WB-18))/WB, 1-0.7*YRMargin, {{"Size",Size(FontMM,WB)}, {"Alignment","c"}})
+
+-- the distance between the numbers on the density of states axis: 1, 2 or 5 times a power of 10,
+-- such that there are 2 to 5 numbers on the axis
+function DOSTick(Max)
+  local d = 10^math.floor(math.log10(Max))
+  if Max/d < 2 then return d/2 end
+  if Max/d > 5 then return 2*d end
+  return d
+end
+
+-- one density of states panel. The curves are drawn as lists of points {DOS, E}, such that the
+-- energy is on the vertical axis, as in the bands panel. The numbers of the energy axis are left
+-- out (YFormat ""), only its ticks are drawn. XAxis 0 draws the Fermi energy.
+function PlotDOSPanel(Panel)
+  local Curves, Style, Max = {}, {}, 0
+  for i, curve in ipairs(Panel.Curves) do
+    local Line = {}
+    for j, point in ipairs(curve[2]) do
+      Line[j] = {point[2], point[1]}
+      if i == 1 and point[2] > Max then Max = point[2] end
+    end
+    Curves[i] = Line
+    local Color = 0x00000000
+    for l, lname in ipairs(LNames) do if curve[1] == lname then Color = LColors[l] end end
+    Style[i] = {{"LineWidth",Size(LineMM,WD)}, {"LineColor",Color}}
+  end
+  -- a LineStyle needs at least three styles
+  for i = #Style+1, 3 do Style[i] = Style[1] end
+  local dDOS = DOSTick(Max)
+  local pl = Graphics.Plot(Curves, {{"plotIm",false}, {"LineStyle",Style},
+                          {"Frame",{{"Xmin",0}, {"Xmax",1.05*Max}, {"Ymin",Emin}, {"Ymax",Emax},
+                                    {"FirstXTick",0}, {"dXTick",dDOS}, {"XFormat","%g"}, {"NMinorXTick",1},
+                                    {"FirstYTick",FirstETick}, {"dYTick",dETick}, {"YFormat",""}, {"NMinorYTick",dETick-1},
+                                    {"XAxis",0}, {"YAxis",-1}, {"XLabel","DOS (1/eV)"}, {"FontSize",Size(FontMM,WD)},
+                                    {"XLMargin",3/WD}, {"XRMargin",4/WD}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}}}})
+  pl.SizeX, pl.SizeY = WD, H
+  pl.Add(Panel.Title, (3 + 0.5*(WD-7))/WD, 1-0.7*YRMargin, {{"Size",Size(FontMM,WD)}, {"Alignment","c"}})
+  return pl
+end
+
+-- the page, with the bands on the left and the density of states panels to the right of it
+Page = Graphics.New({{"Canvas.Size.X",WB + #Panels*WD}, {"Canvas.Size.Y",H}})
+Page.Add(Bands)
+for i, Panel in ipairs(Panels) do
+  local pl = PlotDOSPanel(Panel)
+  pl.OriginX = WB + (i-1)*WD
+  Page.Add(pl)
+end
+
+-- the legend of the colours, in the bottom row of the bands panel, at the height of the labels
+-- of the density of states axes. Only the l with weight between Emin and Emax are listed. Every
+-- entry is given a width of its number of letters plus 2, times half the font size.
+Legend = {{"DOS:",0x00000000}, {"total",0x00000000}}
+for l, lname in ipairs(LNames) do
+  local Max = 0
+  for _, Panel in ipairs(Panels) do
+    for _, curve in ipairs(Panel.Curves) do
+      if curve[1] == lname then
+        for _, point in ipairs(curve[2]) do Max = math.max(Max, point[2]) end
+      end
+    end
+  end
+  if Max > 0 then Legend[#Legend+1] = {lname, LColors[l]} end
+end
+local Width = 0
+for _, entry in ipairs(Legend) do Width = Width + (#entry[1]+2) * 0.5*FontMM end
+local x = WB - 2 - Width
+for _, entry in ipairs(Legend) do
+  Page.Add(entry[1], x/(WB + #Panels*WD), 2/H, {{"Size",Size(FontMM,WB + #Panels*WD)}, {"Alignment","l"}, {"Color",entry[2]}})
+  x = x + (#entry[1]+2) * 0.5*FontMM
+end
+
+file = assert(io.open(OutputPath..Compound.."_BandsAndDOS.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()
+print("Written "..OutputPath..Compound.."_BandsAndDOS.svg")
