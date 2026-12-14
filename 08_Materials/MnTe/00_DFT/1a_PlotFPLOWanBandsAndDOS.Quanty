@@ -1,0 +1,301 @@
+-- This script plots the result of the downfolding to Wannier functions done by FPLO in the script
+-- 1_RunMnTeFPLO_WF.Quanty. It reads everything from the files FPLO wrote in the folder DFT and
+-- works for any material and any choice of Wannier functions.
+--
+-- The plot has a panel with three band structures on the left:
+--   black  the bands of the DFT calculation, from all orbitals
+--   red    the bands of the Wannier functions
+--   green  the bands of the tight binding model of the Wannier functions, with the hoppings up to
+--          the distance ham_cutoff only. This is the model Quanty reads; if red and green differ,
+--          ham_cutoff is too small or the Wannier functions are not well localised.
+-- To the right of it is one panel for each atom with Wannier functions on it, with the local
+-- density of states of each of its Wannier functions. All panels share the same energy axis,
+-- with the Fermi energy at 0.
+--
+-- The energy range is given by Emin and Emax below, or on the command line:
+--   Quanty 1a_PlotFPLOWanBandsAndDOS.Quanty -10 6
+-- A third argument is the folder with the FPLO files (default the folder DFT next to this script).
+--
+-- The files used are (see the FPLO manual):
+--   =.in               the name of the compound
+--   +points            the names of the special k-points and their positions along the path
+--   +band              the k-points along the path and the band energies at each of them
+--   +wanband           the same for the bands of the Wannier functions
+--   +wanbandtb         the same for the bands of the tight binding model with cutoff ham_cutoff
+--   +wanldos.NNN.spin1 the local density of states of Wannier function NNN; its first line
+--                      # name: Te_1 5py spin: 1 gives the name from =.wandef
+-- FPLO gives all energies in eV relative to the Fermi energy.
+--
+-- The plot is written as an svg file to the folder Output next to this script.
+
+Emin, Emax = -6, 6
+DFTPath = ScriptDirectory.."DFT/"
+if args ~= nil then
+  if args[1] ~= nil then Emin = tonumber(args[1]) end
+  if args[2] ~= nil then Emax = tonumber(args[2]) end
+  if args[3] ~= nil then DFTPath = args[3].."/" end
+end
+-- the distance between the numbers on the energy axis
+dETick = 2
+if Emax - Emin <= 6 then dETick = 1 end
+if Emax - Emin > 20 then dETick = 5 end
+
+OutputPath = ScriptDirectory.."Output/"
+io.mkdir(OutputPath)
+
+-- the numbers in a line of text
+function ReadNumbers(line)
+  local v = {}
+  for w in string.gmatch(line, "%S+") do v[#v+1] = tonumber(w) end
+  return v
+end
+
+-- the name of the compound, from the line char[*] compound="MnTe"; of =.in
+Compound = "FPLO"
+for line in io.lines(DFTPath.."=.in") do
+  local name = string.match(line, "compound%s*=%s*\"(.-)\"")
+  if name ~= nil then Compound = name end
+end
+
+------------------------------------------------------------------------------------------------
+-- the band structures
+------------------------------------------------------------------------------------------------
+
+-- +points has for every special k-point a line # ' X ' with its name and two lines with its
+-- position along the path. A point "X|M" is the end of one piece of the path (X) and the start
+-- of the next (M); FPLO puts both at the same position. FPLO writes Greek letters as $~G (Gamma).
+Special = {}
+local name = nil
+for line in io.lines(DFTPath.."+points") do
+  local label = string.match(line, "^#%s*'%s*(.-)%s*'")
+  if label ~= nil then
+    name = label
+  elseif name ~= nil then
+    local x = ReadNumbers(line)[1]
+    for part in string.gmatch(name, "[^|]+") do
+      Special[#Special+1] = {string.gsub(part, "%$~", ""), x}
+    end
+    name = nil
+  end
+end
+
+-- +band, +wanband and +wanbandtb have a header line, then for every k-point a line # kx ky kz
+-- (Cartesian, in units of 2 pi / a) and a line with the position along the path followed by the
+-- band energies. ReadBands returns the k-points K[n], the positions X[n] and the energies E[n].
+function ReadBands(filename)
+  local K, X, E = {}, {}, {}
+  local k = nil
+  for line in io.lines(filename) do
+    local v = ReadNumbers(string.gsub(line, "#", ""))
+    if string.sub(line, 1, 1) == "#" then
+      k = v
+    elseif #v > 1 then
+      K[#K+1] = k
+      X[#X+1] = table.remove(v, 1)
+      E[#E+1] = v
+    end
+  end
+  return K, X, E
+end
+
+K, X, EDFT = ReadBands(DFTPath.."+band")
+_, _, EWan   = ReadBands(DFTPath.."+wanband")
+_, _, EWanTB = ReadBands(DFTPath.."+wanbandtb")
+print("The band structures have "..#K.." k-points and "..#EDFT[1].." (DFT) and "..#EWan[1].." (Wannier) bands")
+
+-- The path for Graphics.PlotBands, {{name, k}, N, {name, k}, N, ...}, with N the number of
+-- k-points between two special points. The special points are the k-points whose position along
+-- the path is that of the next point of +points. At the end of a piece of the path, two k-points
+-- follow each other at the same position, with N = 0 between them; PlotBands draws a gap there.
+-- PlotBands writes the names with one letter, so Gamma is G. The three band structures are
+-- calculated on the same k-points.
+kpath = {}
+local s, N = 1, 0
+for n = 1, #K do
+  if s <= #Special and math.abs(X[n] - Special[s][2]) < 1E-5 then
+    if s > 1 then kpath[#kpath+1] = N end
+    kpath[#kpath+1] = {Special[s][1], K[n]}
+    s, N = s+1, 0
+  else
+    N = N+1
+  end
+end
+print("The path through the Brillouin zone:")
+print(kpath)
+
+------------------------------------------------------------------------------------------------
+-- the local density of states of the Wannier functions
+------------------------------------------------------------------------------------------------
+
+-- A density of states file has a line starting with # and then lines with an energy and the
+-- density of states at that energy. ReadDOS returns the lines with an energy between Emin and
+-- Emax as {{E, DOS}, ...}.
+function ReadDOS(filename)
+  local DOS = {}
+  for line in io.lines(filename) do
+    if string.sub(line, 1, 1) ~= "#" then
+      local v = ReadNumbers(line)
+      if #v == 2 and v[1] >= Emin and v[1] <= Emax then DOS[#DOS+1] = {v[1], v[2]} end
+    end
+  end
+  return DOS
+end
+
+-- the first line of a file
+function FirstLine(filename)
+  local file = io.open(filename, "r")
+  if file == nil then return nil end
+  local line = file:read("*l")
+  file:close()
+  return line
+end
+
+-- Panels[i] is one panel: the name of its atom and its curves, each {orbital, DOS}. The name of
+-- a Wannier function, for example Te_1 5py, is the atom (Te_1) and the orbital (5py). Every atom
+-- gets a panel, in the order in which the atoms first appear among the Wannier functions. The
+-- orbital is drawn in a colour for its name without the main quantum number (py).
+Panels = {}
+local PanelOfAtom = {}
+local nwf = 1
+while true do
+  local filename = DFTPath..string.format("+wanldos.%03d.spin1", nwf)
+  local header = FirstLine(filename)
+  if header == nil then break end
+  local atom, orbital = string.match(header, "name:%s*(%S+)%s+(%S+)")
+  if PanelOfAtom[atom] == nil then
+    Panels[#Panels+1] = {Title = atom, Curves = {}}
+    PanelOfAtom[atom] = Panels[#Panels]
+  end
+  local Curves = PanelOfAtom[atom].Curves
+  Curves[#Curves+1] = {string.gsub(orbital, "^%d+", ""), ReadDOS(filename)}
+  nwf = nwf+1
+end
+print("Read the local density of states of "..(nwf-1).." Wannier functions on "..#Panels.." atoms")
+
+-- the colours of the orbitals, in the order of the legend; an orbital not in this list (for
+-- example the f orbitals, named by m) gets one of the colours of ExtraColors
+OrbitalColors = { {"s",0x0000A000},
+                  {"py",0x0000B0F0}, {"pz",0x000000FF}, {"px",0x00000080},
+                  {"dxy",0x00FF0000}, {"dyz",0x00FF8000}, {"dz2",0x00C000C0}, {"dxz",0x00800000}, {"dx2-y2",0x008000FF} }
+ExtraColors = {0x00808080, 0x00008080, 0x00808000, 0x00404040, 0x00C08080, 0x0080C080, 0x008080C0}
+function OrbitalColor(orbital)
+  for _, entry in ipairs(OrbitalColors) do
+    if entry[1] == orbital then return entry[2] end
+  end
+  OrbitalColors[#OrbitalColors+1] = {orbital, ExtraColors[(#OrbitalColors % #ExtraColors) + 1]}
+  return OrbitalColors[#OrbitalColors][2]
+end
+
+------------------------------------------------------------------------------------------------
+-- the plot
+------------------------------------------------------------------------------------------------
+
+-- All sizes are in mm. The page is H high, the bands panel WB wide and every density of states
+-- panel WD wide. Sizes of text and widths of lines in a Graphics object are fractions of
+-- sqrt(SizeX * SizeY) of that object, and margins fractions of its width or height; Size(mm, W)
+-- gives the fraction of a panel of width W. All panels have the same margins below and above,
+-- YLMargin and YRMargin, such that their energy axes line up.
+H, WB, WD = 110, 150, 42
+FontMM, LineMM = 3.5, 0.35
+YLMargin, YRMargin = 16/H, 10/H
+function Size(mm, W) return mm / sqrt(W*H) end
+FirstETick = math.ceil(Emin/dETick) * dETick
+
+-- The three band structures, as in tutorials 99_Plots/06_Band_Structures, each a plot of its own
+-- with the same frame. Where there are no bands the plot is transparent, so the three can be put
+-- on top of each other as layers (see 99_Plots/05_Layers_Text_and_Legends/03_Layers). The lines
+-- get thinner from bottom to top, such that all three are seen where they coincide.
+-- XAxis 0 draws the Fermi energy.
+BandSets = { {EDFT,   0x00000000, 2.5*LineMM, "DFT"},
+             {EWan,   0x00FF0000, 1.4*LineMM, "Wannier"},
+             {EWanTB, 0x0000A000, 0.6*LineMM, "Wannier TB"} }
+Bands = nil
+for _, set in ipairs(BandSets) do
+  local pl = Graphics.PlotBands(kpath, Matrix.New(set[1]),
+                                {{"NPixelX",900}, {"NPixelY",660}, {"LineWidth",Size(set[3],WB)}, {"Color",set[2]},
+                                 {"Frame",{{"Ymin",Emin}, {"Ymax",Emax}, {"FirstYTick",FirstETick}, {"dYTick",dETick}, {"YFormat","%g"},
+                                           {"NMinorYTick",dETick-1}, {"XAxis",0}, {"YLabel","energy (eV)"}, {"FontSize",Size(FontMM,WB)},
+                                           {"XLMargin",16/WB}, {"XRMargin",2/WB}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}}}})
+  pl.SizeX, pl.SizeY = WB, H
+  if Bands == nil then Bands = pl else Bands.Add(pl) end
+end
+-- the name of the compound at the top right of the bands, the legend of the bands at the top left.
+-- Every entry is given a width of its number of letters plus 2, times half the font size.
+Bands.Add(Compound, (WB-2)/WB, 1-0.7*YRMargin, {{"Size",Size(FontMM,WB)}, {"Alignment","r"}, {"Layer",-1}})
+local x = 16
+for _, set in ipairs(BandSets) do
+  Bands.Add(set[4], x/WB, 1-0.7*YRMargin, {{"Size",Size(FontMM,WB)}, {"Alignment","l"}, {"Color",set[2]}, {"Layer",-1}})
+  x = x + (#set[4]+2) * 0.5*FontMM
+end
+
+-- the distance between the numbers on the density of states axis: 1, 2 or 5 times a power of 10,
+-- such that there are 2 to 5 numbers on the axis
+function DOSTick(Max)
+  local d = 10^math.floor(math.log10(Max))
+  if Max/d < 2 then return d/2 end
+  if Max/d > 5 then return 2*d end
+  return d
+end
+
+-- one density of states panel. The curves are drawn as lists of points {DOS, E}, such that the
+-- energy is on the vertical axis, as in the bands panel. The numbers of the energy axis are left
+-- out (YFormat ""), only its ticks are drawn. XAxis 0 draws the Fermi energy.
+function PlotDOSPanel(Panel)
+  local Curves, Style, Max = {}, {}, 0
+  for i, curve in ipairs(Panel.Curves) do
+    local Line = {}
+    for j, point in ipairs(curve[2]) do
+      Line[j] = {point[2], point[1]}
+      if point[2] > Max then Max = point[2] end
+    end
+    Curves[i] = Line
+    Style[i] = {{"LineWidth",Size(LineMM,WD)}, {"LineColor",OrbitalColor(curve[1])}}
+  end
+  -- a LineStyle needs at least three styles
+  for i = #Style+1, 3 do Style[i] = Style[1] end
+  local dDOS = DOSTick(Max)
+  local pl = Graphics.Plot(Curves, {{"plotIm",false}, {"LineStyle",Style},
+                          {"Frame",{{"Xmin",0}, {"Xmax",1.05*Max}, {"Ymin",Emin}, {"Ymax",Emax},
+                                    {"FirstXTick",0}, {"dXTick",dDOS}, {"XFormat","%g"}, {"NMinorXTick",1},
+                                    {"FirstYTick",FirstETick}, {"dYTick",dETick}, {"YFormat",""}, {"NMinorYTick",dETick-1},
+                                    {"XAxis",0}, {"YAxis",-1}, {"XLabel","lDOS (1/eV)"}, {"FontSize",Size(FontMM,WD)},
+                                    {"XLMargin",3/WD}, {"XRMargin",4/WD}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}}}})
+  pl.SizeX, pl.SizeY = WD, H
+  pl.Add(Panel.Title, (3 + 0.5*(WD-7))/WD, 1-0.7*YRMargin, {{"Size",Size(FontMM,WD)}, {"Alignment","c"}})
+  return pl
+end
+
+-- the page, with the bands on the left and the density of states panels to the right of it
+WPage = WB + #Panels*WD
+Page = Graphics.New({{"Canvas.Size.X",WPage}, {"Canvas.Size.Y",H}})
+Page.Add(Bands)
+for i, Panel in ipairs(Panels) do
+  local pl = PlotDOSPanel(Panel)
+  pl.OriginX = WB + (i-1)*WD
+  Page.Add(pl)
+end
+
+-- the legend of the colours of the orbitals, in the bottom row of the bands panel, at the height
+-- of the labels of the density of states axes. Only the orbitals that are drawn are listed.
+Legend = {{"lDOS:",0x00000000}}
+for _, entry in ipairs(OrbitalColors) do
+  local drawn = false
+  for _, Panel in ipairs(Panels) do
+    for _, curve in ipairs(Panel.Curves) do
+      if curve[1] == entry[1] then drawn = true end
+    end
+  end
+  if drawn then Legend[#Legend+1] = entry end
+end
+local Width = 0
+for _, entry in ipairs(Legend) do Width = Width + (#entry[1]+2) * 0.5*FontMM end
+x = WB - 2 - Width
+for _, entry in ipairs(Legend) do
+  Page.Add(entry[1], x/WPage, 2/H, {{"Size",Size(FontMM,WPage)}, {"Alignment","l"}, {"Color",entry[2]}})
+  x = x + (#entry[1]+2) * 0.5*FontMM
+end
+
+file = assert(io.open(OutputPath..Compound.."_WannierBandsAndDOS.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()
+print("Written "..OutputPath..Compound.."_WannierBandsAndDOS.svg")

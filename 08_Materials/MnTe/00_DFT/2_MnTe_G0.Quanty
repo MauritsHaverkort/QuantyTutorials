@@ -1,0 +1,256 @@
+-- The local Green's function G0 of the two Mn sites in MnTe, from the tight binding model of the
+-- Wannier functions. These are obtained from a finished DFT calculation and can be used for an
+-- impurity model calculation.
+--
+-- The unit cell has two Mn atoms. Following 01_Crystal_Field/01_Ground_State, Mn B is the atom
+-- at z = 0 and Mn A the atom at z = c/2. Their octahedra are related by a rotation of 180
+-- degrees around c, so G0 of Mn A and of Mn B have the same diagonal elements, but some
+-- off-diagonal elements change sign.
+--
+-- FPLO uses its own Cartesian frame, which is not the frame of the cif file used in
+-- 01_Crystal_Field: FPLO puts the lattice vector a2 along y and a1 at -30 degrees from x (see
+-- "lattice vectors" in DFT/out.scf), while the cif file has a along x. z is along c in both. A
+-- point with coordinates r in the frame of the cif file has the coordinates Rz(-30 degrees) r in
+-- the frame of FPLO. The Wannier functions are real orbitals in the frame of FPLO. This script
+-- turns the orbitals of Mn A and Mn B into the frame of the cif file, so that G0MnA and G0MnB
+-- can be used with the Hamiltonians of 01_Crystal_Field. G0 of all orbitals stays in the frame
+-- of FPLO, like the tight binding model that 2a_PlotFPLOWanBandsWithCharacterAndDOS.Quanty
+-- plots with it.
+--
+--   step 1  read the tight binding model and calculate G0 of Mn A and of Mn B, in the frame of
+--           the cif file
+--   step 2  G0 of Mn 3d of both sites in the natural impurity orbital form
+--   step 3  write them to the folder G0Data next to this script, together with G0 of all
+--           orbitals (for 2a_PlotFPLOWanBandsWithCharacterAndDOS.Quanty), and plot the 5 x 5
+--           matrix of G0 of Mn 3d of each site
+--
+-- G0 is a list of poles on an energy grid. We can plot it by broadening.
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+DFTPath    = ScriptDirectory.."DFT/"
+OutputPath = ScriptDirectory.."Output/"
+G0Path     = ScriptDirectory.."G0Data/"
+io.mkdir(OutputPath)
+io.mkdir(G0Path)
+
+-- The electrons per spin in the Wannier bands; the 3 Te 5p bands are full the Mn bands are
+-- half filled so we have 5.5 electrons per formula unit. With two formula units per unit
+-- cell we get 11 electrons
+Filling = 11
+
+-- the k mesh, NK x NK x NK
+NK = 84
+
+-- the angle (degrees) by which the x axis of the frame of FPLO is turned around c with respect
+-- to the x axis of the cif file
+ThetaFPLO = -30
+
+-- the energy grid of G0: poles on NEG0+1 points from EminG0 to EmaxG0, 20 meV apart
+EminG0, EmaxG0, NEG0 = -7, 8, 1500
+
+-- the Lorentzian broadening (FWHM, eV) of the plots of G0
+GammaL = 0.1
+
+-- ---------------------------------------------------------------------------
+--  Step 1: the tight binding model and G0 of Mn
+-- ---------------------------------------------------------------------------
+
+TimeStart("Step 1 - G0 of Mn")
+
+FPLOOut = FileReadDresdenFPLO(DFTPath.."out.wan")
+HTB = TightBindingDefFromDresdenFPLO(FPLOOut)
+print("The tight binding model has "..HTB.NF.." orbitals on the atoms")
+
+-- the chemical potential in the middle of the gap, shifted to 0
+mu = TightBinding.CalculateMu(HTB, {{"n",Filling},{"Nk",{NK,NK,NK}}})
+HTB.ShiftOnsiteEnergy(-mu)
+print(string.format("chemical potential %.4f eV (FPLO's Fermi energy is 0); the model is shifted by %.4f eV", mu, -mu))
+
+-- the local Green's function of the lattice, all orbitals
+G0 = CalculateG(HTB, {{"Nk",{NK,NK,NK}},{"Emin",EminG0},{"Emax",EmaxG0},{"NE",NEG0}})
+
+-- Mn B is the Mn atom at z = 0 and Mn A the one at z = c/2 (modulo c). HTB.Atoms lists for
+-- every atom its name, its position (Cartesian, Bohr radii) and its shells; HTB.Cell[3] is the
+-- lattice vector c.
+c = HTB.Cell[3][3]
+function MnSite(atom)
+  local z = atom[2][3]/c - math.floor(atom[2][3]/c + 0.25)
+  if math.abs(z) < 0.1 then return "B" else return "A" end
+end
+
+-- The orbitals of the Mn atom of site X, in the order of HTB.Atoms: per shell, its orbitals.
+-- R holds the rows of the identity that select them, Orbitals their names (shell and orbital),
+-- Index3d the positions of the 3d orbitals among them and Shells the shells (such as "3d").
+function MnOrbitals(X)
+  local R, Orbitals, Index3d, Shells = {}, {}, {}, {}
+  local i = 0
+  for _, atom in ipairs(HTB.Atoms) do
+    for _, shell in ipairs(atom[3]) do
+      for _, orbital in ipairs(shell[2]) do
+        i = i + 1
+        if atom[1] == "Mn" and MnSite(atom) == X then
+          if orbital == shell[2][1] then Shells[#Shells+1] = shell[1] end
+          R[#R+1] = {}
+          for j = 1, HTB.NF do R[#R][j] = 0 end
+          R[#R][i] = 1
+          Orbitals[#Orbitals+1] = shell[1].." "..tostring(orbital)
+          if shell[1] == "3d" then Index3d[#Index3d+1] = #R end
+        end
+      end
+    end
+  end
+  return R, Orbitals, Index3d, Shells
+end
+
+-- The real orbitals turn with the frame. The orbitals of FPLO are ordered
+--   p : p_y, p_z, p_x
+--   d : d_{xy}, d_{yz}, d_{3z^2-r^2}, d_{xz}, d_{x^2-y^2}
+-- With the x axis of FPLO at the angle -t from the x axis of the cif file, the coordinates of
+-- FPLO are x_F + i y_F = exp(-i t) (x + i y), so the orbitals of the cif file are
+--   p_x = cos(t) p_x,F - sin(t) p_y,F       p_y = sin(t) p_x,F + cos(t) p_y,F
+-- and the same with t for d_{xz}, d_{yz} and with 2t for d_{x^2-y^2}, d_{xy}; s, p_z and
+-- d_{3z^2-r^2} stay. RotationToCif(l, t) is the matrix M of one shell with
+-- (orbitals in the frame of the cif file) = M (orbitals in the frame of FPLO), so that
+-- G0 in the frame of the cif file is M G0 M^T.
+function RotationToCif(l, t)
+  local c1, s1, c2, s2 = math.cos(t), math.sin(t), math.cos(2*t), math.sin(2*t)
+  if l == 0 then return {{1}} end
+  if l == 1 then return {{  c1, 0, s1},
+                         {   0, 1,  0},
+                         { -s1, 0, c1}} end
+  if l == 2 then return {{  c2,   0, 0,  0, s2},
+                         {   0,  c1, 0, s1,  0},
+                         {   0,   0, 1,  0,  0},
+                         {   0, -s1, 0, c1,  0},
+                         { -s2,   0, 0,  0, c2}} end
+  error("RotationToCif: no rotation for l = "..l)
+end
+-- the rotation of all orbitals of a site, one block per shell
+function SiteRotationToCif(Shells, t)
+  local LOfShell = {s = 0, p = 1, d = 2}
+  local M, n = {}, 0
+  for _, shell in ipairs(Shells) do
+    local Ml = RotationToCif(LOfShell[string.sub(shell, -1)], t)
+    for i = 1, #Ml do
+      M[n+i] = {}
+      for j = 1, #Ml do M[n+i][n+j] = Ml[i][j] end
+    end
+    n = n + #Ml
+  end
+  for i = 1, n do for j = 1, n do M[i][j] = M[i][j] or 0 end end
+  return M
+end
+
+for _, atom in ipairs(HTB.Atoms) do
+  if atom[1] == "Mn" then
+    print(string.format("Mn %s at (%.4f, %.4f, %.4f) Bohr", MnSite(atom), atom[2][1], atom[2][2], atom[2][3]))
+  end
+end
+RMnA, MnAOrbitals, MnA3d, MnAShells = MnOrbitals("A")
+RMnB, MnBOrbitals, MnB3d, MnBShells = MnOrbitals("B")
+-- G0 of the orbitals of each Mn site, turned from the frame of FPLO into that of the cif file
+-- (the angle from the frame of FPLO to that of the cif file is -ThetaFPLO)
+G0MnA = ResponseFunction.Rotate(ResponseFunction.Rotate(G0, Matrix.New(RMnA)), Matrix.New(SiteRotationToCif(MnAShells, -ThetaFPLO*Pi/180)))
+G0MnB = ResponseFunction.Rotate(ResponseFunction.Rotate(G0, Matrix.New(RMnB)), Matrix.New(SiteRotationToCif(MnBShells, -ThetaFPLO*Pi/180)))
+print("the orbitals of G0MnA: "..table.concat(MnAOrbitals, ", "))
+print("the orbitals of G0MnB: "..table.concat(MnBOrbitals, ", "))
+
+TimeEnd("Step 1 - G0 of Mn")
+
+-- ---------------------------------------------------------------------------
+--  Step 2: G0 of Mn 3d in the natural impurity orbital form
+-- ---------------------------------------------------------------------------
+
+TimeStart("Step 2 - natural impurity orbitals of Mn 3d")
+
+-- the 3d block of G0 of one Mn site, from G0 of all orbitals of that site
+function Select3d(G0Mn, Orbitals, Index3d)
+  local R3d = {}
+  for a, k in ipairs(Index3d) do
+    R3d[a] = {}
+    for b = 1, #Orbitals do R3d[a][b] = 0 end
+    R3d[a][k] = 1
+  end
+  return ResponseFunction.Rotate(G0Mn, Matrix.New(R3d))
+end
+G0MnA3d = Select3d(G0MnA, MnAOrbitals, MnA3d)
+G0MnB3d = Select3d(G0MnB, MnBOrbitals, MnB3d)
+
+-- Method RKPW adds the poles to the chains one at a time, which is much faster than the default
+-- Lanczos (see the wiki page of ResponseFunction.ChangeType). It rotates whole blocks, which
+-- leaves rounding noise of up to 1e-11 where the Lanczos gives exact zeros. Setting all elements
+-- smaller than 1e-10 to zero removes it and makes the file smaller. deflate false keeps every
+-- state of the chain.
+G0MnA3dNat = ResponseFunction.ChangeType(G0MnA3d, "Nat", {{"Method","RKPW"}})
+G0MnB3dNat = ResponseFunction.ChangeType(G0MnB3d, "Nat", {{"Method","RKPW"}})
+G0MnA3dNat.Chop(1e-10, {{"deflate", false}})
+G0MnB3dNat.Chop(1e-10, {{"deflate", false}})
+
+TimeEnd("Step 2 - natural impurity orbitals of Mn 3d")
+
+-- ---------------------------------------------------------------------------
+--  Step 3: write to disk, and the plots of G0 of Mn 3d
+-- ---------------------------------------------------------------------------
+
+-- Later scripts read these with io.get(G0Path, "G0MnA3dNat") and so on;
+-- 2a_PlotFPLOWanBandsWithCharacterAndDOS.Quanty reads G0, of all orbitals, for its densities of states
+io.put(G0Path, "mu")
+io.put(G0Path, "G0")
+io.put(G0Path, "G0MnA")
+io.put(G0Path, "G0MnB")
+io.put(G0Path, "MnAOrbitals")
+io.put(G0Path, "MnBOrbitals")
+io.put(G0Path, "G0MnA3dNat")
+io.put(G0Path, "G0MnB3dNat")
+
+-- The 5 x 5 matrix of G0 of Mn 3d of each site, in the frame of the cif file: the real part
+-- in red and the imaginary part in blue, G0(w + i GammaL/2) with a Lorentzian broadening
+-- GammaL. ToSpectra makes 25 spectra of the 5 x 5 block, row by row, which
+-- Graphics.Plot with Nrow and Ncolumn draws in a grid of figures filled row by row from the top
+-- left. ML (left) and MB (bottom) are the margins of the page, with room for the tick labels and
+-- the labels of the axes; MR and MT are the margins inside each figure. All figures have the
+-- same axes, so that their sizes can be compared. Mn A and Mn B have the same diagonal, but the
+-- elements between d_{yz}, d_{xz} and the other three orbitals change sign: the two sites are
+-- related by a rotation of 180 degrees around c, which turns y z and x z into -y z and -x z.
+GYmin, GYmax, GdYTick = -6, 4, 2
+OrbitalLabels = {"xy", "yz", "3z2-r2", "xz", "x2-y2"}
+function PlotG0Matrix(G0Mn3d, filename, title)
+  local NR, NC = 5, 5
+  local ML, MB, MR, MT = 0.07, 0.07, 0.01, 0.01
+  local S = ResponseFunction.ToSpectra(G0Mn3d, {{"Emin",EminG0},{"Emax",EmaxG0},{"NE",50*(EmaxG0-EminG0)},{"GammaL",GammaL}})
+  local pl = Graphics.Plot(S, {{"Nrow",NR},{"Ncolumn",NC},{"plotRe",true},{"plotIm",true},
+                {"LineStyle",{{},
+                              {{"LineWidth",0.004},{"LineColor",0xFF0000}},
+                              {{"LineWidth",0.004},{"LineColor",0x0000FF}}}},
+                {"Frame",{{"Xmin",EminG0},{"Xmax",EmaxG0},{"FirstXTick",-6},{"dXTick",4},{"NMinorXTick",1},
+                          {"Ymin",GYmin},{"Ymax",GYmax},{"FirstYTick",GYmin},{"dYTick",GdYTick},{"NMinorYTick",1},
+                          {"XLMargin",ML},{"YLMargin",MB},{"XRMargin",MR},{"YRMargin",MT},
+                          {"XAxis",0},{"YAxis",EminG0},   -- a line through y = 0, none through x = 0
+                          {"XFormat","%g"},{"YFormat","%g"},{"FontSize",0.02},
+                          {"XLabel","energy (eV)"},{"YLabel","G0 (1/eV)"}}}})
+  -- the name of the element in the upper left corner of each figure; figure k is in row
+  -- floor((k-1)/NC), counted from the top, and column (k-1)%NC. Positions are fractions of the
+  -- page.
+  local W, H = (1-ML)/NC, (1-MB)/NR
+  for k = 1, NR*NC do
+    local col, row = (k-1) % NC, math.floor((k-1) / NC)
+    local left, top = ML + (col+MR)*W, MB + (NR-row-MT)*H
+    pl.Add(OrbitalLabels[row+1]..", "..OrbitalLabels[col+1], left+0.012, top-0.025, {{"Size",0.014},{"Alignment","l"}})
+  end
+  -- the title and the legend below the figures, right of the label of the x axis
+  pl.Add(title, 0.01, 0.012, {{"Size",0.018},{"Alignment","l"}})
+  pl.Add({{0.70,0.020},{0.73,0.020}}, {{"Color",0xFF0000},{"Line Width",0.002}})
+  pl.Add("Re", 0.735, 0.014, {{"Size",0.016},{"Alignment","l"}})
+  pl.Add({{0.78,0.020},{0.81,0.020}}, {{"Color",0x0000FF},{"Line Width",0.002}})
+  pl.Add("Im", 0.815, 0.014, {{"Size",0.016},{"Alignment","l"}})
+  local file = assert(io.open(filename, "w"))
+  file:write(Graphics.ToSVG(pl, {{"RelativeSize",true}}))
+  file:close()
+end
+PlotG0Matrix(G0MnA3d, OutputPath.."G0_MnA_3d.svg", string.format("G0 of Mn A 3d, frame of the cif file, Lorentzian %g eV", GammaL))
+PlotG0Matrix(G0MnB3d, OutputPath.."G0_MnB_3d.svg", string.format("G0 of Mn B 3d, frame of the cif file, Lorentzian %g eV", GammaL))
+
+TimePrint()

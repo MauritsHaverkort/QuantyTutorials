@@ -1,0 +1,337 @@
+-- This script plots the band structure of the tight binding model of the Wannier functions
+-- (1_RunMnTeFPLO_WF.Quanty), coloured by orbital character, and next to it the density of
+-- states of G0, the local Green's function written to disk by 2_MnTe_G0.Quanty.
+--
+-- The bands are calculated by Quanty from the tight binding model in DFT/out.wan, along the path
+-- through the Brillouin zone that FPLO used (DFT/+points and DFT/+band). Each character is a set
+-- of orbitals and has a colour; a band gets the sum of the colours of the characters, each times
+-- the weight of its orbitals in the band. The weight of all other orbitals gets RestColor. By
+-- default Te 5p is green, Mn 3d a1g red and the other four Mn 3d orbitals blue. The rest (none
+-- with the Wannier functions of 1_RunMnTeFPLO_WF.Quanty) is black.
+--
+-- The orbitals are those of FPLO, in its frame (see 2_MnTe_G0.Quanty), with z along c. The
+-- octahedra around Mn have a three-fold axis along c, so the cubic eg and t2g orbitals are not
+-- among them: d_{3z^2-r^2} is the a1g orbital of the trigonal symmetry, and the other four
+-- mix eg and t2g. Turning the frame around c mixes d_{xy} with d_{x^2-y^2} and d_{xz} with
+-- d_{yz}, which leaves these characters the same.
+--
+-- To the right of the bands is one panel for each density of states: the total (Tot, the trace
+-- of G0) and one for each character (the trace of G0 over its orbitals), -Im G0 / Pi per spin,
+-- broadened by a Gaussian of GammaG.
+--
+-- The energies are those of G0: relative to the chemical potential mu in the middle of the gap
+-- (2_MnTe_G0.Quanty), not to the Fermi energy of FPLO (the top of the valence band) as in
+-- 0a and 1a.
+--
+-- The energy range is given by Emin and Emax below, or on the command line:
+--   Quanty 2a_PlotFPLOWanBandsWithCharacterAndDOS.Quanty -7 3
+--
+-- The plot is written as an svg file to the folder Output next to this script.
+--
+-- A script like 2c_SrTiO3_G0Shifted.Quanty of the SrTiO3 tutorial can run this script for each
+-- of its shifted models. It then sets
+-- ShiftedFolder, the folder of the shift in G0Data, and gives the shifted tight binding model HTB
+-- (already shifted by -mu) and its G0; the plot goes into ShiftedFolder, with TitleSuffix (the
+-- shifts) after the name of the compound, and the energy range is that below.
+
+-- ---------------------------------------------------------------------------
+--  Parameters
+-- ---------------------------------------------------------------------------
+
+Emin, Emax = -7, 3
+if args ~= nil and ShiftedFolder == nil then
+  if args[1] ~= nil then Emin = tonumber(args[1]) end
+  if args[2] ~= nil then Emax = tonumber(args[2]) end
+end
+-- the distance between the numbers on the energy axis
+dETick = 2
+if Emax - Emin <= 6 then dETick = 1 end
+if Emax - Emin > 20 then dETick = 5 end
+
+-- The characters: a label, a colour 0xRRGGBB and the orbitals, as a list of {atom, shell} or
+-- {atom, shell, {orbitals}}. The names are those of the tight binding model (HTB.Atoms, printed
+-- below). An atom name stands for all atoms of that name, here the two Te or the two Mn. The orbitals of two
+-- characters should not overlap, or their colours add up twice.
+Characters = { {"Te_5p",  0x00A000, {{"Te", "5p"}}},
+               {"Mn_a1g", 0xFF0000, {{"Mn", "3d", {"d_{3z^2-r^2}"}}}},
+               {"Mn_e",   0x0000FF, {{"Mn", "3d", {"d_{xy}", "d_{yz}", "d_{xz}", "d_{x^2-y^2}"}}}} }
+-- the colour of the orbitals in none of the characters, and of the total density of states
+RestColor = 0x000000
+TotColor  = 0x000000
+
+-- the Gaussian broadening (FWHM, eV) of the density of states, as for the spectra
+GammaG = 0.1
+
+DFTPath    = ScriptDirectory.."DFT/"
+G0Path     = ScriptDirectory.."G0Data/"
+OutputPath = ShiftedFolder or ScriptDirectory.."Output/"
+io.mkdir(OutputPath)
+
+-- ---------------------------------------------------------------------------
+--  The tight binding model and the characters
+-- ---------------------------------------------------------------------------
+
+-- the numbers in a line of text
+function ReadNumbers(line)
+  local v = {}
+  for w in string.gmatch(line, "%S+") do v[#v+1] = tonumber(w) end
+  return v
+end
+
+-- From =.in: the name of the compound, from the line char[*] compound="MnTe"; and the lattice
+-- constant a, from real lattice_constants[3]={4.15020,... in the unit given on the line after
+-- struct {...} lengthunit, ={2,"Angstroem"} (type 1 is Bohr).
+Compound, a, LengthUnit = "FPLO", nil, 1
+local AfterLengthUnit = false
+for line in io.lines(DFTPath.."=.in") do
+  local name = string.match(line, "compound%s*=%s*\"(.-)\"")
+  if name ~= nil then Compound = name end
+  local value = string.match(line, "lattice_constants%s*%[%d*%]%s*=%s*{%s*([^,}%s]+)")
+  if value ~= nil then a = tonumber(value) end
+  if AfterLengthUnit then LengthUnit = tonumber(string.match(line, "{%s*(%d+)")) end
+  AfterLengthUnit = (string.match(line, "lengthunit%s*$") ~= nil)
+end
+if LengthUnit == 2 then a = a / 0.529177210903 end
+print(string.format("%s, lattice constant a = %.6f Bohr", Compound, a))
+
+-- the tight binding model, on the energy scale of G0: shifted by the chemical potential mu of
+-- 2_MnTe_G0.Quanty (or the shifted model of 2c)
+if ShiftedFolder == nil then
+  FPLOOut = FileReadDresdenFPLO(DFTPath.."out.wan")
+  HTB = TightBindingDefFromDresdenFPLO(FPLOOut)
+  io.get(G0Path, "mu")
+  HTB.ShiftOnsiteEnergy(-mu)
+end
+print(string.format("The tight binding model has %d orbitals; shifted by -mu = %.4f eV", HTB.NF, -mu))
+print(HTB.Atoms)
+
+-- the positions (1 to HTB.NF) of the orbitals of a character, in the order of HTB.Atoms
+function in_list(x, list)
+  if list == nil then return true end
+  for _, y in ipairs(list) do if y == x then return true end end
+  return false
+end
+function OrbitalsOf(Selection)
+  local idx, i = {}, 0
+  for _, atom in ipairs(HTB.Atoms) do
+    for _, shell in ipairs(atom[3]) do
+      for _, orbital in ipairs(shell[2]) do
+        i = i + 1
+        for _, s in ipairs(Selection) do
+          if atom[1] == s[1] and shell[1] == s[2] and in_list(tostring(orbital), s[3]) then idx[#idx+1] = i end
+        end
+      end
+    end
+  end
+  return idx
+end
+
+-- the colour 0xRRGGBB as fractions {r, g, b} from 0 to 1
+function RGB(color)
+  return {math.floor(color / 0x10000) % 0x100 / 255, math.floor(color / 0x100) % 0x100 / 255, color % 0x100 / 255}
+end
+
+-- The character of a band with eigenvector p is p^dag P p, with P the diagonal matrix with 1 for
+-- the orbitals of the character. Graphics.PlotBands with three characters draws a band in red,
+-- green and blue with these as intensities, so the colour of the bands is given by three
+-- characters with P_red = sum_c r_c P_c + r_rest (1 - sum_c P_c), and the same for green and
+-- blue, with (r_c, g_c, b_c) the colour of character c.
+for _, c in ipairs(Characters) do
+  c.Orbitals = OrbitalsOf(c[3])
+  print(string.format("%-8s orbitals %s", c[1], table.concat(c.Orbitals, " ")))
+end
+PColor = {}
+for channel = 1, 3 do
+  local d = {}
+  for i = 1, HTB.NF do d[i] = RGB(RestColor)[channel] end
+  for _, c in ipairs(Characters) do
+    for _, i in ipairs(c.Orbitals) do d[i] = d[i] + RGB(c[2])[channel] - RGB(RestColor)[channel] end
+  end
+  local P = {}
+  for i = 1, HTB.NF do
+    P[i] = {}
+    for j = 1, HTB.NF do P[i][j] = 0 end
+    P[i][i] = d[i]
+  end
+  PColor[channel] = Matrix.New(P)
+end
+
+-- ---------------------------------------------------------------------------
+--  The bands
+-- ---------------------------------------------------------------------------
+
+-- The path of FPLO, read as in 1a_PlotFPLOWanBandsAndDOS.Quanty. +points has for every special
+-- k-point a line # ' X ' with its name and two lines with its position along the path; a point
+-- "X|M" is the end of one piece of the path (X) and the start of the next (M). +band has for
+-- every k-point a line # kx ky kz, Cartesian in units of 2 Pi / a, and a line with its position
+-- along the path and the band energies.
+Special = {}
+local name = nil
+for line in io.lines(DFTPath.."+points") do
+  local label = string.match(line, "^#%s*'%s*(.-)%s*'")
+  if label ~= nil then
+    name = label
+  elseif name ~= nil then
+    local x = ReadNumbers(line)[1]
+    for part in string.gmatch(name, "[^|]+") do
+      Special[#Special+1] = {string.gsub(part, "%$~", ""), x}
+    end
+    name = nil
+  end
+end
+K, X = {}, {}
+local k = nil
+for line in io.lines(DFTPath.."+band") do
+  local v = ReadNumbers(string.gsub(line, "#", ""))
+  if string.sub(line, 1, 1) == "#" then
+    k = v
+  elseif #v > 1 then
+    K[#K+1] = k
+    X[#X+1] = v[1]
+  end
+end
+
+-- The path for TightBinding.CalculateBands and Graphics.PlotBands, {{name, k}, N, {name, k}, ...},
+-- with N the number of k-points between two special points, N = 0 at the end of a piece of the
+-- path. Quanty takes k Cartesian in 1/Bohr with the factor 2 Pi (HTB.Units), so the k-points of
+-- FPLO are multiplied by 2 Pi / a.
+kUnit = 2 * Pi / a
+kpath = {}
+local s, N = 1, 0
+for n = 1, #K do
+  if s <= #Special and math.abs(X[n] - Special[s][2]) < 1E-5 then
+    if s > 1 then kpath[#kpath+1] = N end
+    kpath[#kpath+1] = {Special[s][1], {K[n][1]*kUnit, K[n][2]*kUnit, K[n][3]*kUnit}}
+    s, N = s+1, 0
+  else
+    N = N+1
+  end
+end
+print("The path through the Brillouin zone:")
+print(kpath)
+
+E, CRed, CGreen, CBlue = TightBinding.CalculateBands(HTB, kpath, PColor[1], PColor[2], PColor[3])
+
+-- ---------------------------------------------------------------------------
+--  The densities of states
+-- ---------------------------------------------------------------------------
+
+-- G0 of all orbitals, in the order of HTB.Atoms. A density of states is Tr(M G0) with M the
+-- diagonal matrix that has 1/Pi for the orbitals of the set and 0 elsewhere: Trace gives it as
+-- one scalar list of poles, of which ToSpectra makes a single spectrum. This is much faster
+-- than the spectra of all HTB.NF^2 elements of G0.
+if ShiftedFolder == nil then io.get(G0Path, "G0") end
+function Diagonal(N, idx, f)
+  local M = {}
+  for i = 1, N do
+    M[i] = {}
+    for j = 1, N do M[i][j] = 0 end
+  end
+  for _, k in ipairs(idx) do M[k][k] = f end
+  return M
+end
+All = {}
+for i = 1, HTB.NF do All[i] = i end
+DOSSets = {{"Tot", TotColor, All}}
+for _, c in ipairs(Characters) do DOSSets[#DOSSets+1] = {c[1], c[2], c.Orbitals} end
+
+DOS = {}
+for i, set in ipairs(DOSSets) do
+  local G0Set = ResponseFunction.Trace(G0, Diagonal(HTB.NF, set[3], 1/Pi))
+  DOS[i] = Spectra.ToTable(ResponseFunction.ToSpectra(G0Set, {{"Emin",Emin},{"Emax",Emax},{"NE",50*(Emax-Emin)},{"GammaG",GammaG}}))[1]
+end
+-- the number of states per spin of each density of states, up to Emax (orbitals on the energy
+-- range of the plot); the total should be close to HTB.NF if Emax lies above all bands
+for i, set in ipairs(DOSSets) do
+  local n = 0
+  for j = 2, #DOS[i] do
+    n = n - 0.5 * (Complex.Im(DOS[i][j][2]) + Complex.Im(DOS[i][j-1][2])) * (DOS[i][j][1] - DOS[i][j-1][1])
+  end
+  print(string.format("%-8s %2d orbitals, %6.3f states per spin between %g and %g eV", set[1], #set[3], n, Emin, Emax))
+end
+
+-- ---------------------------------------------------------------------------
+--  The plot
+-- ---------------------------------------------------------------------------
+
+-- As in 1a_PlotFPLOWanBandsAndDOS.Quanty: all sizes are in mm. The page is H high, the bands
+-- panel WB wide and every density of states panel WD wide. Sizes of text and widths of lines in
+-- a Graphics object are fractions of sqrt(SizeX * SizeY) of that object, and margins fractions
+-- of its width or height; Size(mm, W) gives the fraction of a panel of width W. All panels have
+-- the same margins below and above, such that their energy axes line up.
+H, WB, WD = 110, 150, 42
+FontMM, LineMM = 3.5, 0.35
+YLMargin, YRMargin = 16/H, 10/H
+function Size(mm, W) return mm / sqrt(W*H) end
+FirstETick = math.ceil(Emin/dETick) * dETick
+
+-- the bands, coloured by the three characters as red, green and blue. XAxis 0 draws the
+-- chemical potential.
+Bands = Graphics.PlotBands(kpath, E, CRed, CGreen, CBlue,
+                           {{"NPixelX",900}, {"NPixelY",660}, {"LineWidth",Size(2*LineMM,WB)},
+                            {"Frame",{{"Ymin",Emin}, {"Ymax",Emax}, {"FirstYTick",FirstETick}, {"dYTick",dETick}, {"YFormat","%g"},
+                                      {"NMinorYTick",dETick-1}, {"XAxis",0}, {"YLabel","energy (eV)"}, {"FontSize",Size(FontMM,WB)},
+                                      {"XLMargin",16/WB}, {"XRMargin",2/WB}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}}}})
+Bands.SizeX, Bands.SizeY = WB, H
+-- the name of the compound at the top right of the bands, the legend of the colours at the top
+-- left. Every entry is given a width of its number of letters plus 2, times half the font size.
+Bands.Add(Compound..(TitleSuffix or ""), (WB-2)/WB, 1-0.7*YRMargin, {{"Size",Size(FontMM,WB)}, {"Alignment","r"}, {"Layer",-1}})
+Legend = {}
+for _, c in ipairs(Characters) do Legend[#Legend+1] = {c[1], c[2]} end
+Legend[#Legend+1] = {"other", RestColor}
+local x = 16
+for _, entry in ipairs(Legend) do
+  Bands.Add(entry[1], x/WB, 1-0.7*YRMargin, {{"Size",Size(FontMM,WB)}, {"Alignment","l"}, {"Color",entry[2]}, {"Layer",-1}})
+  x = x + (#entry[1]+2) * 0.5*FontMM
+end
+
+-- the distance between the numbers on the density of states axis: 1, 2 or 5 times a power of 10,
+-- such that there are 2 to 5 numbers on the axis
+function DOSTick(Max)
+  local d = 10^math.floor(math.log10(Max))
+  if Max/d < 2 then return d/2 end
+  if Max/d > 5 then return 2*d end
+  return d
+end
+
+-- one density of states panel, with the energy on the vertical axis as in the bands panel. The
+-- curve is a list of points {DOS, E}. The numbers of the energy axis are left out (YFormat ""),
+-- only its ticks are drawn. XAxis 0 draws the chemical potential.
+function PlotDOSPanel(Title, Color, Points)
+  local Line, Max = {}, 0
+  for j, point in ipairs(Points) do
+    local dos = -Complex.Im(point[2])
+    Line[j] = {dos, point[1]}
+    if dos > Max then Max = dos end
+  end
+  -- a LineStyle needs at least three styles
+  local Style = {{"LineWidth",Size(LineMM,WD)}, {"LineColor",Color}}
+  local dDOS = DOSTick(Max)
+  local pl = Graphics.Plot({Line}, {{"plotIm",false}, {"LineStyle",{Style, Style, Style}},
+                          {"Frame",{{"Xmin",0}, {"Xmax",1.05*Max}, {"Ymin",Emin}, {"Ymax",Emax},
+                                    {"FirstXTick",0}, {"dXTick",dDOS}, {"XFormat","%g"}, {"NMinorXTick",1},
+                                    {"FirstYTick",FirstETick}, {"dYTick",dETick}, {"YFormat",""}, {"NMinorYTick",dETick-1},
+                                    {"XAxis",0}, {"YAxis",-1}, {"XLabel","DOS (1/eV)"}, {"FontSize",Size(FontMM,WD)},
+                                    {"XLMargin",3/WD}, {"XRMargin",4/WD}, {"YLMargin",YLMargin}, {"YRMargin",YRMargin}}}})
+  pl.SizeX, pl.SizeY = WD, H
+  pl.Add(Title, (3 + 0.5*(WD-7))/WD, 1-0.7*YRMargin, {{"Size",Size(FontMM,WD)}, {"Alignment","c"}, {"Color",Color}})
+  return pl
+end
+
+-- the page, with the bands on the left and the density of states panels to the right of it
+WPage = WB + #DOSSets*WD
+Page = Graphics.New({{"Canvas.Size.X",WPage}, {"Canvas.Size.Y",H}})
+Page.Add(Bands)
+for i, set in ipairs(DOSSets) do
+  local pl = PlotDOSPanel(set[1], set[2], DOS[i])
+  pl.OriginX = WB + (i-1)*WD
+  Page.Add(pl)
+end
+-- the broadening, in the bottom row of the bands panel
+Page.Add(string.format("DOS per spin, Gaussian %g eV", GammaG), (WB-2)/WPage, 2/H,
+         {{"Size",Size(FontMM,WPage)}, {"Alignment","r"}})
+
+file = assert(io.open(OutputPath..Compound.."_WannierBandsWithCharacterAndDOS.svg", "w"))
+file:write(Graphics.ToSVG(Page, {{"RelativeSize",true}}))
+file:close()
+print("Written "..OutputPath..Compound.."_WannierBandsWithCharacterAndDOS.svg")
