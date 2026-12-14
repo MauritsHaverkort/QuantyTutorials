@@ -42,20 +42,20 @@
 <path fill="none" opacity="1.00000" stroke="#b0b0b0" stroke-width="7" d="M 8681 3189 L 10028 3189 L 10028 4535 L 8681 4535 L 8681 3189 " />
 <path fill="none" opacity="1.00000" stroke="#dddddd" stroke-width="7" d="M 8681 3862 L 10028 3862 " />
 <path fill="none" opacity="1.00000" stroke="#dddddd" stroke-width="7" d="M 9354 3189 L 9354 4535 " />
-<circle cx="1701" cy="1626" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="1701" cy="1917" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="2277" cy="1205" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="1125" cy="2339" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="1125" cy="1205" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="2277" cy="2339" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
+<circle cx="1701" cy="1917" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#8d670b" />
+<circle cx="2277" cy="1205" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#bb9b3b" />
+<circle cx="1125" cy="1205" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#bb9b3b" />
 <circle cx="1701" cy="1772" r="57" stroke-width="7" stroke="#000000" opacity="1.00000" fill="#37474f" />
-<circle cx="5102" cy="1064" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="5102" cy="2479" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="4526" cy="1486" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="5679" cy="2058" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="5679" cy="1486" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
-<circle cx="4526" cy="2058" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#d4a017" />
+<circle cx="2277" cy="2339" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#c9aa49" />
+<circle cx="1125" cy="2339" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#c9aa49" />
+<circle cx="1701" cy="1626" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#f7de79" />
+<circle cx="4526" cy="2058" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#a17d20" />
+<circle cx="5679" cy="2058" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#a17d20" />
+<circle cx="5102" cy="1064" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#a78426" />
 <circle cx="5102" cy="1772" r="57" stroke-width="7" stroke="#000000" opacity="1.00000" fill="#37474f" />
+<circle cx="5102" cy="2479" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#ddc15e" />
+<circle cx="4526" cy="1486" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#e3c864" />
+<circle cx="5679" cy="1486" r="78" stroke-width="7" stroke="#5d4400" opacity="1.00000" fill="#e3c864" />
 <path fill="none" opacity="1.00000" stroke="#222222" stroke-width="14" d="M 283 2622 L 210 2676 " />
 <path opacity="1.00000" fill="#222222" stroke="#222222" stroke-width="7" d="M 170 2705 L 245 2689 L 208 2638 Z " />
 <path fill="none" opacity="1.00000" stroke="#222222" stroke-width="14" d="M 283 2622 L 412 2654 " />
@@ -64,6 +64,10 @@
 <path opacity="1.00000" fill="#222222" stroke="#222222" stroke-width="7" d="M 283 2417 L 239 2516 L 328 2516 Z " />
 <path fill="none" opacity="1.00000" stroke="#6a1b9a" stroke-width="35" d="M 1701 1772 L 2163 1659 " />
 <path opacity="1.00000" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="7" d="M 2230 1643 L 2123 1623 L 2144 1709 Z " />
+<path fill="none" opacity="1.00000" stroke="#6a1b9a" stroke-width="35" d="M 850 3862 L 561 3695 " />
+<path opacity="1.00000" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="7" d="M 501 3660 L 564 3749 L 609 3671 Z " />
+<path fill="none" opacity="1.00000" stroke="#6a1b9a" stroke-width="35" d="M 2551 3862 L 2271 3862 " />
+<path opacity="1.00000" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="7" d="M 2201 3862 L 2301 3907 L 2301 3818 Z " />
 <path fill="none" opacity="1.00000" stroke="#222222" stroke-width="14" d="M 3685 2622 L 3611 2676 " />
 <path opacity="1.00000" fill="#222222" stroke="#222222" stroke-width="7" d="M 3572 2705 L 3647 2689 L 3610 2638 Z " />
 <path fill="none" opacity="1.00000" stroke="#222222" stroke-width="14" d="M 3685 2622 L 3814 2654 " />
@@ -72,6 +76,10 @@
 <path opacity="1.00000" fill="#222222" stroke="#222222" stroke-width="7" d="M 3685 2417 L 3640 2516 L 3730 2516 Z " />
 <path fill="none" opacity="1.00000" stroke="#6a1b9a" stroke-width="35" d="M 5102 1772 L 4640 1884 " />
 <path opacity="1.00000" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="7" d="M 4573 1901 L 4680 1921 L 4659 1834 Z " />
+<path fill="none" opacity="1.00000" stroke="#6a1b9a" stroke-width="35" d="M 4252 3862 L 4542 4029 " />
+<path opacity="1.00000" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="7" d="M 4602 4064 L 4538 3976 L 4494 4053 Z " />
+<path fill="none" opacity="1.00000" stroke="#6a1b9a" stroke-width="35" d="M 5953 3862 L 6233 3862 " />
+<path opacity="1.00000" fill="#6a1b9a" stroke="#6a1b9a" stroke-width="7" d="M 6303 3862 L 6203 3818 L 6203 3907 Z " />
 <path fill="none" opacity="1.00000" stroke="#222222" stroke-width="14" d="M 7087 2622 L 7013 2676 " />
 <path opacity="1.00000" fill="#222222" stroke="#222222" stroke-width="7" d="M 6973 2705 L 7049 2689 L 7011 2638 Z " />
 <path fill="none" opacity="1.00000" stroke="#222222" stroke-width="14" d="M 7087 2622 L 7216 2654 " />
@@ -111,6 +119,9 @@ x
 <text x="893" y="3302" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: start" >
 y x 2
 </text>
+<text x="430" y="3703" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#6a1b9a; font-size: 113px; text-anchor: end" >
+S
+</text>
 <text x="2551" y="3104" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: middle"
 >
 x-z plane, seen from -y
@@ -120,6 +131,10 @@ x
 </text>
 <text x="2594" y="3302" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: start" >
 z
+</text>
+<text x="2201" y="3777" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#6a1b9a; font-size: 113px; text-anchor: middle"
+>
+S
 </text>
 <text x="5102" y="284" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#000000; font-size: 120px; text-anchor: middle"
 >
@@ -154,6 +169,9 @@ x
 <text x="4294" y="3302" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: start" >
 y x 2
 </text>
+<text x="4531" y="4149" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#6a1b9a; font-size: 113px; text-anchor: end" >
+S
+</text>
 <text x="5953" y="3104" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: middle"
 >
 x-z plane, seen from -y
@@ -163,6 +181,10 @@ x
 </text>
 <text x="5995" y="3302" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: start" >
 z
+</text>
+<text x="6303" y="3777" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#6a1b9a; font-size: 113px; text-anchor: middle"
+>
+S
 </text>
 <text x="8504" y="284" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#000000; font-size: 120px; text-anchor: middle"
 >
@@ -205,7 +227,7 @@ x
 z
 </text>
 <text x="142" y="4819" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: start" >
-Grey: the electric field along a (x); red: the induced dipole and its path during one period. c is along z. Photon energy 639.57 eV.
+Grey: the electric field along a (x); red: the induced dipole and its path during one period; purple: the spin. c is along z. Photon energy 639.57 eV.
 </text>
 <text x="142" y="4961" opacity="1.00000" font-family="Helvetica" style="stroke:none; fill:#444444; font-size: 92px; text-anchor: start" >
 Stroboscopic: the frames are 15 1/32 periods (97 as) apart, so the light seems to oscillate slowly.

@@ -51,15 +51,33 @@ print(string.format("Energy shift %.3f eV. Largest XMCD at %.2f eV: I+ = %.4f, I
 
 
 
----------------------- Step 2: the induced dipole after the field is switch-on -------------------
+-------------------- Step 2: the induced dipole after the field is switched on ------------------
 
 -- Run(eps, NPeriodFine, TEnd): the dipole after every fine step for the first NPeriodFine periods,
 -- and after every period until TEnd (fs). With each dipole the absorption rate
 -- A = 2 d.Re[I eps exp(-I omega t)], the power the ion takes from the field (in units of omega E0);
--- in the steady state A is the absorption of the spectra. The field a quarter period earlier is
--- Re[I eps exp(-I omega t)], of length 1/sqrt(2), so A/sqrt(2) = d_lag is the component of the
--- dipole along the field a quarter period earlier.
-function DLag(drv, d)
+-- in the steady state A is the absorption of the spectra.
+--
+-- |d| and d_absorptive. With the light along z the induced dipole d stays in the x-y plane, and
+-- for circular light it turns round in that plane with the frequency of the light. |d| is its
+-- length, which is the same for the whole period and changes only slowly while the dipole builds
+-- up. The field a quarter period T/4 = pi/omega earlier is E(t - T/4) = Re[I eps exp(-I omega t)],
+-- of length 1/sqrt(2); d_absorptive = A/sqrt(2) is the component of d along the direction of that
+-- field. For circular light the field now and the field a quarter period earlier are
+-- perpendicular, so d splits into two parts with |d|^2 = d_dispersive^2 + d_absorptive^2:
+--   d_dispersive, along the field now, moves in phase with the field, like a spring pulled by a
+--     force. Over a period it takes no energy from the field: it is the real (dispersive) part
+--     of the response.
+--   d_absorptive, along the field a quarter period earlier: as d turns, this part moves along
+--     the present field. The power the field gives to the ion, E . dd/dt, comes from it alone:
+--     it is the imaginary (absorptive) part of the response.
+-- In resonance the dipole lags the field by a quarter period and |d| = d_absorptive. Off
+-- resonance part of the dipole moves in phase with the field and d_absorptive < |d|.
+-- A = 2 d.E(t - T/4) is exactly the power when d turns rigidly with the field, as in the steady
+-- state. While the dipole builds up its length changes as well, but slowly: the build-up takes a
+-- few fs and a period at 640 eV is 6.5 as, so within a period d still turns almost rigidly and
+-- d_absorptive measures the power.
+function DAbsorptive(drv, d)
   local ph = omega*Time(drv)/hbar
   local z = I*(math.cos(ph) - I*math.sin(ph))
   local s = 0
@@ -70,7 +88,7 @@ function Run(eps, NPeriodFine, TEnd)
   local drv = MakeDrive(IonUp, eps, omega)
   local function Record(list)
     local d = Dipole(drv)
-    list[#list+1] = {Time(drv), d[1], d[2], DLag(drv, d)}
+    list[#list+1] = {Time(drv), d[1], d[2], DAbsorptive(drv, d)}
   end
   local Fine, Coarse = {}, {}
   Record(Fine) Record(Coarse)
@@ -131,14 +149,14 @@ Columns = {}
 for c, entry in ipairs({{"spin along +z", IonUp, {0,0,1}}, {"spin along -z", IonDown, {0,0,-1}}}) do
   local drv = MakeDrive(entry[2], Ex, omega)
   local D = SteadyDipole(entry[2], nXMCD, Ex)
-  Columns[c] = {x0 = ColWidth*(c-1), title = {entry[1], "light polarized along x"}, R = Identity3, spin = entry[3],
+  Columns[c] = {x0 = ColWidth*(c-1), title = {entry[1], "light polarized along x"}, R = Identity3, spin = entry[3], SpinInFlatViews = true,
                 Factor = {Magnification(D, 2), Magnification(D, 3)},
                 frames = FramesToLab(Frames(drv, NFrames, NPeriodsPerFrame), Identity3)}
   FieldDrive = drv
 end
 Animate("06a_Animation_Spin_Up_Down.svg", Columns,
         function(t) return FieldAt(FieldDrive, t) end,
-        {string.format("Grey: the electric field along x; red: the induced dipole and its path during one period. Photon energy %.2f eV.", omega),
+        {string.format("Grey: the electric field along x; red: the induced dipole and its path during one period; purple: the spin. Photon energy %.2f eV.", omega),
          string.format("Stroboscopic: the frames are %d 1/32 periods (%.0f as) apart, so the light seems to oscillate slowly.", NPeriodsPerFrame, 1000*(NPeriodsPerFrame + 1/32)*FieldDrive.Period)})
 TimeEnd("Animation")
 
@@ -190,31 +208,59 @@ pl = Graphics.Plot({ExPlot, DxPlus, DxMinus}, {{"plotRe",true},{"plotIm",false},
 Legend(pl, {{"field E_x (scaled)", 0x999999}, {"dipole d_x, σ+", 0xCC0000}, {"dipole d_x, σ-", 0x0000CC}})
 SavePlot(pl, "06a_Dipole_Switch_On.svg")
 
--- Figure 3: during 25 fs, the size of the dipole, |d|, and its component a quarter period behind
--- the field, d_lag = A/sqrt(2), which gives the power the ion takes from the field. |d| is the same
--- for the whole period, as d turns with the field. d_lag goes to the absorption of the spectra at
--- the photon energy divided by sqrt(2) (thin lines). For sigma- the light is in resonance and
--- the dipole lags the field by almost exactly a quarter period: the two curves coincide.
-LagPlus, LagMinus, SizePlus, SizeMinus = {}, {}, {}, {}
+-- Figure 3: during 25 fs, the length of the dipole, |d|, and its component along the field a
+-- quarter period earlier, d_absorptive = A/sqrt(2), which gives the power the ion takes from the
+-- field (see Run above). |d| is the same for the whole period, as d turns with the field.
+-- d_absorptive goes to the absorption of the spectra at the photon energy divided by sqrt(2)
+-- (thin lines). For sigma- the light is in resonance and the dipole lags the field by almost
+-- exactly a quarter period: the two curves coincide. For sigma+ the light is off resonance:
+-- d_absorptive is smaller than |d|, and the rest of the dipole, d_dispersive =
+-- sqrt(|d|^2 - d_absorptive^2), moves in phase with the field and absorbs nothing.
+-- The spectra of figure 1 are an inset at the top left, with a dot at the photon energy on sigma+
+-- and on sigma-: the end values of d_absorptive are these two absorptions divided by sqrt(2).
+AbsorptivePlus, AbsorptiveMinus, SizePlus, SizeMinus = {}, {}, {}, {}
 ATop = 0
 for k, entry in ipairs(CoarsePlus) do
   local m = CoarseMinus[k]
-  LagPlus[k]   = {entry[1], entry[4]/sqrt(2)}
-  LagMinus[k]  = {m[1], m[4]/sqrt(2)}
+  AbsorptivePlus[k]   = {entry[1], entry[4]/sqrt(2)}
+  AbsorptiveMinus[k]  = {m[1], m[4]/sqrt(2)}
   SizePlus[k]  = {entry[1], sqrt(entry[2]^2 + entry[3]^2)}
   SizeMinus[k] = {m[1], sqrt(m[2]^2 + m[3]^2)}
-  ATop = math.max(ATop, LagPlus[k][2], LagMinus[k][2], SizePlus[k][2], SizeMinus[k][2])
+  ATop = math.max(ATop, AbsorptivePlus[k][2], AbsorptiveMinus[k][2], SizePlus[k][2], SizeMinus[k][2])
 end
-ATop = math.ceil(2.8*ATop)/2
+ATop = math.ceil(3.5*ATop)/2
 pl = Graphics.Plot({{{0, IPlus[nXMCD]/sqrt(2)}, {TEnd, IPlus[nXMCD]/sqrt(2)}}, {{0, IMinus[nXMCD]/sqrt(2)}, {TEnd, IMinus[nXMCD]/sqrt(2)}},
-                    SizePlus, SizeMinus, LagPlus, LagMinus},
+                    SizePlus, SizeMinus, AbsorptivePlus, AbsorptiveMinus},
                    {{"plotRe",true},{"plotIm",false},
                     {"LineStyle",{Style(0xCC0000, 0.001), Style(0x0000CC, 0.001),
                                   Style(0xFF9999, 0.006), Style(0x9999FF, 0.006),
                                   Style(0xCC0000), Style(0x0000CC)}},
                     {"Frame",Frame(0, TEnd, 5, 0, ATop, 0.5, "time after switching on the light (fs)", "dipole (E0 = 1)")}})
-Legend(pl, {{"d_lag, σ+", 0xCC0000}, {"d_lag, σ-", 0x0000CC}, {"|d|, σ+", 0xFF9999}, {"|d|, σ-", 0x9999FF}})
+Legend(pl, {{"d_absorptive, σ+", 0xCC0000}, {"d_absorptive, σ-", 0x0000CC}, {"|d|, σ+", 0xFF9999}, {"|d|, σ-", 0x9999FF}})
 pl.Add(string.format("photon energy %.2f eV", omega), 1-XRM-0.03, YLM+0.04, {{"Size",0.025},{"Alignment","r"}})
+
+-- The inset is a plot of its own, made smaller and moved to the top left of the figure. Text
+-- sizes and line widths are fractions of the size of a plot, so the inset gets larger ones to
+-- look like those of the figure.
+InsetX, InsetY, InsetW, InsetH = 0.16, 0.58, 0.44, 0.40   -- fractions of the figure
+IXLM, IXRM, IYLM, IYRM = 0.20, 0.04, 0.24, 0.04             -- margins of the inset
+Inset = Graphics.Plot({Plus, Minus, XMCD}, {{"plotRe",true},{"plotIm",false},
+                      {"LineStyle",{Style(0xCC0000, 0.008), Style(0x0000CC, 0.008), Style(0x000000, 0.008)}},
+                      {"Frame",{{"Xmin",632},{"Xmax",662},{"FirstXTick",635},{"dXTick",10},{"NMinorXTick",1},
+                                {"Ymin",YBottom},{"Ymax",YTop},{"FirstYTick",YBottom},{"dYTick",1},{"NMinorYTick",1},
+                                {"XLMargin",IXLM},{"XRMargin",IXRM},{"YLMargin",IYLM},{"YRMargin",IYRM},
+                                {"YAxis",631},{"XFormat","%g"},{"YFormat","%.0f"},{"FontSize",0.08},{"LineWidth",0.004},
+                                {"XLabel","photon energy (eV)"},{"YLabel","absorption"}}}})
+function InsetPoint(E, y)
+  return {IXLM + (E - 632)/30 * (1-IXLM-IXRM), IYLM + (y - YBottom)/(YTop - YBottom) * (1-IYLM-IYRM)}
+end
+Inset.Add({InsetPoint(omega, YBottom), InsetPoint(omega, YTop)}, {{"Color",0x999999},{"Line Width",0.004}})
+for _, dot in ipairs({{IPlus[nXMCD], 0xCC0000}, {IMinus[nXMCD], 0x0000CC}}) do
+  Inset.Add({"Arc", InsetPoint(omega, dot[1]), 0.012}, {{"Color",dot[2]},{"Fill Color",dot[2]},{"Close",true}})
+end
+Inset.SizeX, Inset.SizeY = InsetW*pl.SizeX, InsetH*pl.SizeY
+Inset.OriginX, Inset.OriginY = pl.OriginX + InsetX*pl.SizeX, pl.OriginY + InsetY*pl.SizeY
+pl.Add(Inset)
 SavePlot(pl, "06a_Dipole_Build_Up.svg")
 
 TimePrint()

@@ -85,7 +85,7 @@ OppCFB = NewOperator("CF", NF, IndexUp_3d, IndexDn_3d, AkmB);
 U       =  0.000
 F2dd    = 10.315 
 F4dd    =  6.413
-zeta_3d =  0.040 
+zeta_3d =  0.040
 F0dd    = U+(F2dd+F4dd)*2/63
 tenDq   = 0.25
 -- The magnetic moment orders in the a-b direction with a low temperature exchange field

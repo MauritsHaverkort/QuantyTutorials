@@ -86,15 +86,15 @@ FramesB = FramesToLab(Frames(DriveB, NFrames, NPeriodsPerFrame), RB)
 FactorY = math.min(Magnification(DA, 2), Magnification(DB, 2))
 FactorZ = math.min(Magnification(DA, 3), Magnification(DB, 3))
 Columns = {
-  {x0 = 0,          title = {"site A, spin at 150 degrees from a", "light polarized along a"}, R = RA, spin = SpinA,
+  {x0 = 0,          title = {"site A, spin at 150 degrees from a", "light polarized along a"}, R = RA, spin = SpinA, SpinInFlatViews = true,
    Factor = {FactorY, FactorZ}, frames = FramesA},
-  {x0 = ColWidth,   title = {"site B, spin at -30 degrees from a", "light polarized along a"}, R = RB, spin = SpinB,
+  {x0 = ColWidth,   title = {"site B, spin at -30 degrees from a", "light polarized along a"}, R = RB, spin = SpinB, SpinInFlatViews = true,
    Factor = {FactorY, FactorZ}, frames = FramesB},
   {x0 = 2*ColWidth, title = {"average of A and B", "the antiferromagnet"},
    Factor = {FactorY, FactorZ}, frames = AverageFrames(FramesA, FramesB)}}
 Animate("06c_Animation_MnTe_Sites_A_and_B.svg", Columns,
         function(t) return Rot(RA, FieldAt(DriveA, t)) end,
-        {string.format("Grey: the electric field along a (x); red: the induced dipole and its path during one period. c is along z. Photon energy %.2f eV.", omega),
+        {string.format("Grey: the electric field along a (x); red: the induced dipole and its path during one period; purple: the spin. c is along z. Photon energy %.2f eV.", omega),
          string.format("Stroboscopic: the frames are %d 1/32 periods (%.0f as) apart, so the light seems to oscillate slowly.", NPeriodsPerFrame, 1000*(NPeriodsPerFrame + 1/32)*DriveA.Period),
          "In the average the turning in the x-z plane cancels; the turning in the x-y plane, the XMCD along c, remains."})
 TimeEnd("Animation")
